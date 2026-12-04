@@ -1,2 +1,26 @@
-# moco-campaign-map
-Interactive mo.co campaign map and boss spawn tracker.
+# mo.co 戰役地圖 · 五大支柱
+
+非官方個人地圖記錄工具。第一版 v0.1。
+
+## 使用
+- [網站](https://rayray951210-a11y.github.io/moco-campaign-map/)（須啟用 GitHub Pages：main / root）。
+- 手機與電腦均可直接瀏覽，無需安裝 App。瀏覽模式可拖曳、滾輪或雙指縮放。手機點「面板」設定名稱與顏色，再開始連續標記。
+- 點擊已存在的圓點可修改名稱、顏色、備註、移動或刪除。可篩選名稱、批次改色、切換上方名稱／僅圓點／編號列表。
+- 標記預設只存於本裝置瀏覽器 localStorage，不會自動同步，也不會上傳。匯出 JSON 或複製備份文字後，可在另一裝置合併或取代匯入。
+- 網站成功載入並完成 service worker 快取後，支援離線使用（瀏覽器可能自行清除快取）。無需安裝 PWA。
+- 支援現代 Chrome、Edge、Firefox、Safari（需支援 DecompressionStream 與 dialog）。本地可用簡單靜態 HTTP 伺服器開啟，或以支援 file URL 的瀏覽器開啟 index.html；file URL 的本地保存與離線機制視瀏覽器而異。
+
+## 地圖資料
+- 由提供的 100% 區域探索截圖擷取可行走地形，依兩張總覽截圖配準。11 區、10 條區域連接、31 個推定傳送門。
+- 地形由色彩遮罩、輪廓擷取、近似多邊形、人工修補遮擋位置而成。不是遊戲內部原始資料；圖示遮擋、細小障礙、區域接合處和傳送門位置仍需驗證。沒有預先捏造任何首領出生點。
+- 地圖座標固定 970 × 1060，資料版本 five-pillars-screenshot-v1。未來更換底圖時須保留座標或明確提供轉換。
+- map-data.js 內為 gzip+base64 壓縮資料。區域依 app.js regionsInfo 的順序排列：u8 多邊形數，逐個 u16 頂點數、i16 起點 x/y，後續為 zigzag varint 的 x/y 差值，最後 u8 傳送門數及 i16 x/y；整數均 little-endian。
+- 地圖底圖使用 SVG 路徑，與自訂標記、傳送門及連接線分離。傳送門圖示是自製近似圖示。
+
+## 檔案
+- index.html：介面及樣式
+- app.js：地圖解碼、操作、標記與資料備份
+- map-data.js：地圖資料
+- sw.js：離線快取
+
+mo.co 與相關遊戲素材屬於其權利人。本專案非官方，沒有遊戲客戶端程式、帳號資料或伺服器資料。

@@ -2,8 +2,8 @@
 'use strict';
 const $=id=>document.getElementById(id), NS='http://www.w3.org/2000/svg';
 const regionsInfo=[
-['landing','落地區','Landing Zone',182,879],['edge','神廟邊緣',"Temple's Edge",468,948],['ruins','青翠廢墟','Overgrown Ruins',789,1007],['tunnels','紊亂隧道','Tangled Tunnels',752,378],['garden','神聖花園','Sanctum Gardens',303,427],['idols','神像殿堂','Hall of Idols',433,108],['cave','精靈洞穴','Cave of Spirits',694,10],['vapor','蒸汽密室','Chamber of Vapor',625,350],['flame','先祖之焰','Ancestral Flame',568,564],['corrupt','墮落精靈洞穴','Corrupt Spirit Chamber',904,606],['interior','神殿內部','Temple Interior',620,763]];
-const passageCoords=[[[343,925],[352,923]],[[575,850],[605,852]],[[644,787],[653,787]],[[845,702],[835,686]],[[841,561],[833,563]],[[603,533],[596,532]],[[539,532],[532,534]],[[449,423],[451,404]],[[544,143],[575,143]],[[677,262],[672,309]]];
+['landing','落地區','Landing Zone',182,879],['edge','神廟邊緣',"Temple's Edge",468,948],['ruins','青翠廢墟','Overgrown Ruins',789,1007],['tunnels','紊亂隧道','Tangled Tunnels',752,378],['garden','神聖花園','Sanctum Gardens',303,427],['idols','神像殿堂','Hall of Idols',433,108],['cave','精靈洞穴','Cave of Spirits',694,10],['vapor','蒸汽密室','Chamber of Vapor',625,350],['flame','先祖之焰','Ancestral Flame',568,564],['corrupt','墮落精靈洞穴','Corrupt Spirit Chamber',904,606],['interior','神廟內部','Temple Interior',620,763]];
+const passageCoords=window.connections;
 const KEY='moco-campaign-map:v1', MAPID='five-pillars-screenshot-v1', W=970,H=1060;
 const palette=['#ef5350','#ffb444','#e4d74b','#39d98a','#36c9dc','#6495ff','#bc72ef','#f779b3','#f7f7ff','#303541'];
 let regions=[],markers=[],hidden=new Set(),history=[],mode='browse',editingId=null,movingId=null,groupOld='',selectedId=null,seq=0,toastTimer,storageOK=true;
@@ -30,13 +30,19 @@ function setZoom(f,cx,cy){const r=$('map').getBoundingClientRect();cx=cx??(r.lef
 function fit(){camera.x=W/2;camera.y=H/2;camera.z=1;view()}
 function focus(x,y,z=5){camera.x=x;camera.y=y;camera.z=clamp(z,.65,24);view()}
 function jump(id){if(!id){fit();return}const r=regions.find(r=>r.id===id);if(!r)return;const [x,y,X,Y]=r.bounds;const rect=$('map').getBoundingClientRect();const target=Math.min(rect.width/(X-x+100),rect.height/(Y-y+100));focus((x+X)/2,(y+Y)/2,target/currentFit())}
-async function decode(){if(!window.MAP_PACKED)throw Error('缺少地圖資料');const bytes=Uint8Array.from(atob(window.MAP_PACKED),c=>c.charCodeAt(0));const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));const raw=new Uint8Array(await new Response(stream).arrayBuffer());const dv=new DataView(raw.buffer);let i=0;
- const byte=()=>dv.getUint8(i++),short=()=>{const v=dv.getInt16(i,true);i+=2;return v},u16=()=>{const v=dv.getUint16(i,true);i+=2;return v},delta=()=>{let a=0,b=0,n=0;do{b=byte();a|=(b&127)<<n;n+=7;if(n>28)throw Error('bad varint')}while(b&128);return a&1?-(a+1)/2:a/2};
- const result=regionsInfo.map(([id,name,en,lx,ly])=>{let polys=[],ports=[],n=byte(),bounds=[Infinity,Infinity,-Infinity,-Infinity];for(let j=0;j<n;j++){const c=u16();let x=short(),y=short(),p=[[x,y]];for(let k=1;k<c;k++){x+=delta();y+=delta();p.push([x,y])}for(const [X,Y] of p){bounds[0]=Math.min(bounds[0],X);bounds[1]=Math.min(bounds[1],Y);bounds[2]=Math.max(bounds[2],X);bounds[3]=Math.max(bounds[3],Y)}polys.push(p)}const q=byte();for(let k=0;k<q;k++)ports.push([short(),short()]);return {id,name,en,lx,ly,polys,ports,bounds}});
- if(i!==raw.length||result.length!==11||result.reduce((a,r)=>a+r.ports.length,0)!==31)throw Error('地圖資料不完整');return result}
-function drawMap(){for(const r of regions){const d=r.polys.map(p=>'M'+p.map(q=>q.join(' ')).join('L')+'Z').join('');const path=node('path',{d,class:'terrain','data-region':r.id});$('terrain').append(path);const t=node('text',{x:r.lx,y:r.ly,class:'region-label'},r.name);t.append(node('title',{},r.en));$('regionLabels').append(t);
+async function decode(){if(!window.MAP_PACKED)throw Error('缺少地圖資料');const bytes=Uint8Array.from(atob(window.MAP_PACKED),c=>c.charCodeAt(0));const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));const raw=new Uint8Array(await new Response(stream).arrayBuffer());const data=JSON.parse(new TextDecoder().decode(raw));
+ const result=regionsInfo.map(([id,name,en,lx,ly])=>{
+ const {path,ports}=data.find(r=>r.id===id);
+ const bounds=[Infinity,Infinity,-Infinity,-Infinity];
+ for(const m of path.matchAll(/([\d.]+),([\d.]+)/g)){
+ const x=+m[1],y=+m[2];
+ bounds[0]=Math.min(bounds[0],x);bounds[1]=Math.min(bounds[1],y);bounds[2]=Math.max(bounds[2],x);bounds[3]=Math.max(bounds[3],y)}
+ return {id,name,en,lx,ly,path,ports,bounds}});
+ if(result.reduce((a,r)=>a+r.ports.length,0)!==31)throw Error('地圖資料不完整');return result}
+function drawMap(){for(const r of regions){const d=r.path;const path=node('path',{d,class:'terrain','data-region':r.id});$('terrain').append(path);const t=node('text',{x:r.lx,y:r.ly,class:'region-label'},r.name);t.append(node('title',{},r.en));$('regionLabels').append(t);
  const op=html('option','',r.name+' · '+r.en);op.value=r.id;$('regionJump').append(op);
  for(let j=0;j<r.ports.length;j++){const [x,y]=r.ports[j];const g=node('g',{class:'portal','data-portal':r.id+':'+j,'data-x':x,'data-y':y,tabindex:0,role:'button','aria-label':r.name+' 傳送門 '+(j+1)});g.append(node('title',{},r.name+' · 傳送門 '+(j+1)+'（推定位置）'));const shape=node('g',{transform:'rotate(12)'});shape.append(node('rect',{class:'portal-body',x:-6,y:-9,width:12,height:18,rx:1,fill:'#24366f',stroke:'#101c2b','stroke-width':1.4}),node('rect',{x:-3.8,y:-6.8,width:7.6,height:10.4,fill:'#f8dd4e'}),node('rect',{x:-2.4,y:-5.5,width:4.7,height:7.8,fill:'#f460b7'}),node('path',{d:'M-3 7 L0 4 L3 7Z',fill:'#73d9f2'}));g.append(shape);$('portals').append(g)}}
+ for(const w of window.walls)$('terrain').append(node('path',{d:'M'+w.points.map(p=>p.join(' ')).join('L'),stroke:'#d9eaff','stroke-width':.65,fill:'none'}));
  for(const [a,b] of passageCoords)$('passages').append(node('path',{d:'M'+a.join(' ')+'L'+b.join(' '),class:'passage'}));toggleLayers()}
 function toggleLayers(){for(const [k,id] of [['showPortals','portals'],['showPassages','passages'],['showRegions','regionLabels']])$(id).style.display=prefs[k]?'':'none'}
 function sizeSymbols(){const s=Math.max(scale,.0001), r=clamp(Number(prefs.dotSize)||6,3,11);for(const g of $('markers').children){const x=g.dataset.x,y=g.dataset.y;g.setAttribute('transform','translate('+x+' '+y+') scale('+1/s+')');const c=g.querySelector('.dot');if(c)c.setAttribute('r',r);const t=g.querySelector('.marker-text');if(t)t.setAttribute('y',-r-5)}

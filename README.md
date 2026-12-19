@@ -2,6 +2,8 @@
 
 非官方個人地圖記錄工具。v0.3.0。
 
+[戰役原圖、舊版對照、補拍清單與新對話交接](map-sources/README.md)
+
 ## 使用
 - [網站](https://rayray951210-a11y.github.io/moco-campaign-map/)（須啟用 GitHub Pages：main / root）。
 - 手機與電腦均可直接瀏覽，無需安裝 App。瀏覽模式可拖曳、滾輪或雙指縮放。手機點「面板」設定名稱與顏色，再開始連續標記。

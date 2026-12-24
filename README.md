@@ -1,12 +1,16 @@
 # mo.co 戰役地圖 · 五大支柱
 
-非官方戰役地圖與個人記錄工具。v0.7.2。
+非官方戰役地圖與個人記錄工具。v0.7.3。
 
 ## 找怪與戰利品
 
 開圖預設顯示 29 個野外首領點。「找怪」可直接切換首領、小怪、友方或全部，選擇野外、迷霧遭遇戰或兩者。勾選各列可混搭，點名稱單看，再點一次恢復多選。搜尋會跨分類比對怪物、戰利品和地名。「全選」取代目前組合，只選本次結果中符合野外和迷霧設定的項目。沒有可確認座標的來源可查資料，不產生圖標。
 
 小怪的圓點代表野外標記，三角形代表伏擊，方形代表遭遇戰。點附近可查名稱。各列色票對應地圖。色彩參考 [Megacharged](https://github.com/jiaweing/megacharged) 的模型預覽 still.color 和戰利品，調整明度與色相以利辨讀。單看一種時才繪製密度示意。
+
+### 精靈圍巾
+
+青翠廢墟的精靈和神聖花園的園丁是同一種友方的區域名稱。搜尋「精靈圍巾」可同時勾選兩區。依 [Spirit](https://mocodb-api.titan.tf/api/entities/friendly/spirit) 的 4 筆野外配置與 [青翠廢墟](https://mocodb-api.titan.tf/api/entities/area/overgrown-ruins-campaign-1) 的 c01_m03_openarea_chaseevent_Spirit 對照，z292、z315、z346、z348 都以 Spirit Frenzy! 事件列出。標記代表事件配置位置，不保證當下有精靈。另有廢墟 2 筆和隧道 1 筆遭遇戰配置，沒有逐點座標，因此不加到地圖上。
 
 ### 玩家回報的友方迷霧
 
@@ -15,7 +19,7 @@
 |強壯精靈 · 精靈圖騰|[紊亂隧道](https://mocodb-api.titan.tf/api/entities/area/tangled-tunnels) fog9、fog11|玩家憑記憶圈選，兩區待核實|
 |神殿舞者 · 神殿遺物|[落地區](https://mocodb-api.titan.tf/api/entities/area/landing-zone) fog9、[蒸汽密室](https://mocodb-api.titan.tf/api/entities/area/chamber-of-vapor) fog3|玩家回報蒂庫主線，保護舞者直到進度完成|
 
-虛線取自 entity.data.map.zones 的 chaosFog 多邊形，角色與迷霧的關聯來自玩家回報。金環標示對應單格柱子，落地區左柱位於公開 fog9 輪廓外。回報中的綠點不作出生座標。毒性樹苗仍列為劇毒種子來源，戰役出沒尚未確認。
+虛線取自 entity.data.map.zones 的 chaosFog 多邊形，角色與迷霧的關聯來自玩家回報。兩區各一位舞者。金環只標落地區右柱和蒸汽密室的圖騰。落地區左側缺口是站點工具箱，保留不可通行的地形。回報中的綠點不作出生座標。毒性樹苗仍列為劇毒種子來源，戰役出沒尚未確認。
 
 資料採 Megacharged 14.4.0.1 的 [戰役區域範例](https://mocodb-api.titan.tf/api/entities/area/sanctum-gardens-campaign-1) 和 [材料範例](https://mocodb-api.titan.tf/api/entities/material/massive-wing)。以 entity.data.map.markers 的 monster 層為準，沿用 campaign.js 座標轉換。11 區中 7 區有小怪類別標記，另外 4 區沒有此層的點，不能據此排除任務生成。2,097 筆扣除 16 筆區外、2 筆同區同種同座標重複，保留 2,079 點，含 391 個伏擊標記。16 種包含 Spirit Cage。另列部分友方與事件來源。28 種材料依 data.droppedBy 連到相符的戰役項目，區外或無座標的來源不補造地點。繁中名稱與限定來源以玩家提供的對照為主，舊個人標記保留原名。
 

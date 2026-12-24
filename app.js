@@ -23,10 +23,28 @@ function changed(){store();render()}
 function undo(){if(!history.length)return;let a=JSON.parse(history.pop());markers=a.markers;prefs.types=a.types;$('quickName').value=prefs.quickName=a.quickName;setQuickColor(a.quickColor);hidden=new Set(a.hidden);$('undo').disabled=!history.length;selectedId=null;setMode('browse');changed();toast('已復原')}
 function setMode(m){mode=m;if(m!=='move')movingId=null;$('browse').setAttribute('aria-pressed',String(m==='browse'));$('add').setAttribute('aria-pressed',String(m==='add'));$('map').classList.toggle('placing',m!=='browse');$('modeNote').textContent=m==='add'?'連續標記 · '+(quick()||'未命名'):m==='move'?'移動模式：點擊新位置 · 瀏覽可取消':'拖曳平移 · 滾輪／雙指縮放'}
 function panel(open){$('panel').classList.toggle('closed',!open);$('workspace').classList.toggle('panel-open',open);$('panelToggle').setAttribute('aria-expanded',String(open))}
-function currentFit(){const r=$('map').getBoundingClientRect();return Math.min(Math.max(1,r.width)/(W+40),Math.max(1,r.height)/(H+40))}
-function view(){const r=$('map').getBoundingClientRect();scale=currentFit()*camera.z;box={w:r.width/scale,h:r.height/scale,left:camera.x-r.width/scale/2,top:camera.y-r.height/scale/2};if(!Number.isFinite(box.w)||box.w<=0||box.h<=0)return;$('map').setAttribute('viewBox',[box.left,box.top,box.w,box.h].join(' '));sizeSymbols()}
+function currentFit(r=$('map').getBoundingClientRect()){return Math.min(Math.max(1,r.width)/(W+40),Math.max(1,r.height)/(H+40))}
+// Update input coordinates immediately. Paint at most once per animation frame during gestures.
+let queuedView=false,settleView=0,paintedScale=0;
+function paintView(moving){
+ $('map').setAttribute('viewBox',[box.left,box.top,box.w,box.h].join(' '));
+ if(!moving||paintedScale!==scale)sizeSymbols(moving);
+}
+function view(moving=false){
+ const rect=$('map').getBoundingClientRect();
+ scale=currentFit(rect)*camera.z;
+ box={w:rect.width/scale,h:rect.height/scale,left:camera.x-rect.width/scale/2,top:camera.y-rect.height/scale/2};
+ if(!Number.isFinite(box.w)||box.w<=0||box.h<=0)return;
+ clearTimeout(settleView);
+ if(!moving){queuedView=false;paintView(false);return}
+ if(!queuedView){
+  queuedView=true;
+  requestAnimationFrame(()=>{if(queuedView){queuedView=false;paintView(true)}});
+ }
+ settleView=setTimeout(()=>{queuedView=false;paintView(false)},100);
+}
 function world(clientX,clientY){const r=$('map').getBoundingClientRect();return {x:box.left+(clientX-r.left)/scale,y:box.top+(clientY-r.top)/scale}}
-function setZoom(f,cx,cy){const r=$('map').getBoundingClientRect();cx=cx??(r.left+r.width/2);cy=cy??(r.top+r.height/2);const old=world(cx,cy);camera.z=clamp(camera.z*f,.65,24);const newScale=currentFit()*camera.z;camera.x=old.x-(cx-r.left-r.width/2)/newScale;camera.y=old.y-(cy-r.top-r.height/2)/newScale;view()}
+function setZoom(f,cx,cy){const r=$('map').getBoundingClientRect();cx=cx??(r.left+r.width/2);cy=cy??(r.top+r.height/2);const old=world(cx,cy);camera.z=clamp(camera.z*f,.65,24);const newScale=currentFit()*camera.z;camera.x=old.x-(cx-r.left-r.width/2)/newScale;camera.y=old.y-(cy-r.top-r.height/2)/newScale;view(true)}
 function fit(){camera.x=W/2;camera.y=H/2;camera.z=1;view()}
 function focus(x,y,z=5){camera.x=x;camera.y=y;camera.z=clamp(z,.65,24);view()}
 function jump(id){if(sweep){switchSweep(id);return}if(!id){fit();return}const r=regions.find(r=>r.id===id);if(!r)return;const [x,y,X,Y]=r.bounds;const rect=$('map').getBoundingClientRect();const target=Math.min(rect.width/(X-x+100),rect.height/(Y-y+100));focus((x+X)/2,(y+Y)/2,target/currentFit())}
@@ -85,7 +103,7 @@ function drawMap(){const routing=!!$('sweepRegion').value;const old=prefs.classi
   $('passages').append(link);
  }toggleLayers()}
 function toggleLayers(){for(const [k,id] of [['showPortals','portals'],['showPassages','passages'],['showRegions','regionLabels']])$(id).style.display=prefs[k]?'':'none'}
-function sizeSymbols(){const s=Math.max(scale,.0001), r=clamp(Number(prefs.dotSize)||6,3,11);layoutSites(s,r);
+function sizeSymbols(moving=false){paintedScale=scale;const s=Math.max(scale,.0001), r=clamp(Number(prefs.dotSize)||6,3,11);layoutSites(s,r,moving);
  for(const g of $('portals').children)g.setAttribute('transform','translate('+g.dataset.x+' '+g.dataset.y+') scale('+clamp(0.82/s,0.35,3.2)+')');
  for(const t of $('regionLabels').children){t.setAttribute('font-size',clamp(12/s,7,23));t.setAttribute('stroke-width',clamp(2/s,1,4))}
 }
@@ -109,11 +127,11 @@ function tap(ev,target){
  if(sweep&&$('trip').value==='1'&&mode==='browse'&&!target?.closest?.('[data-id],[data-boss],[data-portal]')){
   loopAnchor=world(ev.clientX,ev.clientY);paintSweep();return
  }
- const p=project(world(ev.clientX,ev.clientY),regions,legacy);const boss=target?.closest?.('[data-boss]');if(boss&&mode==='browse'){details(boss.record);return}const id=target?.closest?.('[data-id]')?.dataset.id,portal=target?.closest?.('[data-portal]');if(mode==='move'){const m=markers.find(q=>q.id===movingId);if(m&&p.x>=0&&p.x<=W&&p.y>=0&&p.y<=H){snapshot();m.x=+p.x.toFixed(2);m.y=+p.y.toFixed(2);setMode('browse');changed();toast('已移動標記')}else toast('請選擇地圖內的位置');return}if(id){openEdit(id);return}if(mode==='add'){addAt(p);return}if(portal){toast(portal.querySelector('title').textContent);return}selectedId=null;render()}
+ const p=project(world(ev.clientX,ev.clientY),regions,legacy);const boss=target?.closest?.('[data-boss]');if(boss&&mode==='browse'){details(boss.record);return}const id=target?.closest?.('[data-id]')?.dataset.id,portal=target?.closest?.('[data-portal]');if(mode==='move'){const m=markers.find(q=>q.id===movingId);if(m&&p.x>=0&&p.x<=W&&p.y>=0&&p.y<=H){snapshot();m.x=+p.x.toFixed(2);m.y=+p.y.toFixed(2);setMode('browse');changed();toast('已移動標記')}else toast('請選擇地圖內的位置');return}if(id){openEdit(id);return}if(mode==='add'){addAt(p);return}if(portal){toast(portal.querySelector('title').textContent);return}if(selectedId){selectedId=null;render()}}
 const pointers=new Map();let gesture=null;
 const map=$('map');
 map.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;map.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===1)gesture={target:e.target,x:e.clientX,y:e.clientY,moved:false};else if(gesture)gesture.moved=true});
-map.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;const prev=pointers.get(e.pointerId),next={x:e.clientX,y:e.clientY};if(pointers.size===1){const dx=next.x-prev.x,dy=next.y-prev.y;if(gesture&&Math.hypot(next.x-gesture.x,next.y-gesture.y)>5)gesture.moved=true;if(gesture?.moved){camera.x-=dx/scale;camera.y-=dy/scale;view()}}else if(pointers.size===2){const other=[...pointers].find(([id])=>id!==e.pointerId)[1];const oldD=Math.hypot(prev.x-other.x,prev.y-other.y),newD=Math.hypot(next.x-other.x,next.y-other.y);if(oldD>5&&newD>5){const oldCx=(prev.x+other.x)/2,oldCy=(prev.y+other.y)/2,newCx=(next.x+other.x)/2,newCy=(next.y+other.y)/2;const p=world(oldCx,oldCy),rect=map.getBoundingClientRect();camera.z=clamp(camera.z*newD/oldD,.65,24);const s=currentFit()*camera.z;camera.x=p.x-(newCx-rect.left-rect.width/2)/s;camera.y=p.y-(newCy-rect.top-rect.height/2)/s;view()}if(gesture)gesture.moved=true}pointers.set(e.pointerId,next)});
+map.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;const prev=pointers.get(e.pointerId),next={x:e.clientX,y:e.clientY};if(pointers.size===1){const dx=next.x-prev.x,dy=next.y-prev.y;if(gesture&&Math.hypot(next.x-gesture.x,next.y-gesture.y)>5)gesture.moved=true;if(gesture?.moved){camera.x-=dx/scale;camera.y-=dy/scale;view(true)}}else if(pointers.size===2){const other=[...pointers].find(([id])=>id!==e.pointerId)[1];const oldD=Math.hypot(prev.x-other.x,prev.y-other.y),newD=Math.hypot(next.x-other.x,next.y-other.y);if(oldD>5&&newD>5){const oldCx=(prev.x+other.x)/2,oldCy=(prev.y+other.y)/2,newCx=(next.x+other.x)/2,newCy=(next.y+other.y)/2;const p=world(oldCx,oldCy),rect=map.getBoundingClientRect();camera.z=clamp(camera.z*newD/oldD,.65,24);const s=currentFit()*camera.z;camera.x=p.x-(newCx-rect.left-rect.width/2)/s;camera.y=p.y-(newCy-rect.top-rect.height/2)/s;view(true)}if(gesture)gesture.moved=true}pointers.set(e.pointerId,next)});
 function release(e,cancel=false){if(!pointers.has(e.pointerId))return;const last=pointers.size===1;const g=gesture;pointers.delete(e.pointerId);if(last){gesture=null;if(!cancel&&g&&!g.moved)tap(e,g.target)}}
 map.addEventListener('pointerup',e=>release(e));map.addEventListener('pointercancel',e=>release(e,true));map.addEventListener('lostpointercapture',e=>release(e,true));
 map.addEventListener('wheel',e=>{e.preventDefault();setZoom(Math.exp(-clamp(e.deltaY,-100,100)*.004),e.clientX,e.clientY)},{passive:false});
@@ -131,7 +149,7 @@ function bind(){bindTypes();for(const c of palette){const b=html('button','swatc
  $('export').onclick=()=>{const a=html('a');const u=URL.createObjectURL(new Blob([backup()],{type:'application/json'}));a.href=u;a.download='moco-markers-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);toast('已產生備份')};
  $('copyData').onclick=async()=>{try{await navigator.clipboard.writeText(backup());toast('已複製備份文字')}catch(e){$('importText').value=backup();$('importDialog').showModal();$('importText').focus();$('importText').select();toast('請手動複製備份文字')}};
  $('import').onclick=()=>{$('importText').value='';$('importDialog').showModal()};$('chooseFile').onclick=()=>$('file').click();$('file').onchange=async()=>{const f=$('file').files[0];if(f){if(f.size>2000000){toast('備份檔案過大');return}$('importText').value=await f.text()}$('file').value=''};$('cancelImport').onclick=()=>$('importDialog').close();$('importForm').onsubmit=e=>{e.preventDefault();try{const incoming=parseBackup($('importText').value);const replace=$('importMode').value==='replace';if(replace&&!confirm('確定取代目前所有標記？'))return;snapshot();const m=new Map((replace?[]:markers).map(p=>[p.id,p]));for(const p of incoming)if(!m.has(p.id))m.set(p.id,p);markers=[...m.values()];if(replace)hidden.clear();$('importDialog').close();changed();toast('匯入完成：'+incoming.length+' 個標記')}catch(err){toast(err.message||'無法匯入備份')}};
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]'))setMode('browse');if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!['INPUT','TEXTAREA'].includes(document.activeElement?.tagName)){e.preventDefault();undo()}});new ResizeObserver(view).observe(map)}
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]'))setMode('browse');if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!['INPUT','TEXTAREA'].includes(document.activeElement?.tagName)){e.preventDefault();undo()}});new ResizeObserver(()=>view()).observe(map)}
 function backup(){return JSON.stringify({version:1,mapId:MAPID,markers},null,2)}
 function parseBackup(t){const s=JSON.parse(t);if(s.version!==1||s.mapId!==MAPID||!Array.isArray(s.markers)||s.markers.length>10000)throw Error('備份格式或地圖版本不符');const seen=new Set();return s.markers.map(normalize).filter(p=>{if(seen.has(p.id))return false;seen.add(p.id);return true})}
 // HX material colours adjusted for contrast. These are presets, never spawn records.
@@ -248,7 +266,7 @@ function drawSites(vs){
  }
 }
 // Layout is in screen pixels. Never move a spawn to make room for its name.
-function layoutSites(s,r){
+function layoutSites(s,r,moving){
  const items=[...$('markers').children,...$('bossLayer').children].map(g=>({g,x:(+g.dataset.x-box.left)*s,y:(+g.dataset.y-box.top)*s}));
  const taken=[];
  for(const {g,x,y} of items){
@@ -256,7 +274,9 @@ function layoutSites(s,r){
   g.querySelector('.disk')?.setAttribute('transform','scale('+r+')');
   taken.push([x-r-2,y-r-2,x+r+2,y+r+2]);
  }
+ if(moving)return;
  for(const {g,x,y} of items){
+  if(x < -200||y < -160||x > box.w*s+200||y > box.h*s+160)continue;
   const t=g.querySelector('text');if(!t)continue;
   const line=g.querySelector('line'),h=t.children.length*15;
   if(!t._width)t._width=Math.max(...[...t.children].map(a=>a.getComputedTextLength()))+6;
@@ -330,7 +350,7 @@ const localNames={
  'Awakened Idol':'甦醒巨像','Frost Stomper':'冰霜破壞獸',Gardener:'園丁','Plump Spirit':'活潑精靈',
  'Hefty Spirit':'強壯精靈','Shrine Dancer':'神殿舞者',Spirit:'精靈',...bossNames
 };
-const aliases={Jumper:'跳跳怪','Mama Jumper':'跳跳怪媽媽','Heavy Jumper':'巨型跳跳怪','Overgrown Vine':'巨大藤蔓',Slayer:'清掃者',Boomer:'爆爆怪 爆爆鳥','Heavy Boomer':'巨型爆爆怪 巨型爆爆鳥',Drog:'幼龍 小龍',Slasher:'砍刀怪 斬擊怪','Awakened Idol':'覺醒神像 甦醒神像','Chaos Papa':'混沌爸爸',Snoutter:'長鼻怪','Angry Root':'憤怒樹根','Plant Bud':'植物花苞','Frost Stomper':'冰霜踐踏者','Plump Spirit':'胖精靈','Shrine Dancer':'神龕舞者'};
+const aliases={Spirit:'園丁',Gardener:'精靈',Jumper:'跳跳怪','Mama Jumper':'跳跳怪媽媽','Heavy Jumper':'巨型跳跳怪','Overgrown Vine':'巨大藤蔓',Slayer:'清掃者',Boomer:'爆爆怪 爆爆鳥','Heavy Boomer':'巨型爆爆怪 巨型爆爆鳥',Drog:'幼龍 小龍',Slasher:'砍刀怪 斬擊怪','Awakened Idol':'覺醒神像 甦醒神像','Chaos Papa':'混沌爸爸',Snoutter:'長鼻怪','Angry Root':'憤怒樹根','Plant Bud':'植物花苞','Frost Stomper':'冰霜踐踏者','Plump Spirit':'胖精靈','Shrine Dancer':'神龕舞者'};
 let includeFog=false,includeWild=true;
 let picked=null,catalogRows=[];
 let huntKind='首領',multi=new Set(),huntPane='hunt',wholeKind=true,screenPoints=[];
@@ -350,8 +370,12 @@ function openPane(key){
  if(key!=='own'&&mode==='add')setMode('browse');
  drawBosses();sizeSymbols();
 }
+let huntKey='';
 function drawHunt(){
  const layer=$('huntLayer'),active=currentHunts();
+ const key=[regions===native,prefs.grid,prefs.hybrid,wholeKind,huntKind,picked?.en,$('exactOnly').checked,active.map(r=>r.en+':'+r.count+':'+Number(r.showWild)+Number(r.showFog)).join(',')].join('|');
+ if(key===huntKey)return;
+ huntKey=key;
  screenPoints=[];layer.replaceChildren();
  $('huntBadge').hidden=!active.length;
  $('legend').hidden=!!active.length;
@@ -373,14 +397,21 @@ function drawHunt(){
     layer.append(clip,cloud,dots);layers.set(id,{cloud,dots});
    }
    const {cloud,dots}=layers.get(id),fill=colors[row.en];
+   // One compound path per area and species. Keep original positions for hit testing.
+   const parts=[],r=picked?2.35:1.95;
    for(const [u,v,ambush,fog] of row.spots[id]||[]){
     const [cx,cy]=xy(u,v);
     if(picked&&!$('exactOnly').checked)cloud.append(node('circle',{cx,cy,r:12,fill,opacity:.24}));
-    const r=picked?2.35:1.95;
-    const attrs={fill,stroke:'#101d34','stroke-width':.85};
-    const dot=ambush?node('path',{...attrs,d:'M'+cx+','+(cy-r-1)+'l'+(r+1)+','+(r*2+1)+'h-'+(r*2+2)+'Z'}):fog?node('rect',{...attrs,x:cx-r,y:cy-r,width:2*r,height:2*r}):node('circle',{...attrs,cx,cy,r});
-    dot.append(node('title',{},row.name+' · '+row.loot));dots.append(dot);
+    const x=+cx.toFixed(3),y=+cy.toFixed(3);
+    if(ambush)parts.push('M'+x+','+(y-r-1)+'l'+(r+1)+','+(r*2+1)+'h-'+(r*2+2)+'Z');
+    else if(fog)parts.push('M'+(x-r)+','+(y-r)+'h'+2*r+'v'+2*r+'h-'+2*r+'Z');
+    else parts.push('M'+x+','+y+'m-'+r+',0a'+r+','+r+' 0 1 1 '+2*r+',0a'+r+','+r+' 0 1 1 -'+2*r+',0Z');
     screenPoints.push({cx,cy,name:row.name+(ambush?'（伏擊）':fog?'（迷霧）':'')});
+   }
+   if(parts.length){
+    const group=node('path',{d:parts.join(''),fill,stroke:'#101d34','stroke-width':.85,'data-points':parts.length});
+    group.append(node('title',{},row.name+' · '+row.loot));
+    dots.append(group);
    }
    for(const area of row.rooms[id]||[]){
     const d=area.rings.map(r=>'M'+r.map(pt=>xy(...pt)).join('L')+'Z').join('');
@@ -409,12 +440,22 @@ function chooseHunt(row){
  $('huntLoot').textContent=row.drops.length?row.drops.map(d=>d[1]+' / '+d[0]).join('、'):'目前無戰利品';
  const rooms=Object.keys(row.rooms).length>0;
  $('pointSwitch').hidden=row.kind==='首領'||!row.count||rooms;
- $('huntGuide').textContent=rooms?(row.en==='Hefty Spirit'?'隧道兩區為玩家回憶，虛線標示候選迷霧，尚待確認。':'玩家回報的神殿舞者迷霧。金環為圖騰柱，守護舞者累積進度可獲神殿遺物。'):row.en==='Toxic Sapling'?'戰利品清單列有此來源，戰役出沒地點尚未確認。':!row.count?'尚無可核對的戰役點位。':row.kind==='首領'?'◆ 野外　■ 遭遇戰':'△ 伏擊　淡色為聚集示意';
+ $('huntGuide').textContent=rooms?(row.en==='Hefty Spirit'?'隧道兩區為玩家回憶，虛線標示候選迷霧，尚待確認。':'落地區和蒸汽密室各一位舞者。金環為圖騰柱，落地區左側缺口是站點工具箱。'):row.en==='Toxic Sapling'?'戰利品清單列有此來源，戰役出沒地點尚未確認。':!row.count?'尚無可核對的戰役點位。':row.kind==='首領'?'◆ 野外　■ 遭遇戰':'△ 伏擊　淡色為聚集示意';
+ const partner={Spirit:'Gardener',Gardener:'Spirit'}[row.en];
+ if(partner){
+  $('huntGuide').textContent='同一種友方在青翠廢墟叫精靈，在神聖花園叫園丁。兩者都給精靈圍巾。';
+ }
  for(const [id,num] of row.areas){
   const btn=html('button','areaJump',regions.find(r=>r.id===id).name);
   btn.append(html('span','',num+(rooms?' 區 ›':' 點 ›')));
   btn.onclick=()=>{if(matchMedia('(max-width:720px)').matches)panel(false);requestAnimationFrame(()=>jump(id))};
   $('huntAreas').append(btn);
+ }
+ if(partner){
+  const other=makeCatalog(true).find(r=>r.en===partner);
+  const link=html('button','areaJump','切換到'+other.name+' · '+other.count+' 點');
+  link.onclick=()=>chooseHunt(other);
+  $('huntAreas').append(link);
  }
  $('panel').scrollTop=0;
  if(row.areas.length===1)jump(row.areas[0][0]);else fit();

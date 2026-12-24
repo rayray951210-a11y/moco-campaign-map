@@ -20,7 +20,7 @@ let src=fs.readFileSync('app.js','utf8');
 eval(src.replace('init();\n})();',`init().then(()=>{
  assert(ready);
  assert.equal($('bossLayer').children.length,29);
- assert.equal(new Set(Object.values(colors)).size,37);
+ assert.equal(colors.Spirit,colors.Gardener);assert.equal(new Set(Object.values(colors)).size,36);
  for(const r of catalogRows)assert(colors[r.en]);
  const snapshotHunt=backup();
  const findRow=en=>catalogRows.find(r=>r.en===en);
@@ -31,6 +31,17 @@ eval(src.replace('init();\n})();',`init().then(()=>{
   const [name,loot]=line.split(' ');assert.equal(catalogRows.find(r=>r.name===name).loot,loot,name);
  }
  for(const en of ['Hefty Spirit','Plump Spirit','Shrine Dancer','Spirit'])assert.equal(findRow(en).kind,'友方');
+ const paths=()=>$('huntLayer').children.filter((t,i)=>i%3===2).flatMap(g=>g.children).filter(t=>t.dataset.points);
+ const pointCount=()=>paths().reduce((s,p)=>s+p.d.split('M').length-1,0);
+ query('精靈圍巾',2);$('huntAll').onclick();assert.equal(screenPoints.length,29);
+ chooseHunt(findRow('Spirit'));assert.deepEqual(picked.spots.ruins,[[832,750],[824,734],[916,718],[890,716]]);
+ $('huntAreas').children[1].onclick();assert.equal(picked.en,'Gardener');assert.equal(picked.count,25);
+ selectGroup('');assert.equal(screenPoints.length,2207);assert.equal(pointCount(),2207);
+ assert(paths().length<60);const firstPath=paths()[0];drawHunt();assert.strictEqual(paths()[0],firstPath);
+ console.log('all',screenPoints.length,'batched paths',paths().length);
+ const raf=global.requestAnimationFrame;let frames=[];global.requestAnimationFrame=f=>frames.push(f);
+ for(let i=0;i<20;i++){camera.x++;view(true)}
+ assert.equal(frames.length,1);frames[0]();global.requestAnimationFrame=raf;fit();
  $('huntKinds').children[1].onclick();
  assert.equal(currentHunts().length,16);assert.equal(screenPoints.length,2077);assert.equal($('bossLayer').children.length,0);
  const flip=(i,on)=>{const el=$('huntResults').children[i].children[0];el.checked=on;el.onchange()};
@@ -47,7 +58,7 @@ eval(src.replace('init();\n})();',`init().then(()=>{
  query('精靈圖騰',1);$('huntResults').children[0].children[1].onclick();assert(picked.fogOnly);assert.equal(picked.count,2);
  assert.deepEqual(picked.rooms.tunnels.map(z=>z.id),['fog9','fog11']);
  query('神殿遺物',1);$('huntResults').children[0].children[1].onclick();
- assert.equal(picked.count,2);assert.equal(picked.rooms.landing[0].pillars.length,2);assert.equal(picked.rooms.vapor[0].pillars.length,1);
+ assert.equal(picked.count,2);assert.deepEqual(picked.rooms.landing[0].pillars,[[324,918]]);assert.equal(picked.rooms.vapor[0].pillars.length,1);
  query('毒性樹苗',1);$('huntResults').children[0].children[1].onclick();assert.equal(picked.count,0);
  assert(!includeFog);query('藤蔓嫩芽',1);$('huntResults').children[0].children[1].onclick();
  assert(picked.count>0);assert.equal($('bossLayer').children.length,picked.count);assert(!includeFog);
@@ -58,9 +69,9 @@ eval(src.replace('init();\n})();',`init().then(()=>{
  $('exactOnly').checked=true;$('exactOnly').onchange();assert.equal($('huntLayer').children[1].children.length,0);
  $('exactOnly').checked=false;
  for(const on of [true,false]){fog(on);for(const r of catalogRows){
-  chooseHunt(r);assert.equal($('huntAreas').children.length,r.areas.length);
+  chooseHunt(r);assert.equal($('huntAreas').children.length,r.areas.length+Number(['Spirit','Gardener'].includes(r.en)));
   if(r.kind==='首領')assert.equal($('bossLayer').children.length,r.count);
-  else if(!Object.keys(r.rooms).length)assert.equal($('huntLayer').children.filter((t,i)=>i%3===2).reduce((s,t)=>s+t.children.length,0),r.count);
+  else if(!Object.keys(r.rooms).length){assert.equal(screenPoints.length,r.count);assert.equal(pointCount(),r.count)}
  }
  }
  $('routeTab').onclick();assert.equal(currentHunts().length,0);assert(!$('routePane').hidden);assert.equal(backup(),snapshotHunt);

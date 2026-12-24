@@ -61,12 +61,16 @@
 #huntResults .huntRow[aria-pressed=true]{border-color:var(--accent);background:#24435a;color:white}
 #huntCount{margin-top:6px}
 @media(max-height:550px){#huntHead{position:static}}
+.huntItem{display:grid;grid-template-columns:32px minmax(0,1fr);align-items:center}.huntItem input{width:18px;height:18px;accent-color:var(--accent)}.huntRow span{justify-content:flex-start;gap:6px}.huntRow span small{margin-left:auto}.huntRow .dotkey{width:11px;height:11px;border-radius:50%;display:inline-block;flex:none}
+#multiTools{margin-top:6px}#multiTools button{font-size:12px;padding:4px 8px;min-height:27px}#huntCount{margin:0}#sourceLayer{margin-top:12px}
+@media(max-width:720px){#huntHead{position:static}}
+#huntQuery{width:100%;min-width:0}.huntItem .huntRow{min-width:0}.huntRow span{flex-wrap:wrap}.huntRow small{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
 <div class="app">
 <header class="header">
-<div class="brand">mo.co 戰役地圖<small>五大支柱 · v0.7.1</small></div><div class="spacer"></div>
+<div class="brand">mo.co 戰役地圖<small>五大支柱 · v0.7.2</small></div><div class="spacer"></div>
 <div class="toolbar"><button id="browse" aria-pressed="true">瀏覽</button><button id="add" aria-pressed="false">＋標記</button><button id="undo" title="復原上次編輯" disabled>↶ 復原</button><button id="panelToggle" class="mobile-only" aria-expanded="false">工具</button></div>
 </header>
 <div class="workspace" id="workspace">
@@ -76,15 +80,17 @@
 <div id="huntHead">
 <label class="field">怪物、友方或戰利品<input id="huntQuery" type="search" placeholder="搜尋暴食魔、精靈圖騰、花園…" autocomplete="off"></label>
 <div id="huntKinds"></div>
-<label class="toggleline"><input type="checkbox" id="includeFog">包含迷霧遭遇戰</label>
+<div class="line"><label class="toggleline"><input type="checkbox" id="wild" checked>野外</label><label class="toggleline"><input type="checkbox" id="includeFog">迷霧遭遇戰</label></div>
+<div class="line" id="multiTools"><span class="hint" id="huntCount" aria-live="polite"></span><span class="spacer"></span><button id="huntAll">全選</button><button id="huntNone">清空</button></div>
 </div>
 <div id="huntSelected" class="stack" hidden>
 <strong id="huntName"></strong><div class="hint" id="huntSub"></div>
 <div id="huntLoot"></div><div id="huntGuide" class="hint"></div>
 <label id="pointSwitch" class="toggleline"><input id="exactOnly" type="checkbox">只顯示點位</label>
 <div id="huntAreas"></div>
-<details><summary>資料怎麼看？</summary><p class="hint">依 Megacharged 戰役資料整理。中文含暫譯。聚集示意使用每點周圍約 6 格，並非生成半徑或機率。點數不代表同時出現的數量。事件來源可能需要完成任務。</p></details>
-</div><div class="hint" id="huntCount" aria-live="polite"></div><div id="huntResults"></div></div>
+<details><summary>資料怎麼看？</summary><p class="hint">依 Megacharged 戰役資料和玩家回報整理。三角形代表伏擊，虛線為回報的迷霧區。聚集示意使用每點周圍約 6 格，並非生成半徑或機率。點數不代表同時出現的數量。事件來源可能需要完成任務。</p></details>
+</div><div class="hint">勾選可多選，點名稱單看。點圖上小怪可查名稱。</div><div id="huntResults"></div><details id="sourceLayer"><summary>首領點位 · <span id="bossCount"></span></summary><div class="stack"><label class="toggleline"><input id="suspect" type="checkbox">▲ 神廟邊緣區外疑點（1）</label>
+<label class="toggleline"><input id="bossLabels" type="checkbox">顯示首領名稱</label><div id="bossList"></div></div></details></div>
 <div id="routePane" hidden><section id="patrol" class="section stack">
 <div class="line"><h2 style="margin:0">雷達巡圖</h2><span class="spacer"></span><button id="demoSweep">試跑花園</button></div>
 <label class="field">巡圖區域<select id="sweepRegion"><option value="">關閉巡圖</option></select></label>
@@ -113,21 +119,14 @@
 <div id="catalogTools2" class="line"><button id="pin">儲存種類</button><button id="suggest">套用推薦色</button></div><button id="quickAdd" class="primary">開始連續標記</button><div class="hint">選擇名稱與顏色後，點擊地圖即可新增。拖曳仍可平移，雙指可縮放。</div>
 </section><section class="section stack"><div class="line"><h2 style="margin:0">怪物分類</h2><span class="spacer"></span><span id="total" class="count">0 個位置</span></div><div class="line"><button id="allGroups">全選</button><button id="noGroups">全隱藏</button></div><div class="hint">點名稱只看該種，勾選可混合顯示。</div><div id="groups"></div>
 <label class="field">搜尋名稱或備註<input id="search" type="text" placeholder="搜尋標記"></label>
-</section><section class="section stack" id="listSection"><div class="line"><h2 style="margin:0">標記列表</h2><span class="spacer"></span><span id="visibleCount" class="count"></span></div><div id="markerList"></div></section><section class="section stack"><h2>資料備份</h2><div class="line"><button id="export">匯出 JSON</button><button id="import">匯入 JSON</button></div><button id="copyData">複製備份文字</button><input type="file" id="file" accept=".json,application/json" hidden><span class="hint" id="storage">標記僅保存在目前瀏覽器，不會上傳至 GitHub。</span><span class="notice">地形由截圖向量化，遮擋處及傳送門座標為初版估計，尚未逐點驗證。</span><span class="version">非官方個人地圖工具 · v0.7.1</span></section></div><div id="morePane" hidden><section class="section stack"><h2>地圖顯示</h2>
+</section><section class="section stack" id="listSection"><div class="line"><h2 style="margin:0">標記列表</h2><span class="spacer"></span><span id="visibleCount" class="count"></span></div><div id="markerList"></div></section><section class="section stack"><h2>資料備份</h2><div class="line"><button id="export">匯出 JSON</button><button id="import">匯入 JSON</button></div><button id="copyData">複製備份文字</button><input type="file" id="file" accept=".json,application/json" hidden><span class="hint" id="storage">標記僅保存在目前瀏覽器，不會上傳至 GitHub。</span><span class="notice">地形由截圖向量化，遮擋處及傳送門座標為初版估計，尚未逐點驗證。</span><span class="version">非官方個人地圖工具 · v0.7.2</span></section></div><div id="morePane" hidden><section class="section stack"><h2>地圖顯示</h2>
 <label class="field">標籤顯示<select id="labelMode"><option value="name">圓點＋自動避讓名稱</option><option value="dot">僅圓點</option><option value="list">圓點編號＋獨立列表</option></select></label>
 <label class="toggleline"><input id="showPortals" type="checkbox" checked>傳送門</label><label class="toggleline"><input id="showPassages" type="checkbox" checked>區域通道</label><label class="toggleline"><input id="showRegions" type="checkbox" checked>區域名稱</label>
 <label class="field">圓點大小<input id="dotSize" type="range" min="3" max="11" value="6"></label>
 <label class="field">快速定位<select id="regionJump"><option value="">全圖</option></select></label>
 </section><section class="section stack">
 <label class="field">底圖<select id="baseMap"><option value="hybrid">截圖輪廓 · 局部補孔</option><option value="new">戰役 · 平滑輪廓</option><option value="grid">戰役 · 原始地格</option><option value="old">截圖描繪 · v0.4</option></select></label>
-<div class="hint">局部補孔沿用截圖外框，僅以地格補入 9 處推估小孔。</div><details id="sourceLayer" open><summary>資料庫首領 · <span id="bossCount"></span></summary>
-<div class="stack">
-<label class="toggleline"><input id="wild" type="checkbox">◆ 野外（29）</label>
-<label class="toggleline"><input id="events" type="checkbox">■ 遭遇戰（38）</label>
-<label class="toggleline"><input id="suspect" type="checkbox">▲ 神廟邊緣區外疑點（1）</label>
-<label class="toggleline"><input id="bossLabels" type="checkbox">顯示首領名稱</label><label class="field">篩選資料庫<select id="bossName"><option value="">全部種類</option></select></label>
-<div class="hint">瀏覽模式點圖示查看生成資料，點列表可定位。個人圓點獨立保存。<a href="https://mc.jiaweing.com/" target="_blank" rel="noopener" style="color:#89dada">Megacharged</a></div>
-<div id="bossList"></div></div></details></section></div>
+<div class="hint">局部補孔沿用截圖外框，僅以地格補入 9 處推估小孔。</div></section></div>
 </aside>
 <main class="mapwrap">
 <svg id="map" class="map" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="五大支柱戰役互動地圖" viewBox="0 0 970 1060">
@@ -145,5 +144,5 @@
 <label class="field">將這筆對齊附近的標記（儲存後生效）<select id="snap"></select></label></div><div class="actions"><button type="button" id="delete" class="danger">刪除</button><button type="button" id="move">移動</button><button type="button" id="cancelEdit">取消</button><button type="submit" class="primary">儲存</button></div></form></dialog>
 <dialog id="groupDialog" class="dialog"><form id="groupForm"><h2>批次修改同名標記</h2><div class="stack"><label class="field">名稱<input id="groupName" maxlength="80" required></label><label class="field">統一顏色<input id="groupColor" type="color"></label><div class="hint">將更新此名稱下的所有圓點。</div></div><div class="actions"><button type="button" id="cancelGroup">取消</button><button class="primary">儲存</button></div></form></dialog>
 <dialog id="importDialog" class="dialog"><form id="importForm"><h2>匯入備份</h2><div class="stack"><button type="button" id="chooseFile">選擇 JSON 檔案</button><label class="field">或貼上備份文字<textarea id="importText" rows="6" required></textarea></label><label class="field">匯入方式<select id="importMode"><option value="merge">合併（保留已有標記，依 ID 去重）</option><option value="replace">取代全部標記</option></select></label></div><div class="actions"><button type="button" id="cancelImport">取消</button><button class="primary">匯入</button></div></form></dialog>
-<script src="map-data.js?v=071"></script><script src="campaign.js?v=071"></script><script src="hunt.js?v=071"></script><script src="warp.js?v=071"></script><script src="routes.js?v=071"></script><script src="app.js?v=071"></script>
+<script src="map-data.js?v=072"></script><script src="campaign.js?v=072"></script><script src="hunt.js?v=072"></script><script src="warp.js?v=072"></script><script src="routes.js?v=072"></script><script src="app.js?v=072"></script>
 </body></html>

@@ -19,6 +19,9 @@ global.localStorage={getItem(){},setItem(){}};global.matchMedia=()=>({matches:fa
 let src=fs.readFileSync('app.js','utf8');
 eval(src.replace('init();\n})();',`init().then(()=>{
  assert(ready);
+ assert.equal($('bossLayer').children.length,29);
+ assert.equal(new Set(Object.values(colors)).size,37);
+ for(const r of catalogRows)assert(colors[r.en]);
  const snapshotHunt=backup();
  const findRow=en=>catalogRows.find(r=>r.en===en);
  const fog=on=>{$('includeFog').checked=on;$('includeFog').onchange()};
@@ -28,28 +31,40 @@ eval(src.replace('init();\n})();',`init().then(()=>{
   const [name,loot]=line.split(' ');assert.equal(catalogRows.find(r=>r.name===name).loot,loot,name);
  }
  for(const en of ['Hefty Spirit','Plump Spirit','Shrine Dancer','Spirit'])assert.equal(findRow(en).kind,'友方');
- query('紅拳',1);$('huntResults').children[0].onclick();assert.equal(picked.count,5);assert.equal($('bossLayer').children.length,5);
+ $('huntKinds').children[1].onclick();
+ assert.equal(currentHunts().length,16);assert.equal(screenPoints.length,2077);assert.equal($('bossLayer').children.length,0);
+ const flip=(i,on)=>{const el=$('huntResults').children[i].children[0];el.checked=on;el.onchange()};
+ flip(0,false);assert.equal(currentHunts().length,15);
+ $('huntNone').onclick();assert.equal(screenPoints.length,0);flip(0,true);flip(1,true);assert.equal(currentHunts().length,2);
+ $('huntKinds').children[2].onclick();fog(true);assert.equal(currentHunts().filter(r=>r.fogOnly).length,2);
+ $('wild').checked=false;$('wild').onchange();assert.equal(currentHunts().length,2);
+ $('wild').checked=true;$('wild').onchange();fog(false);selectGroup('首領');
+ query('紅拳',1);$('huntResults').children[0].children[1].onclick();assert.equal(picked.count,5);assert.equal($('bossLayer').children.length,5);
  fog(true);assert.equal(picked.count,10);assert.equal(findRow('Drog').count,693);assert.equal(findRow('Slasher').count,157);
  fog(false);assert.equal(picked.count,5);
- query('劇毒種子',3);$('huntResults').children[0].onclick();const initial=picked.en;
- $('huntResults').children[1].onclick();assert.notEqual(picked.en,initial);
- query('精靈圖騰',1);$('huntResults').children[0].onclick();assert(picked.fogOnly);assert.equal(picked.count,0);
- assert(!includeFog);query('藤蔓嫩芽',1);$('huntResults').children[0].onclick();
+ query('劇毒種子',3);$('huntResults').children[0].children[1].onclick();const initial=picked.en;
+ $('huntResults').children[1].children[1].onclick();assert.notEqual(picked.en,initial);
+ query('精靈圖騰',1);$('huntResults').children[0].children[1].onclick();assert(picked.fogOnly);assert.equal(picked.count,2);
+ assert.deepEqual(picked.rooms.tunnels.map(z=>z.id),['fog9','fog11']);
+ query('神殿遺物',1);$('huntResults').children[0].children[1].onclick();
+ assert.equal(picked.count,2);assert.equal(picked.rooms.landing[0].pillars.length,2);assert.equal(picked.rooms.vapor[0].pillars.length,1);
+ query('毒性樹苗',1);$('huntResults').children[0].children[1].onclick();assert.equal(picked.count,0);
+ assert(!includeFog);query('藤蔓嫩芽',1);$('huntResults').children[0].children[1].onclick();
  assert(picked.count>0);assert.equal($('bossLayer').children.length,picked.count);assert(!includeFog);
- query('紅拳',1);$('huntResults').children[0].onclick();assert.equal(picked.count,5);
+ query('紅拳',1);$('huntResults').children[0].children[1].onclick();assert.equal(picked.count,5);
  fog(false);query('巨型翅膀',2);query('Toxic Seed',3);query('跳跳龍',4);query('暴走藤蔓',1);query('shaman orb',1);
- $('huntResults').children[0].onclick();assert.equal(picked.en,'Shaman');assert.equal(picked.count,31);
+ $('huntResults').children[0].children[1].onclick();assert.equal(picked.en,'Shaman');assert.equal(picked.count,31);
  assert.equal($('huntAreas').children.length,3);
  $('exactOnly').checked=true;$('exactOnly').onchange();assert.equal($('huntLayer').children[1].children.length,0);
  $('exactOnly').checked=false;
  for(const on of [true,false]){fog(on);for(const r of catalogRows){
   chooseHunt(r);assert.equal($('huntAreas').children.length,r.areas.length);
   if(r.kind==='首領')assert.equal($('bossLayer').children.length,r.count);
-  else assert.equal($('huntLayer').children.filter((t,i)=>i%3===2).reduce((s,t)=>s+t.children.length,0),r.count);
+  else if(!Object.keys(r.rooms).length)assert.equal($('huntLayer').children.filter((t,i)=>i%3===2).reduce((s,t)=>s+t.children.length,0),r.count);
  }
  }
- $('routeTab').onclick();assert(!picked);assert(!$('routePane').hidden);assert.equal(backup(),snapshotHunt);
- $('huntTab').onclick();query('',catalogRows.filter(r=>!r.fogOnly).length);console.log('hunt OK',catalogRows.length);
+ $('routeTab').onclick();assert.equal(currentHunts().length,0);assert(!$('routePane').hidden);assert.equal(backup(),snapshotHunt);
+ $('huntTab').onclick();query('',catalogRows.filter(r=>r.kind==='首領'&&!r.fogOnly).length);console.log('hunt OK',catalogRows.length);
  const data0=backup();$('sweepPanel').parentElement=new Elem();$('radius').value='32';$('trip').value='0';
 for(const id of Object.keys(window.sweeps)){switchSweep(id);assert(regions===native);for(const key of Object.keys(window.sweeps[id])){const [rr,ll,gg]=key.split('-');$('trip').value=ll;$('radius').value=rr;$('targets').dataset.goal=gg;paintSweep();showProgress(.5);showProgress(1);assert(!JSON.stringify($('sweepPath').children).includes('NaN'));}}
 for(const id of Object.keys(window.warps)){
@@ -65,8 +80,8 @@ for(const id of Object.keys(window.warps)){
  }}
  switchSweep('flame');assert.equal($('trip').value,'0');console.log('900 warp OK');switchSweep('');assert(regions===legacy);assert.equal(backup(),data0);console.log('132 OK');assert.equal($('portals').children.length,31);assert.equal($('passages').children.length,10);
  assert(prefs.hybrid);assert.equal(legacy.reduce((n,r)=>n+r.hybrid.split('M').length-r.path.split('M').length,0),9);assert.equal($('passages').children.length,10);$('baseMap').value='new';$('baseMap').onchange();const smoothPath=$('terrain').children[0].d;$('baseMap').value='grid';$('baseMap').onchange();assert.notEqual($('terrain').children[0].d,smoothPath);$('baseMap').value='new';$('baseMap').onchange();assert.equal($('terrain').children[0].d,smoothPath);const test=n=>assert.equal($('bossLayer').children.length,n);
- test(0);prefs.wild=true;render();test(29);prefs.events=true;render();test(67);prefs.suspect=true;render();test(68);$('bossDialog').showModal=()=>{};for(const g of $('bossLayer').children){assert(g.querySelector('text'));details(g.record);assert(g.record.zone);assert.equal($('zoneInfo').children[2].children.length,bossRows.filter(t=>t.zone===g.record.zone&&t.id===g.record.id).length);assert.equal($('bossStats').children.length,20)}
- prefs.events=prefs.suspect=false;prefs.bossName='大紅怪';render();test(5);
+ selectGroup('首領');test(29);fog(true);test(67);prefs.suspect=true;render();test(68);$('bossDialog').showModal=()=>{};for(const g of $('bossLayer').children){assert(g.querySelector('text'));details(g.record);assert(g.record.zone);assert.equal($('zoneInfo').children[2].children.length,bossRows.filter(t=>t.zone===g.record.zone&&t.id===g.record.id).length);assert.equal($('bossStats').children.length,20)}
+ prefs.suspect=false;fog(false);chooseHunt(findRow('Big Red'));test(5);
  let max=0,n=0;
  for(const r of native)for(const [u,v,name,k,id,x,y] of r.bosses)if(k===1){
  const p=project({x,y},native,legacy),q=showPoint(p);

@@ -1,5 +1,5 @@
 const fs=require('fs'),assert=require('assert');
-global.window=global;require('./routes.js');require('./warp.js');global.requestAnimationFrame=f=>{f();return 1};global.cancelAnimationFrame=()=>{};require('./map-data.js');require('./campaign.js');
+global.window=global;require('./routes.js');require('./warp.js');require('./hunt.js');global.requestAnimationFrame=f=>{f();return 1};global.cancelAnimationFrame=()=>{};require('./map-data.js');require('./campaign.js');
 class Elem{
  constructor(){this.children=[];this.dataset={};this.classList={add(){},remove(){},toggle(){},contains(){return false}};this.style={};this.value='';this.options=this.children}
  append(...a){this.children.push(...a)}add(a){this.append(a)}prepend(a){this.children.unshift(a)}
@@ -18,7 +18,22 @@ global.Option=Elem;global.ResizeObserver=class{observe(){}};
 global.localStorage={getItem(){},setItem(){}};global.matchMedia=()=>({matches:false});
 let src=fs.readFileSync('app.js','utf8');
 eval(src.replace('init();\n})();',`init().then(()=>{
- assert(ready);const data0=backup();$('sweepPanel').parentElement=new Elem();$('radius').value='32';$('trip').value='0';
+ assert(ready);
+ const snapshotHunt=backup();
+ const query=(q,num)=>{$('huntQuery').value=q;$('huntQuery').oninput();assert.equal($('huntResults').children.length,num,q)};
+ query('巨型翅膀',2);query('Toxic Seed',2);query('跳跳龍',4);query('暴走藤蔓',1);query('shaman orb',1);
+ $('huntResults').children[0].onclick();assert.equal(picked.en,'Shaman');assert.equal(picked.count,31);
+ assert.equal($('huntAreas').children.length,3);
+ $('exactOnly').checked=true;$('exactOnly').onchange();assert.equal($('huntLayer').children[1].children.length,0);
+ $('exactOnly').checked=false;
+ for(const r of catalogRows){
+  chooseHunt(r);assert.equal($('huntAreas').children.length,r.areas.length);
+  if(r.kind==='首領')assert.equal($('bossLayer').children.length,r.count);
+  else assert.equal($('huntLayer').children.filter((t,i)=>i%3===2).reduce((s,t)=>s+t.children.length,0),r.count);
+ }
+ $('routeTab').onclick();assert(!picked);assert(!$('routePane').hidden);assert.equal(backup(),snapshotHunt);
+ $('huntTab').onclick();query('',catalogRows.length);console.log('hunt OK',catalogRows.length);
+ const data0=backup();$('sweepPanel').parentElement=new Elem();$('radius').value='32';$('trip').value='0';
 for(const id of Object.keys(window.sweeps)){switchSweep(id);assert(regions===native);for(const key of Object.keys(window.sweeps[id])){const [rr,ll,gg]=key.split('-');$('trip').value=ll;$('radius').value=rr;$('targets').dataset.goal=gg;paintSweep();showProgress(.5);showProgress(1);assert(!JSON.stringify($('sweepPath').children).includes('NaN'));}}
 for(const id of Object.keys(window.warps)){
  switchSweep(id);$('trip').value='2';$('walkSpeed').value='5';

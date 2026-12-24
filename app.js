@@ -117,7 +117,7 @@ function startAdd(){if(!ready)return;setMode('add');if(matchMedia('(max-width:72
 function bind(){bindTypes();for(const c of palette){const b=html('button','swatch');b.type='button';b.dataset.color=c;b.style.background=c;b.title=c;b.setAttribute('aria-label','選擇顏色 '+c);b.setAttribute('aria-pressed',String(c===prefs.quickColor));b.onclick=()=>setQuickColor(c);$('palette').append(b)}
  $('quickName').value=typeof prefs.quickName==='string'?prefs.quickName:'';$('quickColor').value=validColor(prefs.quickColor)?prefs.quickColor:'#ef5350';$('quickName').oninput=()=>{prefs.quickName=$('quickName').value;drawTypes();store()};$('quickName').onchange=()=>{const c=catalog().get(quick());if(c)setQuickColor(c)};$('quickColor').oninput=()=>setQuickColor($('quickColor').value);
  for(const id of ['labelMode','dotSize','showPortals','showPassages','showRegions']){const e=$(id);if(e.type==='checkbox')e.checked=!!prefs[id];else e.value=prefs[id];e.oninput=()=>{prefs[id]=e.type==='checkbox'?e.checked:e.value;changed()}}
- $('browse').onclick=()=>setMode('browse');$('add').onclick=()=>{if(mode==='add'){setMode('browse');return}startAdd()};$('quickAdd').onclick=startAdd;$('undo').onclick=undo;$('panelToggle').onclick=()=>panel($('panel').classList.contains('closed'));$('zoomIn').onclick=()=>setZoom(1.45);$('zoomOut').onclick=()=>setZoom(1/1.45);$('fit').onclick=()=>sweep?centerSweep():fit();$('regionJump').onchange=()=>{const id=$('regionJump').value;if(matchMedia('(max-width:720px)').matches)panel(false);requestAnimationFrame(()=>jump(id))};$('search').oninput=render;$('allGroups').onclick=()=>{clearFilter();changed()};$('noGroups').onclick=()=>{hidden=new Set(groups().map(g=>g.name));changed()};
+ $('browse').onclick=()=>setMode('browse');$('add').onclick=()=>{if(mode==='add'){setMode('browse');return}openPane('own');startAdd()};$('quickAdd').onclick=startAdd;$('undo').onclick=undo;$('panelToggle').onclick=()=>panel($('panel').classList.contains('closed'));$('zoomIn').onclick=()=>setZoom(1.45);$('zoomOut').onclick=()=>setZoom(1/1.45);$('fit').onclick=()=>sweep?centerSweep():fit();$('regionJump').onchange=()=>{const id=$('regionJump').value;if(matchMedia('(max-width:720px)').matches)panel(false);requestAnimationFrame(()=>jump(id))};$('search').oninput=render;$('allGroups').onclick=()=>{clearFilter();changed()};$('noGroups').onclick=()=>{hidden=new Set(groups().map(g=>g.name));changed()};
  $('cancelEdit').onclick=()=>$('editDialog').close();$('editForm').onsubmit=e=>{e.preventDefault();const p=markers.find(x=>x.id===editingId);if(!p)return;const n=$('editName').value.trim();if(!n)return;const dest=markers.find(m=>m.id===$('snap').value);
  if(dest&&markers.some(m=>m!==p&&same(m,dest)&&m.name===n))return alert('該位置已有相同怪物');
  snapshot();if(dest){p.x=dest.x;p.y=dest.y}p.name=n;p.color=$('editColor').value;p.note=$('editNote').value;hidden.delete(n);$('editDialog').close();changed()};$('delete').onclick=()=>{if(!markers.some(x=>x.id===editingId))return;snapshot();markers=markers.filter(x=>x.id!==editingId);selectedId=null;$('editDialog').close();changed();toast('已刪除，可復原')};$('move').onclick=()=>{const p=markers.find(x=>x.id===editingId);if(!p)return;movingId=p.id;$('editDialog').close();setMode('move');if(matchMedia('(max-width:720px)').matches)panel(false)};
@@ -132,7 +132,7 @@ function parseBackup(t){const s=JSON.parse(t);if(s.version!==1||s.mapId!==MAPID|
 const presets = new Map([
  ['大紅怪','#ff5359'],['巨型噴火怪','#ff9d38'],['巨型衝擊怪','#d54b94'],
  ['巨型爆爆怪','#f28aff'],['墮落精靈','#ffe061'],['毀滅者','#c8e4ff'],
- ['粉碎怪','#55dfcb'],['雜耍怪','#9274ff'],['咀嚼者','#e9b76a']
+ ['粉碎怪','#55dfcb'],['雜耍怪','#9274ff'],['咀嚼者','#e9b76a'],['暴走藤蔓','#87c75d'],['跳跳龍老媽','#ed98b5'],['巨型跳跳龍','#bd8cfa'],['跳跳龍','#b6e0ff'],['爆爆怪','#f0abf1']
 ]);
 function catalog(){
  const types=new Map((prefs.types||[]).map(t=>[t.name,t.color]));for(const [name,color] of presets)types.set(name,color);
@@ -316,8 +316,114 @@ function details(p){
 }
 
 let legacy=[],native=[],bossRows=[];
-const bossNames={'Overgrown Vine':'巨大藤蔓','Chaos Corrupt Spirit':'混沌墮落精靈','Mama Jumper':'跳跳怪媽媽','Heavy Jumper':'巨型跳跳怪','Chaos Smasher':'混沌粉碎怪','Chaos Papa':'混沌爸爸','Big Red':'大紅怪','Heavy Boomer':'巨型爆爆怪','Heavy Scorcher':'巨型噴火怪','Heavy Charger':'巨型衝擊怪','Slayer':'毀滅者','Juggler':'雜耍怪','Smasher':'粉碎怪','Glutton':'咀嚼者','Corrupt Spirit':'墮落精靈'};
+const bossNames={'Overgrown Vine':'暴走藤蔓','Chaos Corrupt Spirit':'混沌墮落精靈','Mama Jumper':'跳跳龍老媽','Heavy Jumper':'巨型跳跳龍','Chaos Smasher':'混沌粉碎怪','Chaos Papa':'混沌爸爸','Big Red':'大紅怪','Heavy Boomer':'巨型爆爆怪','Heavy Scorcher':'巨型噴火怪','Heavy Charger':'巨型衝擊怪','Slayer':'毀滅者','Juggler':'雜耍怪','Smasher':'粉碎怪','Glutton':'咀嚼者','Corrupt Spirit':'墮落精靈'};
+const localNames={
+ Drog:'小龍',Slasher:'斬擊怪',Jumper:'跳跳龍',Charger:'衝擊怪',Snoutter:'長鼻怪',Boomer:'爆爆怪',
+ 'Spirit Cage':'精靈牢籠','Spear Jumper':'長矛跳跳龍',Scorcher:'噴火怪','Angry Root':'憤怒樹根',
+ 'Toxic Blossom':'劇毒花','Toxic Bloom':'劇毒花朵','Plant Bud':'植物花苞',Shaman:'薩滿',
+ 'Awakened Idol':'甦醒神像','Frost Stomper':'冰霜踐踏者',Gardener:'園丁','Plump Spirit':'胖精靈',
+ 'Spirit Frenzy!':'精靈狂熱事件','Shrine Dancer':'神龕舞者',Spirit:'精靈',...bossNames
+};
+const aliases={Jumper:'跳跳怪','Mama Jumper':'跳跳怪媽媽','Heavy Jumper':'巨型跳跳怪','Overgrown Vine':'巨大藤蔓',Slayer:'清掃者',Boomer:'爆爆鳥','Heavy Boomer':'巨型爆爆鳥',Drog:'幼龍',Slasher:'砍刀怪', 'Awakened Idol':'覺醒神像'};
+let picked=null,huntKind='',catalogRows=[];
+function openPane(key){
+ for(const k of ['hunt','route','own','more']){
+  $(k+'Pane').hidden=k!==key;
+  $(k+'Tab').setAttribute('aria-pressed',String(k===key));
+ }
+ $('panel').scrollTop=0;
+ if(key!=='route'&&sweep)switchSweep('');
+ if(key!=='hunt'&&picked){chooseHunt(null);fit()}
+ if(key!=='own'&&mode==='add')setMode('browse');
+}
+function drawHunt(){
+ const layer=$('huntLayer');layer.replaceChildren();
+ $('huntBadge').hidden=!picked;
+ $('legend').hidden=!!picked;
+ $('workspace').classList.toggle('hunting',!!picked);
+ if(!picked)return;
+ $('huntBadge').textContent=picked.name+' · '+picked.count+' 點　×';
+ for(const [id,points] of Object.entries(picked.spots)){
+  const src=native.find(r=>r.id===id),dst=regions.find(r=>r.id===id);
+  const [x,y,X,Y]=src.bounds,[a,b,A,B]=dst.bounds;
+  const path=dst===src?(prefs.grid?dst.path:dst.display):(prefs.hybrid?dst.hybrid:dst.path);
+  const clip=node('clipPath',{id:'hunt-'+id,clipPathUnits:'userSpaceOnUse'});
+  clip.append(node('path',{d:path,'clip-rule':'evenodd'}));
+  const cloud=node('g',{'clip-path':'url(#hunt-'+id+')'});
+  const dots=node('g');
+  for(const [u,v,ambush] of points){
+   const cx=a+(u-x)*(A-a)/(X-x),cy=b+(v-y)*(B-b)/(Y-y);
+   if(!$('exactOnly').checked)cloud.append(node('circle',{cx,cy,r:12,fill:'#25ffe1',opacity:.24}));
+   dots.append(node('circle',{cx,cy,r:2.25,fill:ambush?'#ff879f':'#fff2a2',stroke:'#372d1d','stroke-width':.85}));
+  }
+  layer.append(clip,cloud,dots);
+ }
+}
+function chooseHunt(row){
+ picked=row;
+ $('huntSelected').hidden=!row;
+ $('huntBrowse').hidden=!!row;
+ $('huntAreas').replaceChildren();
+ drawBosses();sizeSymbols();
+ if(!row){listHunt();return}
+ $('huntName').textContent=row.name;
+ $('huntSub').textContent=row.en+' · '+row.kind;
+ $('huntLoot').textContent=row.drops.length?row.drops.map(d=>d[1]+' / '+d[0]).join('、'):'未查到對應戰利品';
+ $('pointSwitch').hidden=row.kind==='首領'||!row.count;
+ $('huntGuide').textContent=!row.count?'這筆有掉落關聯，但缺少可核對的戰役點位。':row.kind==='首領'?'◆ 野外　■ 遭遇戰。點圖示查看資料。':(Object.values(row.spots).some(pts=>pts.some(t=>t[2]))?'粉點標示伏擊，黃點是其他紀錄。':'黃點是資料座標。')+'青色表示聚集程度，非生成邊界。';
+ for(const [id,num] of row.areas){
+  const btn=html('button','areaJump',regions.find(r=>r.id===id).name);
+  btn.append(html('span','',num+' 點 ›'));
+  btn.onclick=()=>{if(matchMedia('(max-width:720px)').matches)panel(false);requestAnimationFrame(()=>jump(id))};
+  $('huntAreas').append(btn);
+ }
+ $('panel').scrollTop=0;
+ if(row.areas.length===1)jump(row.areas[0][0]);else fit();
+}
+function cleanQuery(s){return s.normalize('NFKC').toLowerCase().replace(/[\s!·-]/g,'')}
+function listHunt(){
+ const q=cleanQuery($('huntQuery').value),list=$('huntResults');list.replaceChildren();
+ const score=r=>r.terms.reduce((best,t)=>Math.min(best,t===q?0:t.startsWith(q)?1:t.includes(q)?2:3),3);
+ const rows=catalogRows.filter(r=>(!huntKind||r.kind===huntKind)&&score(r)<3).sort((a,b)=>score(a)-score(b)||b.count-a.count);
+ $('huntCount').textContent=rows.length?'共 '+rows.length+' 種':'找不到項目，試試英文名稱或縮短關鍵字';
+ for(const r of rows){
+  const btn=html('button','huntRow');
+  const title=html('span','',r.name);
+  title.append(html('small','',r.kind));
+  btn.append(title,html('small','',r.drops.map(d=>d[1]).join('、')||r.en));
+  if(q&&/[a-z]/.test(q))btn.append(html('small','',[r.en,...r.drops.map(d=>d[0])].join(' · ')));
+  btn.onclick=()=>chooseHunt(r);list.append(btn);
+ }
+}
+function bindHunt(){
+ const {spots,drops}=window.huntData;
+ for(const [en,name] of Object.entries(localNames)){
+  const boss=!!bossNames[en],kind=boss?'首領':['Gardener','Plump Spirit','Spirit Frenzy!','Spirit','Shrine Dancer'].includes(en)?'事件':'小怪';
+  const pairs=drops.filter(d=>d[2].includes(en));
+  const counts={};
+  if(boss){for(const p of bossRows)if(p.en===en&&p.kind>=0)counts[p.id]=(counts[p.id]||0)+1}
+  else for(const [id,pts] of Object.entries(spots[en]||{}))counts[id]=pts.length;
+  const areas=Object.entries(counts).sort((a,b)=>b[1]-a[1]);
+  const terms=[name,en,aliases[en]||'',...pairs.flatMap(d=>d.slice(0,2)),...areas.map(([id])=>native.find(r=>r.id===id).name)].filter(Boolean).map(cleanQuery);
+  catalogRows.push({name,en,kind,spots:spots[en]||{},areas,terms,drops:pairs,count:Object.values(counts).reduce((s,n)=>s+n,0)});
+ }
+ for(const k of ['hunt','route','own','more'])$(k+'Tab').onclick=()=>openPane(k);
+ for(const kind of ['','小怪','首領','事件']){
+  const btn=html('button','',kind||'全部');btn.setAttribute('aria-pressed',String(!kind));
+  btn.onclick=()=>{huntKind=kind;for(const e of $('huntKinds').children)e.setAttribute('aria-pressed',String(e===btn));listHunt()};
+  $('huntKinds').append(btn);
+ }
+ $('huntQuery').oninput=()=>{if(picked){chooseHunt(null);fit()}else listHunt()};
+ $('huntQuery').onkeydown=e=>{if(e.key==='Enter'&&!picked)$('huntResults').children[0]?.click()};
+ $('huntBack').onclick=$('huntBadge').onclick=()=>{chooseHunt(null);fit()};
+ $('exactOnly').onchange=drawHunt;
+ listHunt();
+}
+
 function prepare(){
+ const renamed={'巨大藤蔓':'暴走藤蔓','跳跳怪媽媽':'跳跳龍老媽','巨型跳跳怪':'巨型跳跳龍'};
+ prefs.bossName=renamed[prefs.bossName]||prefs.bossName;
+ 
  native=legacy.map(r=>{
   const a=window.campaign.regions.find(t=>t.id===r.id);
   const {bounds:[x,y,X,Y]}=a;
@@ -368,7 +474,8 @@ function swapMap(){
 }
 function drawBosses(){
  const layer=$('bossLayer'),list=$('bossList');layer.replaceChildren();list.replaceChildren();
- const rows=bossRows.filter(p=>(p.kind===1?prefs.wild:p.kind===0?prefs.events:prefs.suspect)&&(!prefs.bossName||p.name===prefs.bossName));
+ drawHunt();
+ const rows=picked?bossRows.filter(p=>p.en===picked.en&&p.kind>=0):bossRows.filter(p=>(p.kind===1?prefs.wild:p.kind===0?prefs.events:prefs.suspect)&&(!prefs.bossName||p.name===prefs.bossName));
  $('bossCount').textContent=rows.length+' 筆';
  for(const [i,p] of rows.entries()){
   const {x,y}=project(p,native,regions);
@@ -554,6 +661,6 @@ function bindSweep(){
  $('locateSweep').onclick=()=>{if(matchMedia('(max-width:720px)').matches)panel(false);requestAnimationFrame(centerSweep)};
 }
 
-async function init(){load();bind();try{legacy=await decode();prepare();bindSweep();ready=true;render();fit();if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});}catch(e){$('status').textContent='地圖載入失敗：'+e.message;$('add').disabled=true;$('quickAdd').disabled=true;console.error(e)}}
+async function init(){load();bind();try{legacy=await decode();prepare();bindSweep();bindHunt();ready=true;render();fit();if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});}catch(e){$('status').textContent='地圖載入失敗：'+e.message;$('add').disabled=true;$('quickAdd').disabled=true;console.error(e)}}
 init();
 })();

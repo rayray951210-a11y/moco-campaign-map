@@ -1,6 +1,16 @@
 # mo.co 戰役地圖 · 五大支柱
 
-非官方個人地圖記錄工具。v0.6.1。
+非官方戰役地圖與個人記錄工具。v0.7.0。
+
+## 找怪與戰利品
+
+「找怪」可輸入繁中暫譯、英文、區名或掉落物。選一種後點區名定位。搜尋「巨型翅膀」可找到巨型跳跳龍及跳跳龍老媽。「劇毒種子」可找到兩種有戰役紀錄的花。點地圖左上的 × 恢復原本顯示。「巡圖」「標記」「圖層」分別放路線、個人紀錄與備份、底圖與首領進階篩選。
+
+資料採 Megacharged 14.4.0.1 的 [戰役區域範例](https://mocodb-api.titan.tf/api/entities/area/sanctum-gardens-campaign-1) 和 [材料範例](https://mocodb-api.titan.tf/api/entities/material/massive-wing)。以 entity.data.map.markers 的 monster 層為準，沿用 campaign.js 座標轉換。11 區中 7 區有小怪類別標記，另外 4 區沒有此層的點，不能據此排除任務生成。2,097 筆扣除 16 筆區外、2 筆同區同種同座標重複，保留 2,079 點，含 391 個伏擊標記。16 種包含 Spirit Cage。另列部分友方與事件來源。28 種材料依 data.droppedBy 連到相符的戰役項目，區外或無座標的來源不補造地點。中文含暫譯，舊個人標記保留原名。
+
+hunt.js 的 spots 依英文名、區域代號索引。每點是 [x, y]，第三項 1 表示 Is ambush 或區域代號含 _ambush_。drops 陣列依序是英文、繁中暫譯、來源名稱。顯示時以半徑約 6 格的半透明圓疊加，裁到對應地形。這只表示附近標記的密集程度，不能用來判定實際生成半徑、機率、數量或掉落率。截圖底圖依各區外框換算，可能有偏移。
+
+參考 [HX 影片](https://www.youtube.com/watch?v=SsrMz6uOUIE&t=187s) 的士兵面具與胖精靈，以及 [園丁搜尋路線](https://www.youtube.com/watch?v=SsrMz6uOUIE&t=197s)。影片圈選供跑圖參考，資料點來自上述公開紀錄。程式回歸測試可從根目錄執行 `node plan-smoke.cjs`。
 
 ## 戰役傳送
 

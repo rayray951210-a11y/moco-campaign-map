@@ -39,7 +39,43 @@ async function decode(){if(!window.MAP_PACKED)throw Error('缺少地圖資料');
  bounds[0]=Math.min(bounds[0],x);bounds[1]=Math.min(bounds[1],y);bounds[2]=Math.max(bounds[2],x);bounds[3]=Math.max(bounds[3],y)}
  return {id,name,en,lx,ly,path,ports,bounds}});
  if(result.reduce((a,r)=>a+r.ports.length,0)!==31)throw Error('地圖資料不完整');return result}
-function drawMap(){for(const r of regions){const d=r.path;const path=node('path',{d,class:'terrain','data-region':r.id});$('terrain').append(path);const t=node('text',{x:r.lx,y:r.ly,class:'region-label'},r.name);t.append(node('title',{},r.en));$('regionLabels').append(t);
+// The source uses two SVG units per tile. Bevel isolated tile corners
+// halfway to the next grid vertex. Adjacent one-tile steps form a diagonal.
+// Preserve rectangular slots, small square holes and point contacts.
+function displayPath(source){
+ const rings=source.split('M').slice(1).map(s=>s.slice(0,-1).split('L').map(v=>v.split(',').map(Number)));
+ const seen=new Set(),contacts=new Set();
+ for(const ring of rings)for(const p of ring){
+  const key=p.join(',');
+  if(seen.has(key))contacts.add(key);
+  seen.add(key);
+ }
+ // Five single-tile loops touch the main boundary at one vertex.
+ for(const ring of rings)for(let i=4;i<ring.length;i++){
+  if(ring[i].join(',')===ring[i-4].join(',')){
+   for(const p of ring.slice(i-3,i))contacts.add(p.join(','));
+  }
+ }
+ return rings.map(ring=>{
+  if(ring.length===4)return 'M'+ring.join('L')+'Z';
+  const out=[];
+  function add(p){
+   const a=out.at(-2),b=out.at(-1);
+   if(b&&p[0]===b[0]&&p[1]===b[1])return;
+   if(a&&(b[0]-a[0])*(p[1]-b[1])===(b[1]-a[1])*(p[0]-b[0]))out.pop();
+   out.push(p);
+  }
+  ring.forEach(([x,y],i)=>{
+   if(contacts.has(x+','+y)){add([x,y]);return}
+   const a=ring[(i+ring.length-1)%ring.length],b=ring[(i+1)%ring.length];
+   const d=Math.min(Math.hypot(a[0]-x,a[1]-y),Math.hypot(b[0]-x,b[1]-y))===2?1:0.55;
+   for(const [u,v] of [a,b])add([x+d*Math.sign(u-x),y+d*Math.sign(v-y)]);
+  });
+  return 'M'+out.join('L')+'Z';
+ }).join('');
+}
+
+function drawMap(){for(const r of regions){const d=prefs.classic||prefs.grid?r.path:r.display;const path=node('path',{d,class:'terrain','data-region':r.id});$('terrain').append(path);const t=node('text',{x:r.lx,y:r.ly,class:'region-label'},r.name);t.append(node('title',{},r.en));$('regionLabels').append(t);
  const op=html('option','',r.name+' · '+r.en);op.value=r.id;$('regionJump').append(op);
  for(let j=0;j<r.ports.length;j++){const [x,y]=r.ports[j];const g=node('g',{class:'portal','data-portal':r.id+':'+j,'data-x':x,'data-y':y,tabindex:0,role:'button','aria-label':r.name+' 傳送門 '+(j+1)});g.append(node('title',{},r.name+' · 傳送門 '+(j+1)+(prefs.classic||r.id==='landing'?'（推定位置）':'')));const shape=node('g',{transform:'rotate(12)'});shape.append(node('rect',{class:'portal-body',x:-6,y:-9,width:12,height:18,rx:1,fill:'#24366f',stroke:'#101c2b','stroke-width':1.4}),node('rect',{x:-3.8,y:-6.8,width:7.6,height:10.4,fill:'#f8dd4e'}),node('rect',{x:-2.4,y:-5.5,width:4.7,height:7.8,fill:'#f460b7'}),node('path',{d:'M-3 7 L0 4 L3 7Z',fill:'#73d9f2'}));g.append(shape);$('portals').append(g)}}
  if(prefs.classic)for(const w of window.walls)$('terrain').append(node('path',{d:'M'+w.points.map(p=>p.join(' ')).join('L'),stroke:'#d9eaff','stroke-width':.65,fill:'none'}));
@@ -248,13 +284,13 @@ function prepare(){
    const name=bossNames[en]||en;
    bossRows.push({en,name,u,v,key,kind,x:bx,y:by,region:r.name,color:presets.get(name)||'#9deabe'});
   }
-  return {...r,...a};
+  return {...r,...a,display:displayPath(a.path)};
  });
  for(const r of [...native,...legacy])r.shape=new Path2D(r.path);
  const names=new Set(bossRows.map(p=>p.name));
  for(const name of names)$('bossName').add(new Option(name,name));
- $('baseMap').value=prefs.classic?'old':'new';
- $('baseMap').onchange=()=>{prefs.classic=$('baseMap').value==='old';store();swapMap();render()};
+ $('baseMap').value=prefs.classic?'old':prefs.grid?'grid':'new';
+ $('baseMap').onchange=()=>{prefs.classic=$('baseMap').value==='old';prefs.grid=$('baseMap').value==='grid';store();swapMap();render()};
  for(const k of ['wild','events','suspect','bossName']){
   const input=$(k);
   if(k==='bossName')input.value=prefs[k]||'';else input.checked=!!prefs[k];

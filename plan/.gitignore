@@ -1,0 +1,7 @@
+*.in
+*.final
+*.b
+*.c
+*.out
+solve
+refine

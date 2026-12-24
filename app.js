@@ -29,7 +29,7 @@ function world(clientX,clientY){const r=$('map').getBoundingClientRect();return 
 function setZoom(f,cx,cy){const r=$('map').getBoundingClientRect();cx=cx??(r.left+r.width/2);cy=cy??(r.top+r.height/2);const old=world(cx,cy);camera.z=clamp(camera.z*f,.65,24);const newScale=currentFit()*camera.z;camera.x=old.x-(cx-r.left-r.width/2)/newScale;camera.y=old.y-(cy-r.top-r.height/2)/newScale;view()}
 function fit(){camera.x=W/2;camera.y=H/2;camera.z=1;view()}
 function focus(x,y,z=5){camera.x=x;camera.y=y;camera.z=clamp(z,.65,24);view()}
-function jump(id){if(!id){fit();return}const r=regions.find(r=>r.id===id);if(!r)return;const [x,y,X,Y]=r.bounds;const rect=$('map').getBoundingClientRect();const target=Math.min(rect.width/(X-x+100),rect.height/(Y-y+100));focus((x+X)/2,(y+Y)/2,target/currentFit())}
+function jump(id){if(sweep){switchSweep(id);return}if(!id){fit();return}const r=regions.find(r=>r.id===id);if(!r)return;const [x,y,X,Y]=r.bounds;const rect=$('map').getBoundingClientRect();const target=Math.min(rect.width/(X-x+100),rect.height/(Y-y+100));focus((x+X)/2,(y+Y)/2,target/currentFit())}
 async function decode(){if(!window.MAP_PACKED)throw Error('缺少地圖資料');const bytes=Uint8Array.from(atob(window.MAP_PACKED),c=>c.charCodeAt(0));const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));const raw=new Uint8Array(await new Response(stream).arrayBuffer());const data=JSON.parse(new TextDecoder().decode(raw));
  const result=regionsInfo.map(([id,name,en,lx,ly])=>{
  const {path,ports}=data.find(r=>r.id===id);
@@ -75,13 +75,13 @@ function displayPath(source){
  }).join('');
 }
 
-function drawMap(){for(const r of regions){const d=prefs.classic?(prefs.hybrid?r.hybrid:r.path):prefs.grid?r.path:r.display;const path=node('path',{d,class:'terrain','data-region':r.id});$('terrain').append(path);const t=node('text',{x:r.lx,y:r.ly,class:'region-label'},r.name);t.append(node('title',{},r.en));$('regionLabels').append(t);
+function drawMap(){const routing=!!$('sweepRegion').value;const old=prefs.classic&&!routing;for(const r of regions){const d=routing?r.path:old?(prefs.hybrid?r.hybrid:r.path):prefs.grid?r.path:r.display;const path=node('path',{d,class:'terrain','data-region':r.id});$('terrain').append(path);const t=node('text',{x:r.lx,y:r.ly,class:'region-label'},r.name);t.append(node('title',{},r.en));$('regionLabels').append(t);
  const op=html('option','',r.name+' · '+r.en);op.value=r.id;$('regionJump').append(op);
- for(let j=0;j<r.ports.length;j++){const [x,y]=r.ports[j];const g=node('g',{class:'portal','data-portal':r.id+':'+j,'data-x':x,'data-y':y,tabindex:0,role:'button','aria-label':r.name+' 傳送門 '+(j+1)});g.append(node('title',{},r.name+' · 傳送門 '+(j+1)+(prefs.classic||r.id==='landing'?'（推定位置）':'')));const shape=node('g',{transform:'rotate(12)'});shape.append(node('rect',{class:'portal-body',x:-6,y:-9,width:12,height:18,rx:1,fill:'#24366f',stroke:'#101c2b','stroke-width':1.4}),node('rect',{x:-3.8,y:-6.8,width:7.6,height:10.4,fill:'#f8dd4e'}),node('rect',{x:-2.4,y:-5.5,width:4.7,height:7.8,fill:'#f460b7'}),node('path',{d:'M-3 7 L0 4 L3 7Z',fill:'#73d9f2'}));g.append(shape);$('portals').append(g)}}
- if(prefs.classic)for(const w of window.walls)$('terrain').append(node('path',{d:'M'+w.points.map(p=>p.join(' ')).join('L'),stroke:'#d9eaff','stroke-width':.65,fill:'none'}));
- for(const [i,[a,b]] of (prefs.classic?passageCoords:window.campaign.links).entries()){
+ for(let j=0;j<r.ports.length;j++){const [x,y]=r.ports[j];const g=node('g',{class:'portal','data-portal':r.id+':'+j,'data-x':x,'data-y':y,tabindex:0,role:'button','aria-label':r.name+' 傳送門 '+(j+1)});g.append(node('title',{},r.name+' · 傳送門 '+(j+1)+(old||r.id==='landing'?'（推定位置）':'')));const shape=node('g',{transform:'rotate(12)'});shape.append(node('rect',{class:'portal-body',x:-6,y:-9,width:12,height:18,rx:1,fill:'#24366f',stroke:'#101c2b','stroke-width':1.4}),node('rect',{x:-3.8,y:-6.8,width:7.6,height:10.4,fill:'#f8dd4e'}),node('rect',{x:-2.4,y:-5.5,width:4.7,height:7.8,fill:'#f460b7'}),node('path',{d:'M-3 7 L0 4 L3 7Z',fill:'#73d9f2'}));g.append(shape);$('portals').append(g)}}
+ if(old)for(const w of window.walls)$('terrain').append(node('path',{d:'M'+w.points.map(p=>p.join(' ')).join('L'),stroke:'#d9eaff','stroke-width':.65,fill:'none'}));
+ for(const [i,[a,b]] of (old?passageCoords:window.campaign.links).entries()){
   const link=node('path',{d:'M'+a.join(' ')+'L'+b.join(' '),class:'passage'});
-  if(!prefs.classic&&i===0)continue;
+  if(!old&&i===0)continue;
   $('passages').append(link);
  }toggleLayers()}
 function toggleLayers(){for(const [k,id] of [['showPortals','portals'],['showPassages','passages'],['showRegions','regionLabels']])$(id).style.display=prefs[k]?'':'none'}
@@ -113,7 +113,7 @@ function startAdd(){if(!ready)return;setMode('add');if(matchMedia('(max-width:72
 function bind(){bindTypes();for(const c of palette){const b=html('button','swatch');b.type='button';b.dataset.color=c;b.style.background=c;b.title=c;b.setAttribute('aria-label','選擇顏色 '+c);b.setAttribute('aria-pressed',String(c===prefs.quickColor));b.onclick=()=>setQuickColor(c);$('palette').append(b)}
  $('quickName').value=typeof prefs.quickName==='string'?prefs.quickName:'';$('quickColor').value=validColor(prefs.quickColor)?prefs.quickColor:'#ef5350';$('quickName').oninput=()=>{prefs.quickName=$('quickName').value;drawTypes();store()};$('quickName').onchange=()=>{const c=catalog().get(quick());if(c)setQuickColor(c)};$('quickColor').oninput=()=>setQuickColor($('quickColor').value);
  for(const id of ['labelMode','dotSize','showPortals','showPassages','showRegions']){const e=$(id);if(e.type==='checkbox')e.checked=!!prefs[id];else e.value=prefs[id];e.oninput=()=>{prefs[id]=e.type==='checkbox'?e.checked:e.value;changed()}}
- $('browse').onclick=()=>setMode('browse');$('add').onclick=()=>{if(mode==='add'){setMode('browse');return}startAdd()};$('quickAdd').onclick=startAdd;$('undo').onclick=undo;$('panelToggle').onclick=()=>panel($('panel').classList.contains('closed'));$('zoomIn').onclick=()=>setZoom(1.45);$('zoomOut').onclick=()=>setZoom(1/1.45);$('fit').onclick=fit;$('regionJump').onchange=()=>{const id=$('regionJump').value;if(matchMedia('(max-width:720px)').matches)panel(false);requestAnimationFrame(()=>jump(id))};$('search').oninput=render;$('allGroups').onclick=()=>{clearFilter();changed()};$('noGroups').onclick=()=>{hidden=new Set(groups().map(g=>g.name));changed()};
+ $('browse').onclick=()=>setMode('browse');$('add').onclick=()=>{if(mode==='add'){setMode('browse');return}startAdd()};$('quickAdd').onclick=startAdd;$('undo').onclick=undo;$('panelToggle').onclick=()=>panel($('panel').classList.contains('closed'));$('zoomIn').onclick=()=>setZoom(1.45);$('zoomOut').onclick=()=>setZoom(1/1.45);$('fit').onclick=()=>sweep?centerSweep():fit();$('regionJump').onchange=()=>{const id=$('regionJump').value;if(matchMedia('(max-width:720px)').matches)panel(false);requestAnimationFrame(()=>jump(id))};$('search').oninput=render;$('allGroups').onclick=()=>{clearFilter();changed()};$('noGroups').onclick=()=>{hidden=new Set(groups().map(g=>g.name));changed()};
  $('cancelEdit').onclick=()=>$('editDialog').close();$('editForm').onsubmit=e=>{e.preventDefault();const p=markers.find(x=>x.id===editingId);if(!p)return;const n=$('editName').value.trim();if(!n)return;const dest=markers.find(m=>m.id===$('snap').value);
  if(dest&&markers.some(m=>m!==p&&same(m,dest)&&m.name===n))return alert('該位置已有相同怪物');
  snapshot();if(dest){p.x=dest.x;p.y=dest.y}p.name=n;p.color=$('editColor').value;p.note=$('editNote').value;hidden.delete(n);$('editDialog').close();changed()};$('delete').onclick=()=>{if(!markers.some(x=>x.id===editingId))return;snapshot();markers=markers.filter(x=>x.id!==editingId);selectedId=null;$('editDialog').close();changed();toast('已刪除，可復原')};$('move').onclick=()=>{const p=markers.find(x=>x.id===editingId);if(!p)return;movingId=p.id;$('editDialog').close();setMode('move');if(matchMedia('(max-width:720px)').matches)panel(false)};
@@ -356,7 +356,7 @@ function project(p,from,to){
 }
 function showPoint(p){return project(p,legacy,regions)}
 function swapMap(){
- regions=prefs.classic?legacy:native;
+ regions=prefs.classic&&!$('sweepRegion').value?legacy:native;
  for(const id of ['terrain','regionLabels','passages','portals'])$(id).replaceChildren();
  $('regionJump').options.length=1;
  $('regionJump').value='';
@@ -384,6 +384,118 @@ function drawBosses(){
  }
 }
 
-async function init(){load();bind();try{legacy=await decode();prepare();ready=true;render();fit();if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});}catch(e){$('status').textContent='地圖載入失敗：'+e.message;$('add').disabled=true;$('quickAdd').disabled=true;console.error(e)}}
+// Per-area routes are in the native map's SVG frame. Keep v1 storage unchanged.
+let sweep=null,frame=0,reversed=false;
+function stopSweep(){
+ if(frame)cancelAnimationFrame(frame);
+ frame=0;$('playSweep').textContent='播放';
+}
+function showProgress(f){
+ if(!sweep)return;
+ const {pts,len,traveller,done}=sweep;
+ let left=len*f,x=pts[0][0],y=pts[0][1];
+ for(let i=1;i<pts.length;i++){
+  const [u,v]=pts[i],d=Math.hypot(u-x,v-y);
+  if(d>0&&left<=d){x+=(u-x)*left/d;y+=(v-y)*left/d;break}
+  left-=d;x=u;y=v;
+ }
+ traveller.setAttribute('transform','translate('+x+' '+y+')');
+ done.setAttribute('stroke-dasharray',len*f+' '+(len+1));
+ $('sweepSlider').value=Math.round(1000*f);
+ $('sweepPosition').textContent=Math.round(len*f/2)+' / '+Math.round(len/2)+' 格';
+}
+function playSweep(){
+ if(!sweep||!sweep.len)return;
+ if(frame){stopSweep();return}
+ const start=performance.now(),initial=+$('sweepSlider').value===1000?0:+$('sweepSlider').value/1000;
+ const duration=Math.max(4500,sweep.len*35);
+ $('playSweep').textContent='暫停';
+ function tick(now){
+  const f=clamp(initial+(now-start)/duration,0,1);
+  showProgress(f);
+  if(f===1){stopSweep();return}
+  frame=requestAnimationFrame(tick);
+ }
+ frame=requestAnimationFrame(tick);
+}
+function centerSweep(){
+ if(!sweep)return;
+ const [x,y,X,Y]=sweep.region.bounds,rect=map.getBoundingClientRect();
+ const zoom=Math.min(Math.max(100,rect.width-56)/(X-x+14),Math.max(90,rect.height-155)/(Y-y+14));
+ focus((x+X)/2,(y+Y)/2+18/zoom,zoom/currentFit());
+}
+function paintSweep(){
+ stopSweep();
+ const bg=$('sweepFootprint'),fg=$('sweepPath');
+ bg.replaceChildren();fg.replaceChildren();
+ const id=$('sweepRegion').value;
+ if(!id){sweep=null;return}
+ const reg=native.find(a=>a.id===id),db=window.sweeps[id];
+ const loop=+$('trip').value,rad=+$('radius').value,goal=+$('targets').dataset.goal;
+ const row=g=>db[rad+'-'+loop+'-'+g];
+ const [dist,count,total,points]=row(goal);
+ const pts=reversed?[...points].reverse():points;
+ const [x,y]=pts[0],[u,v]=pts.at(-1);
+ const path='M'+pts.join('L'),len=dist*2;
+ const coverage=count===total?'100':(Math.floor(1000*count/total)/10).toFixed(1);
+ const saved=row(100)[0]-dist;
+ $('targets').replaceChildren();
+ for(const g of [100,98,95]){
+  const b=html('button','',g===100?'全覆蓋':'≥ '+g+'%');
+  b.append(html('strong','',row(g)[0].toFixed(1)+' 格'));
+  b.setAttribute('aria-pressed',String(goal===g));
+  b.onclick=()=>{$('targets').dataset.goal=g;paintSweep()};
+  $('targets').append(b);
+ }
+ $('outcome').textContent='保證覆蓋 '+count+' / '+total+' 格'+(saved>.05?' · 省 '+saved.toFixed(1)+' 格':'');
+ $('sweepTitle').textContent=reg.name+' · '+(!len?'定點':loop?'環線':'單趟')+' · R'+rad+' · '+coverage+'% · '+dist.toFixed(1)+' 格';
+ $('playSweep').disabled=$('sweepSlider').disabled=$('reverseSweep').disabled=!len;
+ const clip=node('clipPath',{id:'routeClip',clipPathUnits:'userSpaceOnUse'});
+ clip.append(node('path',{d:reg.path,'clip-rule':'evenodd'}));
+ bg.append(clip,node('path',{d:reg.path,fill:'#dc784e','fill-rule':'evenodd'}));
+ const swept=node('g',{'clip-path':'url(#routeClip)'});
+ swept.append(len?node('path',{d:path,fill:'none',stroke:'#357a78','stroke-width':4*rad,'stroke-linejoin':'round','stroke-linecap':'round'}):node('circle',{cx:x,cy:y,r:2*rad,fill:'#357a78'}));
+ bg.append(swept);
+ const stroke=(color,width)=>node('path',{d:path,fill:'none',stroke:color,'stroke-width':width,'stroke-linejoin':'round','stroke-linecap':'round','vector-effect':'non-scaling-stroke'});
+ const done=stroke('#85ffdb',3);
+ fg.append(stroke('#142637',6),stroke('#ffe085',3),done);
+ const pin=(cx,cy,fill)=>node('circle',{cx,cy,r:3,fill,stroke:'#122437','stroke-width':1.1});
+ fg.append(pin(x,y,'#69caff'));
+ if(!loop&&len)fg.append(pin(u,v,'#ff91b7'));
+ const traveller=node('g');
+ traveller.append(node('circle',{r:2*rad,fill:'#7beede','fill-opacity':.11,stroke:'#abfff1','stroke-width':1.7,'vector-effect':'non-scaling-stroke'}),node('circle',{r:1.5,fill:'#fff',stroke:'#16344e','stroke-width':.4}));
+ fg.append(traveller);sweep={pts,len,traveller,done,region:reg};showProgress(0);
+}
+function switchSweep(id){
+ const was=!!sweep;
+ $('sweepRegion').value=id;reversed=false;
+ $('sweepSettings').hidden=$('sweepPanel').hidden=!id;
+ $('demoSweep').hidden=!!id;
+ $('baseMap').disabled=!!id;
+ $('baseMap').value=id?'grid':prefs.hybrid?'hybrid':prefs.classic?'old':prefs.grid?'grid':'new';
+ $('sweepPanel').parentElement.classList.toggle('sweeping',!!id);
+ if(id)setMode('browse');
+ if(!id)sweep=null;
+ if(!!id!==was){
+  swapMap();render();
+ }
+ paintSweep();
+ if(id&&matchMedia('(max-width:720px)').matches)panel(false);
+ requestAnimationFrame(()=>id?centerSweep():fit());
+}
+function bindSweep(){
+ for(const r of native)$('sweepRegion').add(new Option(r.name,r.id));
+ $('targets').dataset.goal='100';
+ $('sweepRegion').onchange=()=>switchSweep($('sweepRegion').value);
+ $('demoSweep').onclick=()=>switchSweep('garden');
+ $('closeSweep').onclick=$('exitSweep').onclick=()=>switchSweep('');
+ $('trip').onchange=$('radius').onchange=paintSweep;
+ $('reverseSweep').onclick=()=>{reversed=!reversed;paintSweep()};
+ $('playSweep').onclick=playSweep;
+ $('sweepSlider').oninput=()=>{stopSweep();showProgress(+$('sweepSlider').value/1000)};
+ $('locateSweep').onclick=()=>{if(matchMedia('(max-width:720px)').matches)panel(false);requestAnimationFrame(centerSweep)};
+}
+
+async function init(){load();bind();try{legacy=await decode();prepare();bindSweep();ready=true;render();fit();if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});}catch(e){$('status').textContent='地圖載入失敗：'+e.message;$('add').disabled=true;$('quickAdd').disabled=true;console.error(e)}}
 init();
 })();

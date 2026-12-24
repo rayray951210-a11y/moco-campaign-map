@@ -41,25 +41,33 @@ async function decode(){if(!window.MAP_PACKED)throw Error('缺少地圖資料');
  if(result.reduce((a,r)=>a+r.ports.length,0)!==31)throw Error('地圖資料不完整');return result}
 function drawMap(){for(const r of regions){const d=r.path;const path=node('path',{d,class:'terrain','data-region':r.id});$('terrain').append(path);const t=node('text',{x:r.lx,y:r.ly,class:'region-label'},r.name);t.append(node('title',{},r.en));$('regionLabels').append(t);
  const op=html('option','',r.name+' · '+r.en);op.value=r.id;$('regionJump').append(op);
- for(let j=0;j<r.ports.length;j++){const [x,y]=r.ports[j];const g=node('g',{class:'portal','data-portal':r.id+':'+j,'data-x':x,'data-y':y,tabindex:0,role:'button','aria-label':r.name+' 傳送門 '+(j+1)});g.append(node('title',{},r.name+' · 傳送門 '+(j+1)+'（推定位置）'));const shape=node('g',{transform:'rotate(12)'});shape.append(node('rect',{class:'portal-body',x:-6,y:-9,width:12,height:18,rx:1,fill:'#24366f',stroke:'#101c2b','stroke-width':1.4}),node('rect',{x:-3.8,y:-6.8,width:7.6,height:10.4,fill:'#f8dd4e'}),node('rect',{x:-2.4,y:-5.5,width:4.7,height:7.8,fill:'#f460b7'}),node('path',{d:'M-3 7 L0 4 L3 7Z',fill:'#73d9f2'}));g.append(shape);$('portals').append(g)}}
- for(const w of window.walls)$('terrain').append(node('path',{d:'M'+w.points.map(p=>p.join(' ')).join('L'),stroke:'#d9eaff','stroke-width':.65,fill:'none'}));
- for(const [a,b] of passageCoords)$('passages').append(node('path',{d:'M'+a.join(' ')+'L'+b.join(' '),class:'passage'}));toggleLayers()}
+ for(let j=0;j<r.ports.length;j++){const [x,y]=r.ports[j];const g=node('g',{class:'portal','data-portal':r.id+':'+j,'data-x':x,'data-y':y,tabindex:0,role:'button','aria-label':r.name+' 傳送門 '+(j+1)});g.append(node('title',{},r.name+' · 傳送門 '+(j+1)+(prefs.classic||r.id==='landing'?'（推定位置）':'')));const shape=node('g',{transform:'rotate(12)'});shape.append(node('rect',{class:'portal-body',x:-6,y:-9,width:12,height:18,rx:1,fill:'#24366f',stroke:'#101c2b','stroke-width':1.4}),node('rect',{x:-3.8,y:-6.8,width:7.6,height:10.4,fill:'#f8dd4e'}),node('rect',{x:-2.4,y:-5.5,width:4.7,height:7.8,fill:'#f460b7'}),node('path',{d:'M-3 7 L0 4 L3 7Z',fill:'#73d9f2'}));g.append(shape);$('portals').append(g)}}
+ if(prefs.classic)for(const w of window.walls)$('terrain').append(node('path',{d:'M'+w.points.map(p=>p.join(' ')).join('L'),stroke:'#d9eaff','stroke-width':.65,fill:'none'}));
+ for(const [i,[a,b]] of (prefs.classic?passageCoords:window.campaign.links).entries()){
+  const link=node('path',{d:'M'+a.join(' ')+'L'+b.join(' '),class:'passage'});
+  if(!prefs.classic&&i===0){
+   link.style.stroke='#ffd184';link.style.strokeDasharray='2 4';
+   link.setAttribute('d','M'+a.join(' ')+'Q564 474 '+b.join(' '));
+   link.append(node('title',{},'花園與隧道的資料連接，實際通行方式待確認'));
+  }
+  $('passages').append(link);
+ }toggleLayers()}
 function toggleLayers(){for(const [k,id] of [['showPortals','portals'],['showPassages','passages'],['showRegions','regionLabels']])$(id).style.display=prefs[k]?'':'none'}
-function sizeSymbols(){const s=Math.max(scale,.0001), r=clamp(Number(prefs.dotSize)||6,3,11);layoutSites(s,r);
+function sizeSymbols(){const s=Math.max(scale,.0001), r=clamp(Number(prefs.dotSize)||6,3,11);layoutSites(s,r);for(const g of $('bossLayer').children)g.setAttribute('transform','translate('+g.dataset.x+' '+g.dataset.y+') scale('+1/s+')');
  for(const g of $('portals').children)g.setAttribute('transform','translate('+g.dataset.x+' '+g.dataset.y+') scale('+clamp(0.82/s,0.35,3.2)+')');
  for(const t of $('regionLabels').children){t.setAttribute('font-size',clamp(12/s,7,23));t.setAttribute('stroke-width',clamp(2/s,1,4))}
 }
 function groups(){const m=new Map();for(const p of markers){if(!m.has(p.name))m.set(p.name,{name:p.name,color:p.color,n:0});m.get(p.name).n++}return [...m.values()].sort((a,b)=>a.name.localeCompare(b.name,'zh-Hant'))}
 function visible(){const q=$('search').value.trim().toLowerCase();return markers.filter(p=>!hidden.has(p.name)&&(!q||(p.name+' '+p.note).toLowerCase().includes(q)))}
 function dotKey(color){const d=html('span','dotkey');d.style.background=color;return d}
-function render(){const gs=groups(),vs=visible();$('groups').replaceChildren();drawTypes();for(const g of gs){const row=html('div','group'),cb=html('input');cb.type='checkbox';cb.checked=!hidden.has(g.name);cb.setAttribute('aria-label','顯示 '+g.name);cb.onchange=()=>{if(cb.checked)hidden.delete(g.name);else hidden.add(g.name);changed()};const n=html('button','solo',g.name+' ('+g.n+')');n.onclick=()=>only(g.name);const b=html('button','','編輯');b.title='批次修改 '+g.name;b.onclick=()=>{groupOld=g.name;$('groupName').value=g.name;$('groupColor').value=g.color;$('groupDialog').showModal()};row.append(cb,dotKey(g.color),n,b);$('groups').append(row)}if(!gs.length)$('groups').append(html('div','hint','尚未加入怪物標記。'));
+function render(){drawBosses();const gs=groups(),vs=visible();$('groups').replaceChildren();drawTypes();for(const g of gs){const row=html('div','group'),cb=html('input');cb.type='checkbox';cb.checked=!hidden.has(g.name);cb.setAttribute('aria-label','顯示 '+g.name);cb.onchange=()=>{if(cb.checked)hidden.delete(g.name);else hidden.add(g.name);changed()};const n=html('button','solo',g.name+' ('+g.n+')');n.onclick=()=>only(g.name);const b=html('button','','編輯');b.title='批次修改 '+g.name;b.onclick=()=>{groupOld=g.name;$('groupName').value=g.name;$('groupColor').value=g.color;$('groupDialog').showModal()};row.append(cb,dotKey(g.color),n,b);$('groups').append(row)}if(!gs.length)$('groups').append(html('div','hint','尚未加入怪物標記。'));
  $('total').textContent=sites(markers).length+' 點 · '+markers.length+' 筆';$('legendCount').textContent=vs.length+' 標記';$('visibleCount').textContent=vs.length+' / '+markers.length;$('markerList').replaceChildren();$('markers').replaceChildren();
  drawSites(vs);for(let i=0;i<vs.length;i++){const p=vs[i];
- const row=html('div','listrow'),b=html('button','', (prefs.labelMode==='list'?(i+1)+'. ':'')+p.name),e=html('button','edit','編輯');b.onclick=()=>{selectedId=p.id;if(matchMedia('(max-width:720px)').matches)panel(false);focus(p.x,p.y,Math.max(camera.z,5));render()};e.onclick=()=>openEdit(p.id);row.append(dotKey(p.color),b,e);$('markerList').append(row)}
- if(!vs.length)$('markerList').append(html('div','hint',markers.length?'沒有符合目前篩選的標記。':'切換標記模式後點擊地圖新增。'));$('status').textContent=ready?'11 區 · 31 傳送門（推定）':'載入地圖…';sizeSymbols();toggleLayers()}
-function openEdit(id){const p=markers.find(x=>x.id===id);if(!p)return;editingId=id;shareOptions(p);selectedId=id;$('editName').value=p.name;$('editColor').value=p.color;$('editNote').value=p.note;$('editCoord').textContent='地圖座標：'+p.x+', '+p.y;$('editDialog').showModal();render()}
+ const row=html('div','listrow'),b=html('button','', (prefs.labelMode==='list'?(i+1)+'. ':'')+p.name),e=html('button','edit','編輯');b.onclick=()=>{selectedId=p.id;if(matchMedia('(max-width:720px)').matches)panel(false);focus(showPoint(p).x,showPoint(p).y,Math.max(camera.z,5));render()};e.onclick=()=>openEdit(p.id);row.append(dotKey(p.color),b,e);$('markerList').append(row)}
+ if(!vs.length)$('markerList').append(html('div','hint',markers.length?'沒有符合目前篩選的標記。':'切換標記模式後點擊地圖新增。'));$('status').textContent=ready?(prefs.classic?'截圖版 · 10 通道':'戰役版 · 11 連接 · 落地區傳送門推定'):'載入地圖…';sizeSymbols();toggleLayers()}
+function openEdit(id){const p=markers.find(x=>x.id===id);if(!p)return;editingId=id;shareOptions(p);selectedId=id;$('editName').value=p.name;$('editColor').value=p.color;$('editNote').value=p.note;$('editCoord').textContent='備份座標（v1）：'+p.x+', '+p.y;$('editDialog').showModal();render()}
 function addAt(p){if(!ready||p.x<0||p.x>W||p.y<0||p.y>H){toast('請在地圖範圍內標記');return}snapshot();const name=$('quickName').value.trim()||'未命名';const m=normalize({id:freshId(),x:p.x,y:p.y,name,color:$('quickColor').value,note:''});markers.push(m);hidden.delete(m.name);selectedId=m.id;changed();if(!$('quickName').value.trim())openEdit(m.id);else toast('已新增 '+m.name)}
-function tap(ev,target){const p=world(ev.clientX,ev.clientY);const id=target?.closest?.('[data-id]')?.dataset.id,portal=target?.closest?.('[data-portal]');if(mode==='move'){const m=markers.find(q=>q.id===movingId);if(m&&p.x>=0&&p.x<=W&&p.y>=0&&p.y<=H){snapshot();m.x=+p.x.toFixed(2);m.y=+p.y.toFixed(2);setMode('browse');changed();toast('已移動標記')}else toast('請選擇地圖內的位置');return}if(id){openEdit(id);return}if(mode==='add'){addAt(p);return}if(portal){toast(portal.getAttribute('aria-label')+' · 推定位置');return}selectedId=null;render()}
+function tap(ev,target){const p=project(world(ev.clientX,ev.clientY),regions,legacy);const boss=target?.closest?.('[data-boss]');if(boss&&mode==='browse'){toast(boss.getAttribute('aria-label'));return}const id=target?.closest?.('[data-id]')?.dataset.id,portal=target?.closest?.('[data-portal]');if(mode==='move'){const m=markers.find(q=>q.id===movingId);if(m&&p.x>=0&&p.x<=W&&p.y>=0&&p.y<=H){snapshot();m.x=+p.x.toFixed(2);m.y=+p.y.toFixed(2);setMode('browse');changed();toast('已移動標記')}else toast('請選擇地圖內的位置');return}if(id){openEdit(id);return}if(mode==='add'){addAt(p);return}if(portal){toast(portal.querySelector('title').textContent);return}selectedId=null;render()}
 const pointers=new Map();let gesture=null;
 const map=$('map');
 map.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;map.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===1)gesture={target:e.target,x:e.clientX,y:e.clientY,moved:false};else if(gesture)gesture.moved=true});
@@ -67,7 +75,7 @@ map.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;cons
 function release(e,cancel=false){if(!pointers.has(e.pointerId))return;const last=pointers.size===1;const g=gesture;pointers.delete(e.pointerId);if(last){gesture=null;if(!cancel&&g&&!g.moved)tap(e,g.target)}}
 map.addEventListener('pointerup',e=>release(e));map.addEventListener('pointercancel',e=>release(e,true));map.addEventListener('lostpointercapture',e=>release(e,true));
 map.addEventListener('wheel',e=>{e.preventDefault();setZoom(Math.exp(-clamp(e.deltaY,-100,100)*.004),e.clientX,e.clientY)},{passive:false});
-map.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const g=e.target.closest?.('[data-id],[data-portal]');if(g){e.preventDefault();if(g.dataset.id)openEdit(g.dataset.id);else toast(g.getAttribute('aria-label'))}}});
+map.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const g=e.target.closest?.('[data-id],[data-portal],[data-boss]');if(g){e.preventDefault();if(g.dataset.id)openEdit(g.dataset.id);else toast(g.getAttribute('aria-label'))}}});
 function setQuickColor(c){$('quickColor').value=c;prefs.quickColor=c;for(const b of $('palette').children)b.setAttribute('aria-pressed',String(b.dataset.color===c));store()}
 function startAdd(){if(!ready)return;setMode('add');if(matchMedia('(max-width:720px)').matches)panel(false);toast('點擊地圖新增圓點')}
 function bind(){bindTypes();for(const c of palette){const b=html('button','swatch');b.type='button';b.dataset.color=c;b.style.background=c;b.title=c;b.setAttribute('aria-label','選擇顏色 '+c);b.setAttribute('aria-pressed',String(c===prefs.quickColor));b.onclick=()=>setQuickColor(c);$('palette').append(b)}
@@ -177,8 +185,8 @@ function sites(vs){
 function drawSites(vs){
  for(const site of sites(vs)){
   const {p}=site.find(t=>t.p.id===selectedId)||site[0],n=site.length;
-  const title=site.map(t=>t.p.name).join('、');
-  const g=node('g',{class:'marker'+(selectedId===p.id?' selected':''),'data-id':p.id,'data-x':p.x,'data-y':p.y,tabindex:0,role:'button','aria-label':title});
+  const xy=showPoint(p);const title=site.map(t=>t.p.name).join('、');
+  const g=node('g',{class:'marker'+(selectedId===p.id?' selected':''),'data-id':p.id,'data-x':xy.x,'data-y':xy.y,tabindex:0,role:'button','aria-label':title});
   g.append(node('title',{},site.map(({p})=>p.name+(p.note?' · '+p.note:'')).join('\n')),node('circle',{r:12,fill:'transparent'}));
   const disk=node('g',{class:'disk'});
   if(n===1)disk.append(node('circle',{r:1,fill:p.color}));
@@ -230,6 +238,70 @@ function layoutSites(s,r){
  }
 }
 
-async function init(){load();bind();try{regions=await decode();drawMap();ready=true;render();fit();if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});}catch(e){$('status').textContent='地圖載入失敗：'+e.message;$('add').disabled=true;$('quickAdd').disabled=true;console.error(e)}}
+let legacy=[],native=[],bossRows=[];
+const bossNames={'Big Red':'大紅怪','Heavy Boomer':'巨型爆爆怪','Heavy Scorcher':'巨型噴火怪','Heavy Charger':'巨型衝擊怪','Slayer':'毀滅者','Juggler':'雜耍怪','Smasher':'粉碎怪','Glutton':'咀嚼者','Corrupt Spirit':'墮落精靈'};
+function prepare(){
+ native=legacy.map(r=>{
+  const a=window.campaign.regions.find(t=>t.id===r.id);
+  const {bounds:[x,y,X,Y]}=a;
+  for(const [u,v,en,kind,key,bx,by] of a.bosses){
+   const name=bossNames[en]||en;
+   bossRows.push({en,name,u,v,key,kind,x:bx,y:by,region:r.name,color:presets.get(name)||'#9deabe'});
+  }
+  return {...r,...a};
+ });
+ for(const r of [...native,...legacy])r.shape=new Path2D(r.path);
+ const names=new Set(bossRows.map(p=>p.name));
+ for(const name of names)$('bossName').add(new Option(name,name));
+ $('baseMap').value=prefs.classic?'old':'new';
+ $('baseMap').onchange=()=>{prefs.classic=$('baseMap').value==='old';store();swapMap();render()};
+ for(const k of ['wild','events','suspect','bossName']){
+  const input=$(k);
+  if(k==='bossName')input.value=prefs[k]||'';else input.checked=!!prefs[k];
+  input.onchange=()=>{prefs[k]=k==='bossName'?input.value:input.checked;changed()};
+ }
+ swapMap();
+}
+const hit=document.createElement('canvas').getContext('2d');
+// v1 backups always keep old coordinates. Map only for display and inverse-map new clicks.
+function project(p,from,to){
+ if(from===to)return p;
+ let best=Infinity,idx=-1;
+ for(let i=0;i<from.length;i++){
+  const r=from[i],[x,y,X,Y]=r.bounds;
+  const dist=Math.hypot(Math.max(0,x-p.x,p.x-X),Math.max(0,y-p.y,p.y-Y));
+  if(dist>12)continue;
+  if(hit.isPointInPath(r.shape,p.x,p.y,'evenodd')){idx=i;break}
+  if(dist<best){best=dist;idx=i}
+ }
+ if(idx<0)return p;
+ const [x,y,X,Y]=from[idx].bounds,[a,b,A,B]=to[idx].bounds;
+ return {x:a+(p.x-x)*(A-a)/(X-x),y:b+(p.y-y)*(B-b)/(Y-y)};
+}
+function showPoint(p){return project(p,legacy,regions)}
+function swapMap(){
+ regions=prefs.classic?legacy:native;
+ for(const id of ['terrain','regionLabels','passages','portals'])$(id).replaceChildren();
+ $('regionJump').options.length=1;
+ $('regionJump').value='';
+ drawMap();
+}
+function drawBosses(){
+ const layer=$('bossLayer'),list=$('bossList');layer.replaceChildren();list.replaceChildren();
+ const rows=bossRows.filter(p=>(p.kind===1?prefs.wild:p.kind===0?prefs.events:prefs.suspect)&&(!prefs.bossName||p.name===prefs.bossName));
+ $('bossCount').textContent=rows.length+' 筆';
+ for(const [i,p] of rows.entries()){
+  const {x,y}=project(p,native,regions);
+  const tag=p.kind===1?'野外':p.kind===0?'遭遇':'待核對';
+  const title=p.region+' · '+p.name+' · '+tag+' ('+p.u+', '+p.v+')';
+  const g=node('g',{'data-boss':i,'data-x':x,'data-y':y,tabindex:0,role:'button','aria-label':title});
+  g.append(node('title',{},title),node('circle',{r:11,fill:'transparent'}),node('path',{d:p.kind===1?'M0 -8L8 0L0 8L-8 0Z':p.kind===0?'M-6 -6H6V6H-6Z':'M0 -8L8 7H-8Z',fill:p.color,stroke:'#102337','stroke-width':1.6}));
+  layer.append(g);
+  const b=html('button','',title);b.onclick=()=>{if(matchMedia('(max-width:720px)').matches)panel(false);focus(x,y,8);toast(title)};
+  list.append(b);
+ }
+}
+
+async function init(){load();bind();try{legacy=await decode();prepare();ready=true;render();fit();if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});}catch(e){$('status').textContent='地圖載入失敗：'+e.message;$('add').disabled=true;$('quickAdd').disabled=true;console.error(e)}}
 init();
 })();

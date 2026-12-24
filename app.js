@@ -370,10 +370,114 @@ function openPane(key){
  if(key!=='own'&&mode==='add')setMode('browse');
  drawBosses();sizeSymbols();
 }
+let lootFirst=false,lootPick='';
+const contourCache=new Map();
+const hxHints={
+ 'Toxic Blossom':'HX 建議在神聖花園沿外圍找劇毒花朵（2:15）。',
+ 'Plant Bud':'HX 建議沿神聖花園外圍巡找（2:22）。',
+ 'Frost Stomper':'HX 建議先到神像殿堂找冰霜破壞獸（2:42）。'
+};
+// Smooth a grid of record density and trace connected boundaries. Units here are map tiles.
+function contours(points){
+ const key=JSON.stringify(points);
+ if(contourCache.has(key))return contourCache.get(key);
+ if(!points.length)return [];
+ const weights=new Map(),stride=2048;
+ for(const [u,v] of points){
+  const x=u/2,y=v/2;
+  for(let i=Math.floor(x)-12;i<=x+12;i++)for(let j=Math.floor(y)-12;j<=y+12;j++){
+   const d=(i+.5-x)**2+(j+.5-y)**2;
+   if(d>144)continue;
+   const k=i+j*stride;weights.set(k,(weights.get(k)||0)+Math.exp(-d/32));
+  }
+ }
+ const peak=Math.max(...weights.values());
+ const paths=[Math.min(1.35,Math.max(.45,peak*.09)),Math.max(2,peak*.48)].map(level=>{
+  const edges=new Map();
+  function add(a,b){if(!edges.has(a))edges.set(a,[]);edges.get(a).push(b)}
+  for(const [k,w] of weights)if(w>=level){
+   if(!(weights.get(k-stride)>=level))add(k,k+1);
+   if(!(weights.get(k+1)>=level))add(k+1,k+1+stride);
+   if(!(weights.get(k+stride)>=level))add(k+stride+1,k+stride); 
+   if(!(weights.get(k-1)>=level))add(k+stride,k);
+  }
+  let d='';
+  while(edges.size){
+   const first=edges.keys().next().value,pts=[];let k=first;
+   do{
+    const next=edges.get(k),b=next.pop();
+    if(!next.length)edges.delete(k);
+    pts.push([2*(k%stride),2*Math.floor(k/stride)]);k=b;
+   }while(k!==first);
+   if(pts.length<4)continue;
+   const mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
+   const reduced=pts.filter(([x,y],i)=>{
+    const a=pts[(i+pts.length-1)%pts.length],b=pts[(i+1)%pts.length];
+    return a[0]!==b[0]&&a[1]!==b[1];
+   });
+   if(reduced.length<4)continue;
+   const curve=pts.map((p,i)=>{
+    const a=pts[(i+pts.length-1)%pts.length],b=pts[(i+1)%pts.length];
+    return [p[0]*.6+.2*(a[0]+b[0]),p[1]*.6+.2*(a[1]+b[1])].map(n=>Math.round(n*10)/10);
+   });
+   d+='M'+mid(curve.at(-1),curve[0]);
+   curve.forEach((p,i)=>{d+='Q'+p+' '+mid(p,curve[(i+1)%curve.length])});
+   d+='Z';
+  }
+  return d;
+ });
+ contourCache.set(key,paths);return paths;
+}
+function listLoot(){
+ const list=$('huntResults'),q=cleanQuery($('huntQuery').value);
+ list.replaceChildren();
+ const all=makeCatalog(true);
+ let count=0;
+ for(const drop of window.huntData.drops){
+  const [en,name,names]=drop;
+  const known=all.filter(r=>names.includes(r.en));
+  const sources=catalogRows.filter(r=>names.includes(r.en)&&r.count);
+  if(q&&![name,en,drop[3],...known.flatMap(r=>r.terms)].some(t=>t&&cleanQuery(t).includes(q)))continue;
+  const unlocatedFog=en==='Spirit Scarf'&&includeFog;
+  if(!sources.length&&!q&&!unlocatedFog&&!(includeWild&&includeFog))continue;
+  count++;
+  const b=html('button','huntRow'),title=html('span','',name);
+  const tags=[];
+  if(known.some(r=>r.count&&!r.fogOnly))tags.push('野外');
+  if(known.some(r=>r.fogOnly||Object.values(r.spots).flat().some(p=>p[3])||bossRows.some(p=>p.en===r.en&&p.kind===0)||r.en==='Spirit'))tags.push('迷霧');
+  title.append(html('small','',tags.join(' · ')||'待確認'));
+  b.append(title,html('small','',sources.length?sources.map(r=>r.name).join('、'):'目前篩選下無定位資料'));
+  b.dataset.loot=en;b.setAttribute('aria-pressed',String(lootPick===en));
+  b.onclick=()=>{
+   lootPick=lootPick===en?'':en;
+   wholeKind=false;multi=new Set(lootPick?sources.map(r=>r.en):[]);
+   chooseHunt(null);
+   if(!lootPick)return;
+   $('huntSelected').hidden=false;$('huntName').textContent=name;
+   $('huntSub').textContent=en;$('pointSwitch').hidden=true;
+   $('huntLoot').textContent=known.map(t=>t.name+(!t.count?'（戰役待確認）':'')).join('、');
+   $('huntGuide').textContent=(!sources.length?'此篩選沒有已定位的來源。':'')+
+    (en==='Spirit Scarf'?'迷霧配置沒有精準座標。':'')+
+    (en==='Spirit Totem'||en==='Shrine Relic'?'虛線區域來自玩家回報。':'')+
+    sources.map(t=>hxHints[t.en]).filter(Boolean).join('');
+   const ids=new Set(sources.flatMap(t=>t.areas.map(a=>a[0])));
+   for(const id of ids){
+    const jumpBtn=html('button','areaJump',regions.find(t=>t.id===id).name+' ›');
+    jumpBtn.onclick=()=>{if(matchMedia('(max-width:720px)').matches)panel(false);requestAnimationFrame(()=>jump(id))};
+    $('huntAreas').append(jumpBtn);
+   }
+   if(ids.size===1)jump([...ids][0]);else fit();
+   $('panel').scrollTop=0;
+  };
+  list.append(b);
+ }
+ $('huntCount').textContent=count+' / '+window.huntData.drops.length+' 種戰利品';
+}
+
 let huntKey='';
 function drawHunt(){
  const layer=$('huntLayer'),active=currentHunts();
- const key=[regions===native,prefs.grid,prefs.hybrid,wholeKind,huntKind,picked?.en,$('exactOnly').checked,active.map(r=>r.en+':'+r.count+':'+Number(r.showWild)+Number(r.showFog)).join(',')].join('|');
+ const key=[regions===native,prefs.grid,prefs.hybrid,wholeKind,huntKind,picked?.en,$('trend').value,active.map(r=>r.en+':'+r.count+':'+Number(r.showWild)+Number(r.showFog)).join(',')].join('|');
  if(key===huntKey)return;
  huntKey=key;
  screenPoints=[];layer.replaceChildren();
@@ -397,11 +501,22 @@ function drawHunt(){
     layer.append(clip,cloud,dots);layers.set(id,{cloud,dots});
    }
    const {cloud,dots}=layers.get(id),fill=colors[row.en];
+   const trend=$('trend').value||'auto';
+   const area=row.kind==='小怪'&&trend!=='points'&&(trend!=='auto'||active.length<=4);
+   const showDots=!area||trend==='both';
+   if(area){
+    const sx=(A-a)/(X-x),sy=(B-b)/(Y-y);
+    const transform='matrix('+[sx,0,0,sy,a-sx*x,b-sy*y].join(' ')+')';
+    contours(row.spots[id]||[]).forEach((d,i)=>{
+     if(d)cloud.append(node('path',{d,transform,fill,'fill-opacity':i?.52:.23,'fill-rule':'evenodd',stroke:fill,'stroke-width':i?.6:1.45}));
+    });
+   }
+   if(!showDots)continue;
    // One compound path per area and species. Keep original positions for hit testing.
    const parts=[],r=picked?2.35:1.95;
    for(const [u,v,ambush,fog] of row.spots[id]||[]){
     const [cx,cy]=xy(u,v);
-    if(picked&&!$('exactOnly').checked)cloud.append(node('circle',{cx,cy,r:12,fill,opacity:.24}));
+    
     const x=+cx.toFixed(3),y=+cy.toFixed(3);
     if(ambush)parts.push('M'+x+','+(y-r-1)+'l'+(r+1)+','+(r*2+1)+'h-'+(r*2+2)+'Z');
     else if(fog)parts.push('M'+(x-r)+','+(y-r)+'h'+2*r+'v'+2*r+'h-'+2*r+'Z');
@@ -441,6 +556,7 @@ function chooseHunt(row){
  const rooms=Object.keys(row.rooms).length>0;
  $('pointSwitch').hidden=row.kind==='首領'||!row.count||rooms;
  $('huntGuide').textContent=rooms?(row.en==='Hefty Spirit'?'隧道兩區為玩家回憶，虛線標示候選迷霧，尚待確認。':'落地區和蒸汽密室各一位舞者。金環為圖騰柱，落地區左側缺口是站點工具箱。'):row.en==='Toxic Sapling'?'戰利品清單列有此來源，戰役出沒地點尚未確認。':!row.count?'尚無可核對的戰役點位。':row.kind==='首領'?'◆ 野外　■ 遭遇戰':'△ 伏擊　淡色為聚集示意';
+ if(row.kind==='小怪'&&row.count)$('huntGuide').textContent='圈線依點位估算，內圈較密集。'+(hxHints[row.en]||'');
  const partner={Spirit:'Gardener',Gardener:'Spirit'}[row.en];
  if(partner){
   $('huntGuide').textContent='同一種友方在青翠廢墟叫精靈，在神聖花園叫園丁。兩者都給精靈圍巾。';
@@ -473,6 +589,10 @@ function toggleHunt(r,on){
  chooseHunt(null);
 }
 function listHunt(){
+ const mobs=currentHunts().filter(r=>r.kind==='小怪');
+ $('trendControl').hidden=!mobs.length&&!lootFirst;
+ $('huntHelp').textContent=lootFirst?'勾選野外和迷霧可列出全部。圈線為推估，內圈較密集。':mobs.length?'點名稱單看。自動模式選超過 4 種時顯示點位。':'勾選可多選，點名稱單看。';
+ if(lootFirst){listLoot();return}
  const list=$('huntResults'),rows=results(),active=currentHunts();
  list.replaceChildren();
  $('huntCount').textContent=rows.length?'已顯示 '+active.length+' 種':'無符合的項目';
@@ -528,12 +648,22 @@ function bindHunt(){
  catalogRows=makeCatalog();
  multi=new Set(catalogRows.filter(r=>r.kind==='首領').map(r=>r.en));
  $('wild').checked=true;$('includeFog').checked=false;
+ function priority(loot){
+  lootFirst=loot;lootPick='';$('huntQuery').value='';
+  $('byMob').setAttribute('aria-pressed',String(!loot));$('byLoot').setAttribute('aria-pressed',String(loot));
+  $('huntKinds').hidden=$('huntAll').hidden=loot;
+  if(loot){multi.clear();wholeKind=false;chooseHunt(null);fit()}else selectGroup(huntKind);
+ }
+ $('byMob').onclick=()=>priority(false);$('byLoot').onclick=()=>priority(true);
  $('wild').onchange=$('includeFog').onchange=e=>{
+  const lastLoot=lootPick;
+  if(lootFirst){lootPick='';multi.clear()}
   if(!$('wild').checked&&!$('includeFog').checked)(e?.target===$('includeFog')?$('wild'):$('includeFog')).checked=true;
   includeWild=$('wild').checked;includeFog=$('includeFog').checked;
   catalogRows=makeCatalog();
   const next=catalogRows.find(r=>r.en===picked?.en);
   chooseHunt(next?.count?next:null);
+  if(lootFirst&&lastLoot)[...$('huntResults').children].find(b=>b.dataset.loot===lastLoot)?.onclick();
  };
  for(const k of ['hunt','route','own','more'])$(k+'Tab').onclick=()=>openPane(k);
  for(const kind of ['首領','小怪','友方','']){
@@ -543,11 +673,11 @@ function bindHunt(){
  $('huntAll').onclick=()=>{
   multi=new Set(results().filter(r=>r.count).map(r=>r.en));wholeKind=false;chooseHunt(null);
  };
- $('huntNone').onclick=$('huntBadge').onclick=()=>{multi.clear();wholeKind=false;chooseHunt(null)};
- $('huntQuery').oninput=()=>{if(picked){chooseHunt(null);fit()}else listHunt()};
+ $('huntNone').onclick=$('huntBadge').onclick=()=>{lootPick='';multi.clear();wholeKind=false;chooseHunt(null)};
+ $('huntQuery').oninput=()=>{if(lootFirst){lootPick='';multi.clear();chooseHunt(null);return}if(picked){chooseHunt(null);fit()}else listHunt()};
  $('huntQuery').onfocus=()=>$('huntQuery').select();
- $('huntQuery').onkeydown=e=>{if(!e.isComposing&&e.key==='Enter')$('huntResults').children[0]?.children[1].click()};
- $('exactOnly').onchange=drawHunt;
+ $('huntQuery').onkeydown=e=>{if(!e.isComposing&&e.key==='Enter')(lootFirst?$('huntResults').children[0]:$('huntResults').children[0]?.children[1])?.click()};
+ $('trend').onchange=drawHunt;
  listHunt();
 }
 function prepare(){

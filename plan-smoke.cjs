@@ -66,14 +66,21 @@ eval(src.replace('init();\n})();',`init().then(()=>{
  fog(false);query('巨型翅膀',2);query('Toxic Seed',3);query('跳跳龍',4);query('暴走藤蔓',1);query('shaman orb',1);
  $('huntResults').children[0].children[1].onclick();assert.equal(picked.en,'Shaman');assert.equal(picked.count,31);
  assert.equal($('huntAreas').children.length,3);
- $('exactOnly').checked=true;$('exactOnly').onchange();assert.equal($('huntLayer').children[1].children.length,0);
- $('exactOnly').checked=false;
+ $('trend').value='points';$('trend').onchange();assert.equal($('huntLayer').children[1].children.length,0);
+ $('trend').value='area';$('trend').onchange();assert.equal(screenPoints.length,0);assert($('huntLayer').children[1].children.length);
+ $('trend').value='points';
  for(const on of [true,false]){fog(on);for(const r of catalogRows){
   chooseHunt(r);assert.equal($('huntAreas').children.length,r.areas.length+Number(['Spirit','Gardener'].includes(r.en)));
   if(r.kind==='首領')assert.equal($('bossLayer').children.length,r.count);
   else if(!Object.keys(r.rooms).length){assert.equal(screenPoints.length,r.count);assert.equal(pointCount(),r.count)}
  }
  }
+ $('byLoot').onclick();fog(true);assert.equal($('huntResults').children.length,28);
+ $('trend').value='area';
+ for(let i=0;i<28;i++){$('huntResults').children[i].onclick();assert(lootPick);assert(!JSON.stringify($('huntLayer').children).includes('NaN'))}
+ query('劇毒種子',1);$('huntResults').children[0].onclick();assert.equal(currentHunts().length,2);
+ for(const r of catalogRows)if(r.kind==='小怪')for(const pts of Object.values(r.spots))assert(contours(pts)[0].length);
+ console.log('loot+areas OK',contourCache.size);fog(false);$('byMob').onclick();
  $('routeTab').onclick();assert.equal(currentHunts().length,0);assert(!$('routePane').hidden);assert.equal(backup(),snapshotHunt);
  $('huntTab').onclick();query('',catalogRows.filter(r=>r.kind==='首領'&&!r.fogOnly).length);console.log('hunt OK',catalogRows.length);
  const data0=backup();$('sweepPanel').parentElement=new Elem();$('radius').value='32';$('trip').value='0';

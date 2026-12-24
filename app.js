@@ -131,8 +131,8 @@ function parseBackup(t){const s=JSON.parse(t);if(s.version!==1||s.mapId!==MAPID|
 // HX material colours adjusted for contrast. These are presets, never spawn records.
 const presets = new Map([
  ['大紅怪','#ff5359'],['巨型噴火怪','#ff9d38'],['巨型衝擊怪','#d54b94'],
- ['巨型爆爆怪','#f28aff'],['墮落精靈','#ffe061'],['毀滅者','#c8e4ff'],
- ['粉碎怪','#55dfcb'],['雜耍怪','#9274ff'],['咀嚼者','#e9b76a'],['暴走藤蔓','#87c75d'],['跳跳龍老媽','#ed98b5'],['巨型跳跳龍','#bd8cfa'],['跳跳龍','#b6e0ff'],['爆爆怪','#f0abf1']
+ ['巨型爆爆獸','#f28aff'],['墮落精靈','#ffe061'],['毀滅者','#c8e4ff'],
+ ['粉碎怪','#55dfcb'],['雜耍怪','#9274ff'],['咀嚼者','#e9b76a'],['暴走藤蔓','#87c75d'],['跳跳龍老媽','#ed98b5'],['巨型跳跳龍','#bd8cfa'],['跳跳龍','#b6e0ff'],['爆爆獸','#f0abf1']
 ]);
 function catalog(){
  const types=new Map((prefs.types||[]).map(t=>[t.name,t.color]));for(const [name,color] of presets)types.set(name,color);
@@ -316,15 +316,16 @@ function details(p){
 }
 
 let legacy=[],native=[],bossRows=[];
-const bossNames={'Overgrown Vine':'暴走藤蔓','Chaos Corrupt Spirit':'混沌墮落精靈','Mama Jumper':'跳跳龍老媽','Heavy Jumper':'巨型跳跳龍','Chaos Smasher':'混沌粉碎怪','Chaos Papa':'混沌爸爸','Big Red':'大紅怪','Heavy Boomer':'巨型爆爆怪','Heavy Scorcher':'巨型噴火怪','Heavy Charger':'巨型衝擊怪','Slayer':'毀滅者','Juggler':'雜耍怪','Smasher':'粉碎怪','Glutton':'咀嚼者','Corrupt Spirit':'墮落精靈'};
+const bossNames={'Overgrown Vine':'暴走藤蔓','Chaos Corrupt Spirit':'混沌墮落精靈','Mama Jumper':'跳跳龍老媽','Heavy Jumper':'巨型跳跳龍','Chaos Smasher':'混沌粉碎怪','Chaos Papa':'混沌大老爹','Big Red':'大紅怪','Heavy Boomer':'巨型爆爆獸','Heavy Scorcher':'巨型噴火怪','Heavy Charger':'巨型衝擊怪','Slayer':'毀滅者','Juggler':'雜耍怪','Smasher':'粉碎怪','Glutton':'咀嚼者','Corrupt Spirit':'墮落精靈'};
 const localNames={
- Drog:'小龍',Slasher:'斬擊怪',Jumper:'跳跳龍',Charger:'衝擊怪',Snoutter:'長鼻怪',Boomer:'爆爆怪',
- 'Spirit Cage':'精靈牢籠','Spear Jumper':'長矛跳跳龍',Scorcher:'噴火怪','Angry Root':'憤怒樹根',
- 'Toxic Blossom':'劇毒花','Toxic Bloom':'劇毒花朵','Plant Bud':'植物花苞',Shaman:'薩滿',
- 'Awakened Idol':'甦醒神像','Frost Stomper':'冰霜踐踏者',Gardener:'園丁','Plump Spirit':'胖精靈',
- 'Spirit Frenzy!':'精靈狂熱事件','Shrine Dancer':'神龕舞者',Spirit:'精靈',...bossNames
+ Drog:'暴食魔',Slasher:'砍伐怪',Jumper:'跳跳龍',Charger:'衝擊怪',Snoutter:'長鼻子',Boomer:'爆爆獸',
+ 'Spirit Cage':'精靈牢籠','Spear Jumper':'長矛跳跳龍',Scorcher:'噴火怪','Angry Root':'憤怒根蔓',
+ 'Toxic Blossom':'劇毒花朵','Toxic Bloom':'劇毒花叢','Toxic Sapling':'毒性樹苗','Plant Bud':'植物嫩芽',Shaman:'薩滿',
+ 'Awakened Idol':'甦醒巨像','Frost Stomper':'冰霜破壞獸',Gardener:'園丁','Plump Spirit':'活潑精靈',
+ 'Hefty Spirit':'強壯精靈','Shrine Dancer':'神殿舞者',Spirit:'精靈',...bossNames
 };
-const aliases={Jumper:'跳跳怪','Mama Jumper':'跳跳怪媽媽','Heavy Jumper':'巨型跳跳怪','Overgrown Vine':'巨大藤蔓',Slayer:'清掃者',Boomer:'爆爆鳥','Heavy Boomer':'巨型爆爆鳥',Drog:'幼龍',Slasher:'砍刀怪', 'Awakened Idol':'覺醒神像'};
+const aliases={Jumper:'跳跳怪','Mama Jumper':'跳跳怪媽媽','Heavy Jumper':'巨型跳跳怪','Overgrown Vine':'巨大藤蔓',Slayer:'清掃者',Boomer:'爆爆怪 爆爆鳥','Heavy Boomer':'巨型爆爆怪 巨型爆爆鳥',Drog:'幼龍 小龍',Slasher:'砍刀怪 斬擊怪','Awakened Idol':'覺醒神像 甦醒神像','Chaos Papa':'混沌爸爸',Snoutter:'長鼻怪','Angry Root':'憤怒樹根','Plant Bud':'植物花苞','Frost Stomper':'冰霜踐踏者','Plump Spirit':'胖精靈','Shrine Dancer':'神龕舞者'};
+let includeFog=false;
 let picked=null,huntKind='',catalogRows=[];
 function openPane(key){
  for(const k of ['hunt','route','own','more']){
@@ -362,15 +363,15 @@ function drawHunt(){
 function chooseHunt(row){
  picked=row;
  $('huntSelected').hidden=!row;
- $('huntBrowse').hidden=!!row;
+ listHunt();
  $('huntAreas').replaceChildren();
  drawBosses();sizeSymbols();
- if(!row){listHunt();return}
+ if(!row)return;
  $('huntName').textContent=row.name;
- $('huntSub').textContent=row.en+' · '+row.kind;
- $('huntLoot').textContent=row.drops.length?row.drops.map(d=>d[1]+' / '+d[0]).join('、'):'未查到對應戰利品';
+ $('huntSub').textContent=row.en+' · '+row.kind+(row.fogOnly?' · 僅迷霧':'');
+ $('huntLoot').textContent=row.drops.length?row.drops.map(d=>d[1]+' / '+d[0]).join('、'):'目前無戰利品';
  $('pointSwitch').hidden=row.kind==='首領'||!row.count;
- $('huntGuide').textContent=!row.count?'這筆有掉落關聯，但缺少可核對的戰役點位。':row.kind==='首領'?'◆ 野外　■ 遭遇戰。點圖示查看資料。':(Object.values(row.spots).some(pts=>pts.some(t=>t[2]))?'粉點標示伏擊，黃點是其他紀錄。':'黃點是資料座標。')+'青色表示聚集程度，非生成邊界。';
+ $('huntGuide').textContent=!row.count?(row.fogOnly?'僅迷霧遭遇戰，尚無可核對的點位。':'尚無可核對的戰役點位。'):row.kind==='首領'?(row.fogOnly?'■ 迷霧遭遇戰':includeFog?'◆ 野外　■ 遭遇戰':'◆ 野外點位'):(Object.values(row.spots).some(pts=>pts.some(t=>t[2]))?'粉點標示伏擊，黃點是其他紀錄。':'黃點是資料座標。')+'青色表示聚集程度，非生成邊界。';
  for(const [id,num] of row.areas){
   const btn=html('button','areaJump',regions.find(r=>r.id===id).name);
   btn.append(html('span','',num+' 點 ›'));
@@ -384,44 +385,72 @@ function cleanQuery(s){return s.normalize('NFKC').toLowerCase().replace(/[\s!·-
 function listHunt(){
  const q=cleanQuery($('huntQuery').value),list=$('huntResults');list.replaceChildren();
  const score=r=>r.terms.reduce((best,t)=>Math.min(best,t===q?0:t.startsWith(q)?1:t.includes(q)?2:3),3);
- const rows=catalogRows.filter(r=>(!huntKind||r.kind===huntKind)&&score(r)<3).sort((a,b)=>score(a)-score(b)||b.count-a.count);
+ const rows=catalogRows.filter(r=>(!huntKind||r.kind===huntKind)&&(includeFog||!r.fogOnly||q)&&score(r)<3).sort((a,b)=>score(a)-score(b)||b.count-a.count);
  $('huntCount').textContent=rows.length?'共 '+rows.length+' 種':'找不到項目，試試英文名稱或縮短關鍵字';
  for(const r of rows){
   const btn=html('button','huntRow');
   const title=html('span','',r.name);
-  title.append(html('small','',r.kind));
-  btn.append(title,html('small','',r.drops.map(d=>d[1]).join('、')||r.en));
+  title.append(html('small','',r.kind+(r.fogOnly?' · 僅迷霧':!r.count?' · 待定位':'')));
+  btn.setAttribute('aria-pressed',String(r.en===picked?.en));
+  btn.append(title,html('small','',r.loot));
   if(q&&/[a-z]/.test(q))btn.append(html('small','',[r.en,...r.drops.map(d=>d[0])].join(' · ')));
-  btn.onclick=()=>chooseHunt(r);list.append(btn);
+  btn.onclick=()=>{
+   if(r.fogOnly&&!includeFog){
+    const previewRow=makeCatalog(true).find(t=>t.en===r.en);
+    chooseHunt(picked?.en===r.en?null:previewRow);
+   }
+   else chooseHunt(r===picked?null:r);
+  };
+  if(r.fogOnly&&!includeFog)btn.append(html('small','','點選只查看此迷霧來源'));
+  list.append(btn);
  }
 }
-function bindHunt(){
+function makeCatalog(preview=false){
  const {spots,drops}=window.huntData;
+ const rows=[];
  for(const [en,name] of Object.entries(localNames)){
-  const boss=!!bossNames[en],kind=boss?'首領':['Gardener','Plump Spirit','Spirit Frenzy!','Spirit','Shrine Dancer'].includes(en)?'事件':'小怪';
+  const boss=!!bossNames[en],kind=boss?'首領':['Gardener','Plump Spirit','Hefty Spirit','Spirit','Shrine Dancer'].includes(en)?'友方':'小怪';
   const pairs=drops.filter(d=>d[2].includes(en));
-  const counts={};
-  if(boss){for(const p of bossRows)if(p.en===en&&p.kind>=0)counts[p.id]=(counts[p.id]||0)+1}
-  else for(const [id,pts] of Object.entries(spots[en]||{}))counts[id]=pts.length;
+  const counts={},visibleSpots={};
+  const fogOnly=['Hefty Spirit','Shrine Dancer'].includes(en)||(boss&&!bossRows.some(p=>p.en===en&&p.kind===1));
+  if(boss){
+   for(const p of bossRows)if(p.en===en&&(p.kind===1||(includeFog||preview)&&p.kind===0))counts[p.id]=(counts[p.id]||0)+1;
+  }else for(const [id,pts] of Object.entries(spots[en]||{})){
+   const shown=pts.filter(t=>includeFog||!t[3]);
+   if(shown.length){visibleSpots[id]=shown;counts[id]=shown.length}
+  }
   const areas=Object.entries(counts).sort((a,b)=>b[1]-a[1]);
-  const terms=[name,en,aliases[en]||'',...pairs.flatMap(d=>d.slice(0,2)),...areas.map(([id])=>native.find(r=>r.id===id).name)].filter(Boolean).map(cleanQuery);
-  catalogRows.push({name,en,kind,spots:spots[en]||{},areas,terms,drops:pairs,count:Object.values(counts).reduce((s,n)=>s+n,0)});
+  const terms=[name,en,...(aliases[en]||'').split(' '),...pairs.flatMap(d=>[d[0],d[1],d[3]]),...areas.map(([id])=>native.find(r=>r.id===id).name)].filter(Boolean).map(cleanQuery);
+  const loot=pairs.map(d=>d[1]).join('、')||'無戰利品';
+  rows.push({name,en,kind,showFog:includeFog||preview,fogOnly,loot,spots:visibleSpots,areas,terms,drops:pairs,count:Object.values(counts).reduce((s,n)=>s+n,0)});
  }
+ return rows;
+}
+function bindHunt(){
+ catalogRows=makeCatalog();
+ $('includeFog').onchange=()=>{
+  includeFog=$('includeFog').checked;
+  catalogRows=makeCatalog();
+  const next=catalogRows.find(r=>r.en===picked?.en);
+  chooseHunt(next&&(!next.fogOnly||includeFog)?next:null);
+  if(!picked)fit();
+ };
  for(const k of ['hunt','route','own','more'])$(k+'Tab').onclick=()=>openPane(k);
- for(const kind of ['','小怪','首領','事件']){
+ for(const kind of ['','小怪','首領','友方']){
   const btn=html('button','',kind||'全部');btn.setAttribute('aria-pressed',String(!kind));
-  btn.onclick=()=>{huntKind=kind;for(const e of $('huntKinds').children)e.setAttribute('aria-pressed',String(e===btn));listHunt()};
+  btn.onclick=()=>{huntKind=kind;if(picked&&kind&&kind!==picked.kind){chooseHunt(null);fit()}for(const e of $('huntKinds').children)e.setAttribute('aria-pressed',String(e===btn));listHunt()};
   $('huntKinds').append(btn);
  }
  $('huntQuery').oninput=()=>{if(picked){chooseHunt(null);fit()}else listHunt()};
- $('huntQuery').onkeydown=e=>{if(e.key==='Enter'&&!picked)$('huntResults').children[0]?.click()};
- $('huntBack').onclick=$('huntBadge').onclick=()=>{chooseHunt(null);fit()};
+ $('huntQuery').onfocus=()=>$('huntQuery').select();
+ $('huntQuery').onkeydown=e=>{if(e.isComposing)return;if(e.key==='Enter'&&!picked)$('huntResults').children[0]?.click()};
+ $('huntBadge').onclick=()=>{chooseHunt(null);fit()};
  $('exactOnly').onchange=drawHunt;
  listHunt();
 }
 
 function prepare(){
- const renamed={'巨大藤蔓':'暴走藤蔓','跳跳怪媽媽':'跳跳龍老媽','巨型跳跳怪':'巨型跳跳龍'};
+ const renamed={'混沌爸爸':'混沌大老爹','巨型爆爆怪':'巨型爆爆獸','巨大藤蔓':'暴走藤蔓','跳跳怪媽媽':'跳跳龍老媽','巨型跳跳怪':'巨型跳跳龍'};
  prefs.bossName=renamed[prefs.bossName]||prefs.bossName;
  
  native=legacy.map(r=>{
@@ -475,7 +504,7 @@ function swapMap(){
 function drawBosses(){
  const layer=$('bossLayer'),list=$('bossList');layer.replaceChildren();list.replaceChildren();
  drawHunt();
- const rows=picked?bossRows.filter(p=>p.en===picked.en&&p.kind>=0):bossRows.filter(p=>(p.kind===1?prefs.wild:p.kind===0?prefs.events:prefs.suspect)&&(!prefs.bossName||p.name===prefs.bossName));
+ const rows=picked?bossRows.filter(p=>p.en===picked.en&&(p.kind===1||picked.showFog&&p.kind===0)):bossRows.filter(p=>(p.kind===1?prefs.wild:p.kind===0?prefs.events:prefs.suspect)&&(!prefs.bossName||p.name===prefs.bossName));
  $('bossCount').textContent=rows.length+' 筆';
  for(const [i,p] of rows.entries()){
   const {x,y}=project(p,native,regions);

@@ -20,19 +20,36 @@ let src=fs.readFileSync('app.js','utf8');
 eval(src.replace('init();\n})();',`init().then(()=>{
  assert(ready);
  const snapshotHunt=backup();
+ const findRow=en=>catalogRows.find(r=>r.en===en);
+ const fog=on=>{$('includeFog').checked=on;$('includeFog').onchange()};
  const query=(q,num)=>{$('huntQuery').value=q;$('huntQuery').oninput();assert.equal($('huntResults').children.length,num,q)};
- query('巨型翅膀',2);query('Toxic Seed',2);query('跳跳龍',4);query('暴走藤蔓',1);query('shaman orb',1);
+ assert(!includeFog);assert.equal(findRow('Drog').count,692);assert.equal(findRow('Slasher').count,156);
+ for(const line of ['暴食魔 暴食魔鱗片','爆爆獸 爆爆獸尾巴','衝擊怪 衝擊怪號角','跳跳龍 跳跳龍翅膀','薩滿 薩滿寶珠','噴火怪 噴火怪尖牙','雜耍怪 雜耍怪珠寶','大紅怪 紅拳','粉碎怪 粉碎怪手鐲','巨型爆爆獸 巨型爆爆獸眼球','巨型噴火怪 憤怒牙齒','強壯精靈 精靈圖騰','神殿舞者 神殿遺物','活潑精靈 士兵面具','砍伐怪 砍伐怪之劍','長矛跳跳龍 槍頭','冰霜破壞獸 冰霜號角','甦醒巨像 雕像碎片','跳跳龍老媽 大型翅膀','毀滅者 毀滅者眼球','咀嚼者 金色徽章','劇毒花朵 劇毒種子','劇毒花叢 劇毒種子','毒性樹苗 劇毒種子','植物嫩芽 嫩芽外殼','憤怒根蔓 無戰利品','暴走藤蔓 藤蔓嫩芽','巨型衝擊怪 巨型號角','墮落精靈 殘破面具','精靈 精靈圍巾','長鼻子 長鼻子眉毛','精靈牢籠 無戰利品','混沌大老爹 無戰利品','混沌墮落精靈 無戰利品','混沌粉碎怪 無戰利品']){
+  const [name,loot]=line.split(' ');assert.equal(catalogRows.find(r=>r.name===name).loot,loot,name);
+ }
+ for(const en of ['Hefty Spirit','Plump Spirit','Shrine Dancer','Spirit'])assert.equal(findRow(en).kind,'友方');
+ query('紅拳',1);$('huntResults').children[0].onclick();assert.equal(picked.count,5);assert.equal($('bossLayer').children.length,5);
+ fog(true);assert.equal(picked.count,10);assert.equal(findRow('Drog').count,693);assert.equal(findRow('Slasher').count,157);
+ fog(false);assert.equal(picked.count,5);
+ query('劇毒種子',3);$('huntResults').children[0].onclick();const initial=picked.en;
+ $('huntResults').children[1].onclick();assert.notEqual(picked.en,initial);
+ query('精靈圖騰',1);$('huntResults').children[0].onclick();assert(picked.fogOnly);assert.equal(picked.count,0);
+ assert(!includeFog);query('藤蔓嫩芽',1);$('huntResults').children[0].onclick();
+ assert(picked.count>0);assert.equal($('bossLayer').children.length,picked.count);assert(!includeFog);
+ query('紅拳',1);$('huntResults').children[0].onclick();assert.equal(picked.count,5);
+ fog(false);query('巨型翅膀',2);query('Toxic Seed',3);query('跳跳龍',4);query('暴走藤蔓',1);query('shaman orb',1);
  $('huntResults').children[0].onclick();assert.equal(picked.en,'Shaman');assert.equal(picked.count,31);
  assert.equal($('huntAreas').children.length,3);
  $('exactOnly').checked=true;$('exactOnly').onchange();assert.equal($('huntLayer').children[1].children.length,0);
  $('exactOnly').checked=false;
- for(const r of catalogRows){
+ for(const on of [true,false]){fog(on);for(const r of catalogRows){
   chooseHunt(r);assert.equal($('huntAreas').children.length,r.areas.length);
   if(r.kind==='首領')assert.equal($('bossLayer').children.length,r.count);
   else assert.equal($('huntLayer').children.filter((t,i)=>i%3===2).reduce((s,t)=>s+t.children.length,0),r.count);
  }
+ }
  $('routeTab').onclick();assert(!picked);assert(!$('routePane').hidden);assert.equal(backup(),snapshotHunt);
- $('huntTab').onclick();query('',catalogRows.length);console.log('hunt OK',catalogRows.length);
+ $('huntTab').onclick();query('',catalogRows.filter(r=>!r.fogOnly).length);console.log('hunt OK',catalogRows.length);
  const data0=backup();$('sweepPanel').parentElement=new Elem();$('radius').value='32';$('trip').value='0';
 for(const id of Object.keys(window.sweeps)){switchSweep(id);assert(regions===native);for(const key of Object.keys(window.sweeps[id])){const [rr,ll,gg]=key.split('-');$('trip').value=ll;$('radius').value=rr;$('targets').dataset.goal=gg;paintSweep();showProgress(.5);showProgress(1);assert(!JSON.stringify($('sweepPath').children).includes('NaN'));}}
 for(const id of Object.keys(window.warps)){

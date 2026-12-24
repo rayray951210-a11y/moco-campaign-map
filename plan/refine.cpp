@@ -50,6 +50,7 @@ void refine(Route&v,int loop){
  }
  if(loop&&v.size()>1)v.push_back(v.front());
 }
+#ifndef WARP
 int main(int argc,char**argv){
  ifstream f(argv[1]);f>>w>>h>>X>>Y;for(int j=0;j<h;j++){f>>grid[j];for(int i=0;i<w;i++)if(ok(i,j))cells.push_back({i,j});}M=cells.size();
  string line;while(getline(cin,line)){
@@ -63,3 +64,4 @@ int main(int argc,char**argv){
   cout<<endl;
  }
 }
+#endif

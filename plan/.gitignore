@@ -5,3 +5,6 @@
 *.out
 solve
 refine
+
+warp
+*.legs

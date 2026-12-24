@@ -22,12 +22,12 @@
 #catalogTools button{font-size:12px;padding:5px 8px}
 #bossLayer g{cursor:pointer}#bossList{max-height:170px;overflow:auto;display:grid;gap:3px}#bossList button{text-align:left;white-space:normal;font-size:12px;padding:5px}
 #sourceLayer summary{cursor:pointer;font-weight:bold;color:#83e3de}#sourceLayer .stack{margin-top:10px}
-#bossStats{display:grid;grid-template-columns:1fr auto;gap:7px;font-size:14px}#bossStats dd{margin:0;color:#86efdf;font-variant-numeric:tabular-nums}#bossDialog h2{font-size:17px}#bossDialog form{margin-top:14px;text-align:right}</style>
+#bossStats{display:grid;grid-template-columns:1fr auto;gap:7px;font-size:14px}#bossStats dd{margin:0;color:#86efdf;font-variant-numeric:tabular-nums}#bossDialog h2{font-size:17px}#bossDialog form{margin-top:14px;text-align:right}#zoneInfo{margin-top:12px;padding:10px;border:1px solid var(--line);border-radius:10px}#zoneInfo code{display:block;overflow-wrap:anywhere;color:#99e7e0;font-size:12px;margin:6px 0}#zoneInfo div{display:flex;flex-wrap:wrap;gap:5px}#zoneInfo button{padding:4px 8px;min-height:32px;font-size:13px}#zoneInfo button:disabled{color:#8ce7e1;border-color:#8ce7e1;opacity:1}</style>
 </head>
 <body>
 <div class="app">
 <header class="header">
-<div class="brand">mo.co 戰役地圖<small>五大支柱 · v0.5.2</small></div><div class="spacer"></div>
+<div class="brand">mo.co 戰役地圖<small>五大支柱 · v0.5.3</small></div><div class="spacer"></div>
 <div class="toolbar"><button id="browse" aria-pressed="true">瀏覽</button><button id="add" aria-pressed="false">＋標記</button><button id="undo" title="復原上次編輯" disabled>↶ 復原</button><button id="panelToggle" class="mobile-only" aria-expanded="false">面板</button></div>
 </header>
 <div class="workspace" id="workspace">
@@ -58,7 +58,7 @@
 <label class="field">搜尋名稱或備註<input id="search" type="text" placeholder="搜尋標記"></label>
 </section>
 <section class="section stack" id="listSection"><div class="line"><h2 style="margin:0">標記列表</h2><span class="spacer"></span><span id="visibleCount" class="count"></span></div><div id="markerList"></div></section>
-<section class="section stack"><h2>資料備份</h2><div class="line"><button id="export">匯出 JSON</button><button id="import">匯入 JSON</button></div><button id="copyData">複製備份文字</button><input type="file" id="file" accept=".json,application/json" hidden><span class="hint" id="storage">標記僅保存在目前瀏覽器，不會上傳至 GitHub。</span><span class="notice">地形由截圖向量化，遮擋處及傳送門座標為初版估計，尚未逐點驗證。</span><span class="version">非官方個人地圖工具 · v0.5.2</span></section>
+<section class="section stack"><h2>資料備份</h2><div class="line"><button id="export">匯出 JSON</button><button id="import">匯入 JSON</button></div><button id="copyData">複製備份文字</button><input type="file" id="file" accept=".json,application/json" hidden><span class="hint" id="storage">標記僅保存在目前瀏覽器，不會上傳至 GitHub。</span><span class="notice">地形由截圖向量化，遮擋處及傳送門座標為初版估計，尚未逐點驗證。</span><span class="version">非官方個人地圖工具 · v0.5.3</span></section>
 </aside>
 <main class="mapwrap">
 <svg id="map" class="map" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="五大支柱戰役互動地圖" viewBox="0 0 970 1060">
@@ -70,11 +70,11 @@
 </main>
 </div>
 </div>
-<dialog id="bossDialog" class="dialog" aria-labelledby="bossTitle"><h2 id="bossTitle"></h2><div id="bossLoc" class="hint"></div><dl id="bossStats"></dl><div id="bossNote" class="hint"></div><form method="dialog"><button class="primary">關閉</button></form></dialog>
+<dialog id="bossDialog" class="dialog" aria-labelledby="bossTitle"><h2 id="bossTitle"></h2><div id="bossLoc" class="hint"></div><section id="zoneInfo"></section><dl id="bossStats"></dl><div id="bossNote" class="hint"></div><form method="dialog"><button class="primary">關閉</button></form></dialog>
 <dialog id="editDialog" class="dialog"><form id="editForm"><h2>編輯標記</h2><div class="stack"><label class="field">名稱<input id="editName" type="text" maxlength="80" required list="names"></label><label class="field">顏色<input id="editColor" type="color"></label><label class="field">備註<textarea id="editNote" rows="3" maxlength="2000" placeholder="出生情況、確認次數、影片來源等"></textarea></label><div id="editCoord" class="hint"></div><div id="peers"></div>
 <label class="field">加入同一出生點（直接新增，其他修改請先儲存）<select id="shareType"></select></label><button type="button" id="share">新增共用怪物</button>
 <label class="field">將這筆對齊附近的標記（儲存後生效）<select id="snap"></select></label></div><div class="actions"><button type="button" id="delete" class="danger">刪除</button><button type="button" id="move">移動</button><button type="button" id="cancelEdit">取消</button><button type="submit" class="primary">儲存</button></div></form></dialog>
 <dialog id="groupDialog" class="dialog"><form id="groupForm"><h2>批次修改同名標記</h2><div class="stack"><label class="field">名稱<input id="groupName" maxlength="80" required></label><label class="field">統一顏色<input id="groupColor" type="color"></label><div class="hint">將更新此名稱下的所有圓點。</div></div><div class="actions"><button type="button" id="cancelGroup">取消</button><button class="primary">儲存</button></div></form></dialog>
 <dialog id="importDialog" class="dialog"><form id="importForm"><h2>匯入備份</h2><div class="stack"><button type="button" id="chooseFile">選擇 JSON 檔案</button><label class="field">或貼上備份文字<textarea id="importText" rows="6" required></textarea></label><label class="field">匯入方式<select id="importMode"><option value="merge">合併（保留已有標記，依 ID 去重）</option><option value="replace">取代全部標記</option></select></label></div><div class="actions"><button type="button" id="cancelImport">取消</button><button class="primary">匯入</button></div></form></dialog>
-<script src="map-data.js?v=052"></script><script src="campaign.js?v=052"></script><script src="app.js?v=052"></script>
+<script src="map-data.js?v=053"></script><script src="campaign.js?v=053"></script><script src="app.js?v=053"></script>
 </body></html>

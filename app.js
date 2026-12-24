@@ -287,16 +287,27 @@ function supplemented(r){
  }
  return path;
 }
-const fields=['混沌迷霧遭遇編號','等級','生成頻率（秒）','最低阻擋時間（秒）','NPC 數量比例（%）','生成機率（%）','精英機率值','超級精英機率值','巡邏機率值','伏擊'];
+const fields=['混沌迷霧遭遇編號','等級','生成頻率（秒）','最低阻擋時間（秒）','NPC 數量設定值','生成機率設定值','精英機率值','超級精英機率值','巡邏機率值','伏擊'];
 function details(p){
- const [fog,level,freq,block,count,chance]=p.stats;
+ const group=bossRows.filter(t=>t.id===p.id&&t.zone===p.zone);
+ const zone=$('zoneInfo'),links=html('div');
+ zone.replaceChildren(html('strong','',p.kind===0?'遭遇戰 · 同代碼 '+group.length+' 筆':'野外 · 同代碼 '+group.length+' 個點'),html('code','',p.zone),links);
+ for(const t of group){
+  const b=html('button','',t.key+' ('+t.u+', '+t.v+')');b.type='button';b.disabled=t===p;
+  b.onclick=()=>{
+   const q=project(t,native,regions);
+   $('bossDialog').close();focus(q.x,q.y,8);toast(t.name+' · '+t.key);
+  };
+  links.append(b);
+ }
+ zone.append(html('small','hint',p.kind===0?'同代碼可能用於不同迷霧事件。':'點座標可定位。相同代碼表示共用設定，是否共用存活上限仍待實測。'));
  $('bossTitle').textContent=p.name+' · '+p.en;
  $('bossLoc').textContent=p.region+' · '+p.key+' · 區域座標 ('+p.u+', '+p.v+')';
  const rows=$('bossStats');rows.replaceChildren();
  p.stats.forEach((v,i)=>{
   rows.append(html('dt','',fields[i]),html('dd','',v==null?'—':v===true?'是':String(v)));
  });
- $('bossNote').textContent=(p.kind<0?'這筆毀滅者座標落在神廟邊緣地形外，未確認能否生成。':p.kind===0?'遭遇戰可能由任務或迷霧觸發。9999、999 等值不能當作一般重生倒數。':'野外生成頻率不保證擊殺後準時重生。')+' 數量比例不代表抽中此點的機率。未標 % 的機率值為原始數字，— 表示未提供。';
+ $('bossNote').textContent=(p.kind<0?'這筆毀滅者座標落在神廟邊緣地形外，未確認能否生成。':p.kind===0?'遭遇戰可能由任務或迷霧觸發。9999、999 等值不能當作一般重生倒數。':'野外生成頻率不保證擊殺後準時重生。')+' 數量與機率是設定原值，不能直接換算為百分比或同時存活上限。— 表示未提供。';
  $('bossDialog').showModal();
 }
 
@@ -308,7 +319,7 @@ function prepare(){
   const {bounds:[x,y,X,Y]}=a;
   for(const [u,v,en,kind,key,bx,by,stats] of a.bosses){
    const name=bossNames[en]||en;
-   bossRows.push({en,name,u,v,key,stats,kind,x:bx,y:by,region:r.name,color:presets.get(name)||'#9deabe'});
+   bossRows.push({zone:a.zoneCodes[key],id:r.id,en,name,u,v,key,stats,kind,x:bx,y:by,region:r.name,color:presets.get(name)||'#9deabe'});
   }
   return {...r,...a,display:displayPath(a.path)};
  });

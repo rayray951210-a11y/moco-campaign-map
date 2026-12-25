@@ -35,7 +35,7 @@ eval(src.replace('init();\n})();',`init().then(()=>{
  const pointCount=()=>paths().reduce((s,p)=>s+p.d.split('M').length-1,0);
  query('精靈圍巾',2);$('huntAll').onclick();assert.equal(screenPoints.length,29);
  chooseHunt(findRow('Spirit'));assert.deepEqual(picked.spots.ruins,[[832,750],[824,734],[916,718],[890,716]]);
- $('huntAreas').children[1].onclick();assert.equal(picked.en,'Gardener');assert.equal(picked.count,25);
+ $('huntAreas').children[0].onclick();assert.equal(picked.en,'Gardener');assert.equal(picked.count,25);
  selectGroup('');assert.equal(screenPoints.length,2207);assert.equal(pointCount(),2207);
  assert(paths().length<60);const firstPath=paths()[0];drawHunt();assert.strictEqual(paths()[0],firstPath);
  console.log('all',screenPoints.length,'batched paths',paths().length);
@@ -68,7 +68,7 @@ eval(src.replace('init();\n})();',`init().then(()=>{
  assert.equal($('huntAreas').children.length,3);
  assert.equal(screenPoints.length,31);assert.equal(pointCount(),31);
  for(const on of [true,false]){fog(on);for(const r of catalogRows){
-  chooseHunt(r);assert.equal($('huntAreas').children.length,r.areas.length+Number(['Spirit','Gardener'].includes(r.en)));
+  chooseHunt(r);assert.equal($('huntAreas').children.length,(r.areas.length>1?r.areas.length:0)+Number(['Spirit','Gardener'].includes(r.en)));
   if(r.kind==='首領')assert.equal($('bossLayer').children.length,r.count);
   else if(!Object.keys(r.rooms).length){assert.equal(screenPoints.length,r.count);assert.equal(pointCount(),r.count)}
  }
@@ -99,6 +99,13 @@ eval(src.replace('init();\n})();',`init().then(()=>{
   }
  }
  $('storyClear').onclick();assert.equal(quest,null);
+ const priorCam={...camera};
+ $('byLoot').onclick();fog(true);$('huntResults').children[0].onclick();
+ const beforeLoot=[...lootSet],beforeN=$('huntResults').children.length;
+ openQuest(quests[0]);openQuest(quests[2]);$('storyPanel').open=false;
+ assert(!$('storyClear').hidden);$('storyClear').onclick();
+ assert(lootFirst);assert.deepEqual([...lootSet],beforeLoot);assert.equal($('huntResults').children.length,beforeN);assert.deepEqual(camera,priorCam);
+ $('byMob').onclick();selectGroup('首領');
  assert.equal(quests.length,12);
  assert.equal(quests.filter(q=>q.radius).length,7);
  assert.equal(window.huntData.drops.filter(d=>window.huntData.art[d[0]]).length,28);

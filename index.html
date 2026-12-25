@@ -82,13 +82,22 @@
 .storyRow b{text-align:center}.storyRow small{font-size:11px}
 #storySteps .storyRow[aria-pressed=true]{color:#a7fffa;background:#204451;border-color:#74dce1;border-radius:8px 8px 0 0}
 .stepCard{padding:7px 8px;background:#1c3448;border:1px solid #74dce1;border-top:0;border-radius:0 0 8px 8px}.stepCard .hint{color:#ffdf87}
-.stepCard button,#storyClear{margin-top:6px;width:100%}.stepCard button{background:#74dce1;color:#102336}
-#storyClear{margin:5px 0;background:#433a2c;color:#ffdf87;border-color:#ab8953}#huntGuide:empty,#huntAreas:empty{display:none}#closeInfo{padding:2px 9px}</style>
+ .storyBox{position:relative;margin:4px 0 8px;border-block:1px solid var(--line)}
+#storyPanel{margin:0}#storyPanel summary{padding:12px 0;min-height:42px;margin-right:60px}
+#storyClear{position:absolute;top:4px;right:0;width:auto;min-height:34px;padding:4px 11px;color:#b0ebec;background:transparent}
+#storyCount{margin-left:5px;font-variant-numeric:tabular-nums}
+#storyPanel[open]{padding-bottom:8px}
+.stepCard{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.stepCard button{flex:none;padding:6px 10px;background:#74dce1;color:#102336}
+.stepCard button.undoStep{background:transparent;color:#c2d4df}
+#storyHint:empty,.mapstatus:has(#modeNote:empty):has(#status:empty){display:none}
+#huntHead{position:static}
+#huntGuide:empty,#huntAreas:empty{display:none}#closeInfo{padding:2px 9px}</style>
 </head>
 <body>
 <div class="app">
 <header class="header">
-<div class="brand">mo.co 戰役地圖<small>非官方 · v0.8.1</small></div><div class="spacer"></div>
+<div class="brand">mo.co 戰役地圖<small>非官方 · v0.8.2</small></div><div class="spacer"></div>
 <div class="toolbar"><button id="browse" aria-pressed="true">瀏覽</button><button id="add" aria-pressed="false">＋標記</button><button id="undo" title="復原上次編輯" disabled>↶ 復原</button><button id="panelToggle" class="mobile-only" aria-expanded="false">工具</button></div>
 </header>
 <div class="workspace" id="workspace">
@@ -99,12 +108,12 @@
 <select id="zonePick" aria-label="狩獵地圖"><option value="">全部地圖</option></select><label class="field"><input id="huntQuery" type="search" placeholder="搜尋怪物、友方或戰利品" autocomplete="off"></label>
 <div class="routeGrid"><button id="byMob" aria-pressed="true">怪物優先</button><button id="byLoot" aria-pressed="false">戰利品優先</button></div><div id="huntKinds"></div>
 <div class="line"><label class="toggleline"><input type="checkbox" id="wild" checked>野外</label><label class="toggleline"><input type="checkbox" id="includeFog">迷霧遭遇戰</label></div>
-<button id="storyClear" hidden>退出任務</button><div class="line" id="multiTools"><span class="hint" id="huntCount" aria-live="polite"></span><span class="spacer"></span><button id="huntAll">全選</button><button id="huntNone">清空</button></div>
+<div class="line" id="multiTools"><span class="hint" id="huntCount" aria-live="polite"></span><span class="spacer"></span><button id="huntAll">全選</button><button id="huntNone">清空</button></div>
 </div>
-<details id="storyPanel"><summary>任務攻略　<span id="storyCount"></span></summary>
+<div class="storyBox"><details id="storyPanel"><summary>任務攻略 <span id="storyCount"></span></summary>
 <select id="storyPick" aria-label="選擇任務"><option value="">選擇地圖與任務…</option></select>
-<div id="storyHint" class="hint">點步驟看地圖，完成後可接著看下一步。</div>
-<div id="storySteps"></div></details>
+<div id="storyHint" class="hint"></div>
+<div id="storySteps"></div></details><button id="storyClear" aria-label="結束任務提示並還原篩選" hidden>結束</button></div>
 
 <button id="batQuest" hidden>戰鬥精靈 · 精靈球棒 ×20 → 隧道砍伐怪</button>
 <div id="huntSelected" class="stack" hidden>
@@ -122,34 +131,34 @@
 <label class="field">路線<select id="trip"><option value="0">單趟</option><option value="1">回到起點</option><option id="warpOption" value="2">傳送最佳化</option></select></label>
 <label class="field">雷達半徑<select id="radius"><option value="32">32 格</option><option value="30">30 格</option></select></label>
 </div>
-<div id="loopTip" class="hint" hidden>點地圖可將環線起點移到最近的路線頂點，不含走到起點的路程。</div>
+<div id="loopTip" class="hint" hidden>點路線更換起點</div>
 <div id="warpBox" hidden>
 <label class="field">途中傳送上限<select id="jumpCap"><option value="4">最多 4 次</option><option value="3">最多 3 次</option><option value="2">最多 2 次</option><option value="1">最多 1 次</option><option value="0">全程步行</option></select></label>
 <div class="routeGrid"><label class="field">每次傳送（秒）<input type="number" id="jumpTime" value="3" min="0" max="120" step="0.1"></label><label class="field">移速（格／秒）<input type="number" id="walkSpeed" min="0.1" max="100" value="5" step="0.1"></label></div>
 <div id="warpStats"></div><div id="stepList"></div>
-<div class="hint">紫旗座標為截圖估值，字母是站點，數字是順序。點分段可跳到該站。首次到站不計時，移速和傳送秒數為試算值。</div>
+<div class="hint">站點位置為估計，首次到站不計時。</div>
 </div>
 <div id="targets" aria-label="選擇最低覆蓋率"></div>
 <div id="outcome"></div>
-<div class="hint">綠色為可掃到的地面，橘色為漏掃處。藍點起步，粉點結束。可隔牆探測。</div>
+<div class="hint"><span style="color:#70e6ae">■</span> 覆蓋　<span style="color:#ffad55">■</span> 漏掃　<span style="color:#82caff">●</span> 起點　<span style="color:#ff96cd">●</span> 終點</div>
 <div class="line"><button id="reverseSweep">反向</button><button id="locateSweep">定位</button><button id="closeSweep">關閉</button></div>
-<div class="hint">每區獨立試算。平滑底圖搭配地格計算，路線為近似解。無站點區只提供單趟及環線。</div>
+<div class="hint">路線為估算值</div>
 </div>
-</section></div><div id="ownPane" hidden><section class="section stack"><h2>個人標記</h2><div class="hint">點選種類即可連續標記。點已有的圓點，可共用出生點。</div><div id="catalog"></div>
+</section></div><div id="ownPane" hidden><section class="section stack"><h2>個人標記</h2><div class="hint">點已有標記可共用出生點</div><div id="catalog"></div>
 <div id="catalogTools"><button id="solo">只看選取種類</button><button id="resetFilter">顯示全部</button></div>
 <label class="field">名稱／怪物種類<input id="quickName" type="text" maxlength="80" placeholder="例如：大紅怪" list="names"></label><datalist id="names"></datalist>
 <div class="line"><label class="field">代表色<input id="quickColor" type="color" value="#ef5350"></label><div class="swatches" id="palette"></div></div>
-<div id="catalogTools2" class="line"><button id="pin">儲存種類</button><button id="suggest">套用推薦色</button></div><button id="quickAdd" class="primary">開始連續標記</button><div class="hint">選擇名稱與顏色後，點擊地圖即可新增。拖曳仍可平移，雙指可縮放。</div>
+<div id="catalogTools2" class="line"><button id="pin">儲存種類</button><button id="suggest">套用推薦色</button></div><button id="quickAdd" class="primary">開始連續標記</button>
 </section><section class="section stack"><div class="line"><h2 style="margin:0">怪物分類</h2><span class="spacer"></span><span id="total" class="count">0 個位置</span></div><div class="line"><button id="allGroups">全選</button><button id="noGroups">全隱藏</button></div><div class="hint">點名稱只看該種，勾選可混合顯示。</div><div id="groups"></div>
 <label class="field">搜尋名稱或備註<input id="search" type="text" placeholder="搜尋標記"></label>
-</section><section class="section stack" id="listSection"><div class="line"><h2 style="margin:0">標記列表</h2><span class="spacer"></span><span id="visibleCount" class="count"></span></div><div id="markerList"></div></section><section class="section stack"><h2>資料備份</h2><div class="line"><button id="export">匯出 JSON</button><button id="import">匯入 JSON</button></div><button id="copyData">複製備份文字</button><input type="file" id="file" accept=".json,application/json" hidden><span class="hint" id="storage">標記僅保存在目前瀏覽器，不會上傳至 GitHub。</span><span class="notice">地形由截圖向量化，遮擋處及傳送門座標為初版估計，尚未逐點驗證。</span><span class="version">非官方個人地圖工具 · v0.8.1</span></section></div><div id="morePane" hidden><section class="section stack"><h2>地圖顯示</h2>
+</section><section class="section stack" id="listSection"><div class="line"><h2 style="margin:0">標記列表</h2><span class="spacer"></span><span id="visibleCount" class="count"></span></div><div id="markerList"></div></section><section class="section stack"><h2>資料備份</h2><div class="line"><button id="export">匯出 JSON</button><button id="import">匯入 JSON</button></div><button id="copyData">複製備份文字</button><input type="file" id="file" accept=".json,application/json" hidden><span class="hint" id="storage">標記僅保存在目前瀏覽器，不會上傳至 GitHub。</span><span class="notice">地形由截圖向量化，遮擋處及傳送門座標為初版估計，尚未逐點驗證。</span><span class="version">非官方個人地圖工具 · v0.8.2</span></section></div><div id="morePane" hidden><section class="section stack"><h2>地圖顯示</h2>
 <label class="field">標籤顯示<select id="labelMode"><option value="name">圓點＋自動避讓名稱</option><option value="dot">僅圓點</option><option value="list">圓點編號＋獨立列表</option></select></label>
 <label class="toggleline"><input id="showPortals" type="checkbox" checked>傳送門</label><label class="toggleline"><input id="showPassages" type="checkbox" checked>區域通道</label><label class="toggleline"><input id="showRegions" type="checkbox" checked>區域名稱</label>
 <label class="field">圓點大小<input id="dotSize" type="range" min="3" max="11" value="6"></label>
 <label class="field">快速定位<select id="regionJump"><option value="">全圖</option></select></label>
 </section><section class="section stack">
 <label class="toggleline"><input type="checkbox" id="artMode" checked>遊戲圖示（連線至 mo.co DB）</label><label class="field">底圖<select id="baseMap"><option value="hybrid">截圖輪廓 · 局部補孔</option><option value="new">戰役 · 平滑輪廓</option><option value="grid">戰役 · 原始地格</option><option value="old">截圖描繪 · v0.4</option></select></label>
-<div class="hint">局部補孔沿用截圖外框，僅以地格補入 9 處推估小孔。</div></section></div>
+</section></div>
 <p class="hint">圖示來源 <a href="https://mc.jiaweing.com/" style="color:#93e6dd">mo.co DB</a>。遊戲素材版權屬 Supercell。本站為非官方攻略，未獲 Supercell 背書。<a style="color:#93e6dd" href="https://supercell.com/en/fan-content-policy/">粉絲內容政策</a></p></aside>
 <main class="mapwrap">
 <svg id="map" class="map" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="五大支柱戰役互動地圖" viewBox="0 0 970 1060">
@@ -157,7 +166,7 @@
 </svg>
 <button id="huntBadge" hidden></button><div class="legend" id="legend"><span style="color:#9bd3ff">▣ 傳送門</span><span style="color:#71e7e2">›› 通道</span><span id="legendCount">0 標記</span></div>
 <div class="mapcontrols"><button id="zoomIn" aria-label="放大">＋</button><button id="zoomOut" aria-label="縮小">−</button><button id="fit" aria-label="回到全圖">⌂</button></div>
-<div id="sweepPanel" hidden><div id="sweepTitle"></div><div class="line"><button id="playSweep">播放</button><input type="range" id="sweepSlider" min="0" max="1000" aria-label="巡圖進度"><span id="sweepPosition"></span><button id="exitSweep" aria-label="結束巡圖">×</button></div></div><div class="mapstatus"><div id="modeNote" class="mode-note">拖曳平移 · 滾輪／雙指縮放</div><span id="status">載入地圖…</span></div><div id="toast" role="status" class="hidden"></div>
+<div id="sweepPanel" hidden><div id="sweepTitle"></div><div class="line"><button id="playSweep">播放</button><input type="range" id="sweepSlider" min="0" max="1000" aria-label="巡圖進度"><span id="sweepPosition"></span><button id="exitSweep" aria-label="結束巡圖">×</button></div></div><div class="mapstatus"><div id="modeNote" class="mode-note"></div><span id="status">載入地圖…</span></div><div id="toast" role="status" class="hidden"></div>
 </main>
 </div>
 </div>
@@ -167,5 +176,5 @@
 <label class="field">將這筆對齊附近的標記（儲存後生效）<select id="snap"></select></label></div><div class="actions"><button type="button" id="delete" class="danger">刪除</button><button type="button" id="move">移動</button><button type="button" id="cancelEdit">取消</button><button type="submit" class="primary">儲存</button></div></form></dialog>
 <dialog id="groupDialog" class="dialog"><form id="groupForm"><h2>批次修改同名標記</h2><div class="stack"><label class="field">名稱<input id="groupName" maxlength="80" required></label><label class="field">統一顏色<input id="groupColor" type="color"></label><div class="hint">將更新此名稱下的所有圓點。</div></div><div class="actions"><button type="button" id="cancelGroup">取消</button><button class="primary">儲存</button></div></form></dialog>
 <dialog id="importDialog" class="dialog"><form id="importForm"><h2>匯入備份</h2><div class="stack"><button type="button" id="chooseFile">選擇 JSON 檔案</button><label class="field">或貼上備份文字<textarea id="importText" rows="6" required></textarea></label><label class="field">匯入方式<select id="importMode"><option value="merge">合併（保留已有標記，依 ID 去重）</option><option value="replace">取代全部標記</option></select></label></div><div class="actions"><button type="button" id="cancelImport">取消</button><button class="primary">匯入</button></div></form></dialog>
-<script src="map-data.js?v=081"></script><script src="campaign.js?v=081"></script><script src="hunt.js?v=081"></script><script src="warp.js?v=081"></script><script src="routes.js?v=081"></script><script src="app.js?v=081"></script>
+<script src="map-data.js?v=082"></script><script src="campaign.js?v=082"></script><script src="hunt.js?v=082"></script><script src="warp.js?v=082"></script><script src="routes.js?v=082"></script><script src="app.js?v=082"></script>
 </body></html>

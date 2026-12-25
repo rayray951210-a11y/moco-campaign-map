@@ -21,7 +21,7 @@ function store(){try{localStorage.setItem(KEY,JSON.stringify({mapId:MAPID,marker
 function snapshot(){history.push(JSON.stringify({markers,types:prefs.types||[],quickColor:prefs.quickColor,quickName:prefs.quickName,hidden:[...hidden]}));if(history.length>50)history.shift();$('undo').disabled=false}
 function changed(){store();render()}
 function undo(){if(!history.length)return;let a=JSON.parse(history.pop());markers=a.markers;prefs.types=a.types;$('quickName').value=prefs.quickName=a.quickName;setQuickColor(a.quickColor);hidden=new Set(a.hidden);$('undo').disabled=!history.length;selectedId=null;setMode('browse');changed();toast('已復原')}
-function setMode(m){mode=m;if(m!=='move')movingId=null;$('browse').setAttribute('aria-pressed',String(m==='browse'));$('add').setAttribute('aria-pressed',String(m==='add'));$('map').classList.toggle('placing',m!=='browse');$('modeNote').textContent=m==='add'?'連續標記 · '+(quick()||'未命名'):m==='move'?'移動模式：點擊新位置 · 瀏覽可取消':'拖曳平移 · 滾輪／雙指縮放'}
+function setMode(m){mode=m;if(m!=='move')movingId=null;$('browse').setAttribute('aria-pressed',String(m==='browse'));$('add').setAttribute('aria-pressed',String(m==='add'));$('map').classList.toggle('placing',m!=='browse');$('modeNote').textContent=m==='add'?'連續標記 · '+(quick()||'未命名'):m==='move'?'點選新位置':''}
 function panel(open){$('panel').classList.toggle('closed',!open);$('workspace').classList.toggle('panel-open',open);$('panelToggle').setAttribute('aria-expanded',String(open))}
 function currentFit(r=$('map').getBoundingClientRect()){return Math.min(Math.max(1,r.width)/(W+40),Math.max(1,r.height)/(H+40))}
 // Update input coordinates immediately. Paint at most once per animation frame during gestures.
@@ -114,7 +114,7 @@ function render(){drawBosses();const gs=groups(),vs=visible();$('groups').replac
  $('total').textContent=sites(markers).length+' 點 · '+markers.length+' 筆';$('legendCount').textContent=vs.length+' 標記';$('visibleCount').textContent=vs.length+' / '+markers.length;$('markerList').replaceChildren();$('markers').replaceChildren();
  drawSites(vs);for(let i=0;i<vs.length;i++){const p=vs[i];
  const row=html('div','listrow'),b=html('button','', (prefs.labelMode==='list'?(i+1)+'. ':'')+p.name),e=html('button','edit','編輯');b.onclick=()=>{selectedId=p.id;if(matchMedia('(max-width:720px)').matches)panel(false);focus(showPoint(p).x,showPoint(p).y,Math.max(camera.z,5));render()};e.onclick=()=>openEdit(p.id);row.append(dotKey(p.color),b,e);$('markerList').append(row)}
- if(!vs.length)$('markerList').append(html('div','hint',markers.length?'沒有符合目前篩選的標記。':'切換標記模式後點擊地圖新增。'));$('status').textContent=ready?(prefs.classic?(prefs.hybrid?'截圖補孔版 · 10 通道':'截圖版 · 10 通道'):'戰役版 · 10 通道 · 落地區傳送門推定'):'載入地圖…';sizeSymbols();toggleLayers()}
+ if(!vs.length)$('markerList').append(html('div','hint',markers.length?'沒有符合目前篩選的標記。':'尚無標記'));$('status').textContent=ready?'':'載入地圖…';sizeSymbols();toggleLayers()}
 function openEdit(id){const p=markers.find(x=>x.id===id);if(!p)return;editingId=id;shareOptions(p);selectedId=id;$('editName').value=p.name;$('editColor').value=p.color;$('editNote').value=p.note;$('editCoord').textContent='備份座標（v1）：'+p.x+', '+p.y;$('editDialog').showModal();render()}
 function addAt(p){if(!ready||p.x<0||p.x>W||p.y<0||p.y>H){toast('請在地圖範圍內標記');return}snapshot();const name=$('quickName').value.trim()||'未命名';const m=normalize({id:freshId(),x:p.x,y:p.y,name,color:$('quickColor').value,note:''});markers.push(m);hidden.delete(m.name);selectedId=m.id;changed();if(!$('quickName').value.trim())openEdit(m.id);else toast('已新增 '+m.name)}
 function tap(ev,target){
@@ -433,6 +433,7 @@ function openQuest(q){
  chooseHunt(q.mob.length===1?catalogRows.find(t=>t.en===q.mob[0])||null:null);
  drawQuest();jump(scope);
  $('panel').scrollTop=topBefore;
+ $('storySteps').querySelector('.storyRow[aria-pressed=true]')?.scrollIntoView?.({block:'nearest'});
  if(matchMedia('(max-width:720px)').matches)panel(false);
 }
 const stories=window.huntData.stories;
@@ -445,22 +446,24 @@ function showStory(){
  pick.value=s?String(guides.indexOf(s)):'';
  list.replaceChildren();
  $('storyClear').hidden=!s;
- if(s)$('storyClear').textContent='× 退出任務 · '+(quest.title||quest.name);
- $('storyCount').textContent=s?s.steps.filter(t=>completed.has(t.key)).length+' / '+s.steps.length+' 已完成':'';
+
+ $('storyCount').textContent=s?s.steps.filter(t=>completed.has(t.key)).length+'/'+s.steps.length:'';
  $('storyHint').hidden=!s;
  if(!s)return;
  s.steps.forEach((t,i)=>{
   const target=targetOf(t),current=quest===target;
   const btn=html('button','storyRow');
   btn.setAttribute('aria-pressed',String(current));
-  btn.append(html('b','',completed.has(t.key)?'✓':String(i+1)),html('span','',t.name),html('small','',current?'定位中':'查看'));
+  btn.append(html('b','',completed.has(t.key)?'✓':String(i+1)),html('span','',t.name),html('small','',current?'◎':'›'));
   btn.onclick=()=>openQuest(target);
   list.append(btn);
   if(!current)return;
   const card=html('div','stepCard');
-  const note=target===quests[6]?'同圖黃線外也可能掉落精靈球棒，換圖不計。':t.q!=null?(target.mob.length?'黃虛線是建議搜尋區，圖上保留同區其他點位。':'黃虛線是建議搜尋區，掉落來源待確認。'):t.fog.length?'黃虛線標出任務迷霧，共 '+t.fog.length+' 處。':'已定位到這張地圖，任務位置尚未確認。';
+  const note=target===quests[6]?'同圖圈外也可取得':t.q!=null?(target.mob.length?'┄ 建議搜尋區':'┄ 來源待確認'):t.fog.length?'┄ 迷霧 ×'+t.fog.length:'位置待確認';
   const next=s.steps.slice(i+1).find(v=>!completed.has(v.key));
-  const action=html('button','',completed.has(t.key)?'取消完成':next?'完成並看下一步':'標為完成');
+  const action=html('button','',completed.has(t.key)?'↶ 取消完成':next?'完成 →':'✓ 完成');
+  action.className=completed.has(t.key)?'undoStep':'';
+  action.setAttribute('aria-label',completed.has(t.key)?'取消完成':next?'完成並看下一步':'標為完成');
   action.onclick=()=>{
    const undo=completed.has(t.key);
    if(undo)completed.delete(t.key);else completed.add(t.key);

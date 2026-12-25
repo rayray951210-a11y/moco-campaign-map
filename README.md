@@ -1,10 +1,10 @@
 # mo.co 戰役地圖 · 五大支柱
 
-非官方戰役地圖與個人記錄工具。v0.7.6。
+非官方戰役地圖與個人記錄工具。v0.8.0。
 
 ## 狩獵方塊
 
-選一張地圖即可查看該區符合野外或迷霧條件的所有類別。點方塊切換選取，ⓘ 單看詳情。方塊圖示以通用符號提示戰利品，色票對應怪物。本站為非官方攻略，未獲 Supercell 背書。參閱 [粉絲內容政策](https://supercell.com/en/fan-content-policy/)。
+選一張地圖即可查看該區符合野外或迷霧條件的所有類別。點方塊切換選取，ⓘ 單看詳情。方塊圖示以通用符號提示戰利品，色票對應怪物。圖示來源 <a href="https://mc.jiaweing.com/" style="color:#93e6dd">mo.co DB</a>。遊戲素材版權屬 Supercell。本站為非官方攻略，未獲 Supercell 背書。參閱 [粉絲內容政策](https://supercell.com/en/fan-content-policy/)。
 
 ## 戰利品優先與小怪點位
 
@@ -26,7 +26,7 @@
 
 |來源|公開輪廓|依據|
 |---|---|---|
-|強壯精靈 · 精靈圖騰|[紊亂隧道](https://mocodb-api.titan.tf/api/entities/area/tangled-tunnels) fog9、fog11|玩家憑記憶圈選，兩區待核實|
+|強壯精靈 · 精靈圖騰|[紊亂隧道](https://mocodb-api.titan.tf/api/entities/area/tangled-tunnels) fog9、fog11|玩家實測共 4 隻，fog9 防守 3 隻、擊殺 18，fog11 防守 1 隻、擊殺 1|
 |神殿舞者 · 神殿遺物|[落地區](https://mocodb-api.titan.tf/api/entities/area/landing-zone) fog9、[蒸汽密室](https://mocodb-api.titan.tf/api/entities/area/chamber-of-vapor) fog3|玩家回報蒂庫主線，保護舞者直到進度完成|
 
 虛線取自 entity.data.map.zones 的 chaosFog 多邊形，角色與迷霧的關聯來自玩家回報。兩區各一位舞者。金環只標落地區右柱和蒸汽密室的圖騰。落地區左側缺口是站點工具箱，保留不可通行的地形。回報中的綠點不作出生座標。毒性樹苗仍列為劇毒種子來源，戰役出沒尚未確認。
@@ -130,3 +130,28 @@ mo.co 與相關遊戲素材屬於其權利人。本專案非官方，沒有遊�
 
 詳情依區域與 zone 原始代碼列出相關點位。30 筆野外記錄分 16 組，含區外疑點 1 筆。遭遇戰另列，同一代碼可能用在不同事件。相同代碼無法證明即時數量上限或重生計時器共用。
 依 [Megacharged 欄位說明](https://github.com/jiaweing/megacharged/blob/main/packages/game-data/src/stats/place-rules.ts)，NPCCountPercent 與 SpawnChancePercent 以原值顯示，請勿直接當百分比。
+
+### 戰鬥精靈（Fighting Spirit）
+
+搜尋「精靈球棒」可定位紊亂隧道砍伐怪。收集 20 個交付，獎勵為升級核心。球棒為暫時任務道具，常規戰利品仍是砍伐怪之劍。淡黃虛線取自 [mo.co DB](https://mocodb-api.titan.tf/api/entities/area/tangled-tunnels) quest1。20 個野外標記均在圈內，圈外另有遭遇戰 z39。玩家回報同圖圈外擊殺也能取得任務道具，跨圖不計。尚未確認 z39 能否掉落或有無其他生成點。
+
+## 任務提示區與圖示
+
+找怪面板可挑選 12 個任務步驟。選擇後定位該區並開啟野外和迷霧，未確定來源的步驟只畫提示區。關閉提示區會保留目前篩選。黃線依社群資料庫的圈心半徑或多邊形換算，與截圖底圖可能稍有偏差。任務可能要求找人、護送、收集或擊殺，沒有提示範圍的步驟不會畫在地圖上。任務名與部分道具名暫譯。
+
+|區域|任務提示區|幾何|
+|---|---|---|
+|落地區|暴食魔鱗片、砍伐怪之劍|2 圓|
+|青翠廢墟|精靈面具 5、7、10 個|3 多邊形|
+|紊亂隧道|槍頭、精靈球棒、編年史章節|2 多邊形、1 圓|
+|神聖花園|劇毒種子|1 圓|
+|神像殿堂|士兵面具|1 圓|
+|精靈洞穴|Big-T 電池、薩滿寶珠|2 圓|
+
+quest-reference.json 收錄 11 區查詢來源、原始座標和 6 條有連結的任務線。未提供 questArea 不代表該區沒有任務。
+
+「遊戲圖示」預設開啟，保留使用者關閉偏好，開啟後瀏覽器向 mocodb-api.titan.tf 取得原圖。遊戲素材歸 Supercell 所有，未隨包散布。此非官方玩家攻略未獲 Supercell 背書。詳見 https://supercell.com/en/fan-content-policy/ 。對外發布前另需確認圖庫使用條款與網址命名。
+
+## 主線攻略
+
+在找怪面板展開任務攻略，選擇任務即定位第一個未完成步驟。點擊步驟只定位，按「完成並看下一步」記錄進度。六條任務線共 27 步，其中 10 步有收集區、6 步可對應 9 個迷霧區，其餘 11 步只定位地圖。另兩個收集區沒有任務線連結，可從同一選單選取。戰鬥精靈第一步按資料對應迷霧 9，另一個強壯精靈事件可從友方查詢。攻略為部分主線，名稱含暫譯。勾選進度僅保存在目前瀏覽器，不會讀取遊戲。

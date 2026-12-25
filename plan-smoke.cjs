@@ -82,6 +82,36 @@ eval(src.replace('init();\n})();',`init().then(()=>{
   }
  }
  console.log('11 regions OK');
+ assert.deepEqual(window.huntData.rooms['Hefty Spirit'].tunnels.map(a=>[a.allies,a.targets]),[[3,18],[1,1]]);
+ assert.equal(stories.flatMap(s=>s.steps).length,27);
+ assert($('artMode').checked);
+ for(const [i,s] of guides.entries()){
+  $('storyPick').value=String(i);$('storyPick').onchange();
+  assert.equal(quest,targetOf(s.steps[0]));
+  for(const [j,t] of s.steps.entries()){
+   $('storySteps').children.filter(el=>el.className==='storyRow')[j].onclick();
+   assert.equal(quest,targetOf(t));assert.equal(scope,s.zone);
+   assert.equal($('questLayer').children.length,Number(t.q!=null||!!t.rings.length));
+   const done=()=>$('storySteps').children.find(el=>el.className==='stepCard').children[1].onclick();
+   done();assert(completed.has(t.key));
+   if(s.steps[j+1])assert.equal(quest,targetOf(s.steps[j+1]));
+   openQuest(targetOf(t));done();assert(!completed.has(t.key));
+  }
+ }
+ $('storyClear').onclick();assert.equal(quest,null);
+ assert.equal(quests.length,12);
+ assert.equal(quests.filter(q=>q.radius).length,7);
+ assert.equal(window.huntData.drops.filter(d=>window.huntData.art[d[0]]).length,28);
+ $('artMode').checked=true;
+ const originalCreate=document.createElement;let testImg;
+ document.createElement=tag=>tag==='img'?(testImg=new Elem()):originalCreate(tag);
+ const iconBox=artTile('Slasher');assert(testImg.src.includes('/monster/slasher/'));assert(iconBox.textContent);testImg.onload();assert.equal(iconBox.children[0],testImg);
+ document.createElement=originalCreate;$('artMode').checked=false;
+
+ for(const q of quests){openQuest(q);assert.equal($('questLayer').children.length,1);assert(!JSON.stringify($('questLayer').children).includes('NaN'));assert.equal(scope,q.zone)}
+ openQuest(null);assert.equal($('questLayer').children.length,0);
+ query('精靈球棒',0);assert(!$('batQuest').hidden);$('batQuest').onclick();
+ assert.equal(scope,'tunnels');assert.equal(picked.en,'Slasher');assert($('huntGuide').textContent.includes('圈外'));
  $('zonePick').value='garden';$('zonePick').onchange();assert.equal(new Set(currentHunts().map(t=>t.kind)).size,3);assert(currentHunts().every(t=>t.areas.every(a=>a[0]==='garden')));
  $('huntNone').onclick();query('劇毒種子',2);const cam=JSON.stringify(camera);flip(0,true);flip(1,true);assert.equal(currentHunts().length,2);assert.equal($('huntQuery').value,'劇毒種子');assert.equal(JSON.stringify(camera),cam);
  $('zonePick').value='';$('zonePick').onchange();selectGroup('首領');

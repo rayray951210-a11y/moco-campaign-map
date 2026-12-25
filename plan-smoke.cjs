@@ -44,27 +44,27 @@ eval(src.replace('init();\n})();',`init().then(()=>{
  assert.equal(frames.length,1);frames[0]();global.requestAnimationFrame=raf;fit();
  $('huntKinds').children[1].onclick();
  assert.equal(currentHunts().length,16);assert.equal(screenPoints.length,2077);assert.equal($('bossLayer').children.length,0);
- const flip=(i,on)=>{const el=$('huntResults').children[i].children[0];el.checked=on;el.onchange()};
+ const flip=(i,on)=>{const el=$('huntResults').children[i].children[1];el.onclick()};
  flip(0,false);assert.equal(currentHunts().length,15);
  $('huntNone').onclick();assert.equal(screenPoints.length,0);flip(0,true);flip(1,true);assert.equal(currentHunts().length,2);
  $('huntKinds').children[2].onclick();fog(true);assert.equal(currentHunts().filter(r=>r.fogOnly).length,2);
  $('wild').checked=false;$('wild').onchange();assert.equal(currentHunts().length,2);
  $('wild').checked=true;$('wild').onchange();fog(false);selectGroup('首領');
- query('紅拳',1);$('huntResults').children[0].children[1].onclick();assert.equal(picked.count,5);assert.equal($('bossLayer').children.length,5);
+ query('紅拳',1);$('huntResults').children[0].children[0].onclick();assert.equal(picked.count,5);assert.equal($('bossLayer').children.length,5);
  fog(true);assert.equal(picked.count,10);assert.equal(findRow('Drog').count,693);assert.equal(findRow('Slasher').count,157);
  fog(false);assert.equal(picked.count,5);
- query('劇毒種子',3);$('huntResults').children[0].children[1].onclick();const initial=picked.en;
- $('huntResults').children[1].children[1].onclick();assert.notEqual(picked.en,initial);
- query('精靈圖騰',1);$('huntResults').children[0].children[1].onclick();assert(picked.fogOnly);assert.equal(picked.count,2);
+ query('劇毒種子',3);$('huntResults').children[0].children[0].onclick();const initial=picked.en;
+ $('huntResults').children[1].children[0].onclick();assert.notEqual(picked.en,initial);
+ query('精靈圖騰',1);$('huntResults').children[0].children[0].onclick();assert(picked.fogOnly);assert.equal(picked.count,2);
  assert.deepEqual(picked.rooms.tunnels.map(z=>z.id),['fog9','fog11']);
- query('神殿遺物',1);$('huntResults').children[0].children[1].onclick();
+ query('神殿遺物',1);$('huntResults').children[0].children[0].onclick();
  assert.equal(picked.count,2);assert.deepEqual(picked.rooms.landing[0].pillars,[[324,918]]);assert.equal(picked.rooms.vapor[0].pillars.length,1);
- query('毒性樹苗',1);$('huntResults').children[0].children[1].onclick();assert.equal(picked.count,0);
- assert(!includeFog);query('藤蔓嫩芽',1);$('huntResults').children[0].children[1].onclick();
+ query('毒性樹苗',1);$('huntResults').children[0].children[0].onclick();assert.equal(picked.count,0);
+ assert(!includeFog);query('藤蔓嫩芽',1);$('huntResults').children[0].children[0].onclick();
  assert(picked.count>0);assert.equal($('bossLayer').children.length,picked.count);assert(!includeFog);
- query('紅拳',1);$('huntResults').children[0].children[1].onclick();assert.equal(picked.count,5);
+ query('紅拳',1);$('huntResults').children[0].children[0].onclick();assert.equal(picked.count,5);
  fog(false);query('巨型翅膀',2);query('Toxic Seed',3);query('跳跳龍',4);query('暴走藤蔓',1);query('shaman orb',1);
- $('huntResults').children[0].children[1].onclick();assert.equal(picked.en,'Shaman');assert.equal(picked.count,31);
+ $('huntResults').children[0].children[0].onclick();assert.equal(picked.en,'Shaman');assert.equal(picked.count,31);
  assert.equal($('huntAreas').children.length,3);
  assert.equal(screenPoints.length,31);assert.equal(pointCount(),31);
  for(const on of [true,false]){fog(on);for(const r of catalogRows){
@@ -73,9 +73,21 @@ eval(src.replace('init();\n})();',`init().then(()=>{
   else if(!Object.keys(r.rooms).length){assert.equal(screenPoints.length,r.count);assert.equal(pointCount(),r.count)}
  }
  }
+ for(const z of native){
+  $('zonePick').value=z.id;$('zonePick').onchange();
+  for(const on of [true,false]){
+   fog(on);assert(currentHunts().every(t=>t.areas.every(a=>a[0]===z.id)));
+   assert($('bossLayer').children.every(g=>g.record.id===z.id));
+   assert.equal($('bossLayer').children.length,bossRows.filter(t=>t.id===z.id&&(t.kind===1||on&&t.kind===0)).length);
+  }
+ }
+ console.log('11 regions OK');
+ $('zonePick').value='garden';$('zonePick').onchange();assert.equal(new Set(currentHunts().map(t=>t.kind)).size,3);assert(currentHunts().every(t=>t.areas.every(a=>a[0]==='garden')));
+ $('huntNone').onclick();query('劇毒種子',2);const cam=JSON.stringify(camera);flip(0,true);flip(1,true);assert.equal(currentHunts().length,2);assert.equal($('huntQuery').value,'劇毒種子');assert.equal(JSON.stringify(camera),cam);
+ $('zonePick').value='';$('zonePick').onchange();selectGroup('首領');
  $('byLoot').onclick();fog(true);assert.equal($('huntResults').children.length,28);
- for(let i=0;i<28;i++){$('huntResults').children[i].onclick();assert(lootPick);assert.equal(pointCount(),screenPoints.length);assert(!JSON.stringify($('huntLayer').children).includes('NaN'))}
- query('劇毒種子',1);$('huntResults').children[0].onclick();assert.equal(currentHunts().length,2);
+ for(let i=0;i<28;i++){$('huntResults').children[i].onclick();assert(lootSet.size);assert.equal(pointCount(),screenPoints.length);assert(!JSON.stringify($('huntLayer').children).includes('NaN'))}
+ $('huntNone').onclick();query('劇毒種子',1);$('huntResults').children[0].onclick();assert.equal(currentHunts().length,2);
  console.log('loot points OK');fog(false);$('byMob').onclick();
  $('routeTab').onclick();assert.equal(currentHunts().length,0);assert(!$('routePane').hidden);assert.equal(backup(),snapshotHunt);
  $('huntTab').onclick();query('',catalogRows.filter(r=>r.kind==='首領'&&!r.fogOnly).length);console.log('hunt OK',catalogRows.length);

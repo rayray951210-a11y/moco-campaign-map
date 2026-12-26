@@ -1,5 +1,5 @@
-const CACHE='moco-map-v0.8.4';
-const FILES=['./','./index.html','./map-data.js?v=084','./campaign.js?v=084','./hunt.js?v=084','./warp.js?v=084','./routes.js?v=084','./app.js?v=084'];
+const CACHE='moco-map-v0.8.5';
+const FILES=['./','./index.html','./map-data.js?v=085','./campaign.js?v=085','./hunt.js?v=085','./warp.js?v=085','./routes.js?v=085','./app.js?v=085'];
 const SCRIPTS=new Set(FILES.filter(p=>p.includes('?v=')).map(p=>new URL(p,self.location.href).href));
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES))));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('moco-map-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));

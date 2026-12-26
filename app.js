@@ -381,35 +381,71 @@ const lootSet=new Set();
 const icons='👁️ 🌀 🎭 🥥 📯 🐲 🦷 🧊 🏅 📣 💎 🪽 🦋 🥊 🔥 🔮 🏺 ⚔️ 👀 🪬 🐽 🛡️ 🗡️ 🧣 🗿 🪨 🌱 🌿'.split(' ');
 const quests=window.huntData.quests;
 let quest=null;
-// A single in-page image request per URL; retain a stable-size symbol until ready.
-const artCache=new Map();
-const artPath=key=>window.huntData.chaosStills?.[key]||window.huntData.artSmall?.[key]||window.huntData.art[key];
+// One WebP download per pinned content hash, shared by both hunt modes.
+const artCache=new Map(),pendingArt=new WeakMap();
+const artKey=src=>src.match(/\?v=([a-f0-9]{20})$/)?.[1]||src;
 function showArt(box,img){
  box.replaceChildren(img.isConnected?img.cloneNode():img);
 }
-function requestArt(src,box){
+function requestArt(src,box,priority='auto'){
  if(!src||!/^\/api\/art\/(icon|still)\//.test(src))return;
- let entry=artCache.get(src);
- if(entry?.state==='error'&&Date.now()-entry.failed>30000){artCache.delete(src);entry=null}
+ const key=artKey(src);let entry=artCache.get(key);
+ if(entry?.state==='error'&&Date.now()-entry.failed>30000){artCache.delete(key);entry=null}
  if(entry){
   if(box&&entry.state==='ready')showArt(box,entry.img);
   else if(box&&entry.state==='loading')entry.waiters.push(box);
   return;
  }
  const img=html('img');img.alt='';img.referrerPolicy='no-referrer';img.width=32;img.height=32;
- entry={img,state:'loading',waiters:box?[box]:[]};artCache.set(src,entry);
+ img.decoding='async';img.fetchPriority=priority;
+ entry={img,state:'loading',waiters:box?[box]:[]};artCache.set(key,entry);
  img.onload=()=>{entry.state='ready';for(const b of entry.waiters)showArt(b,img);entry.waiters=[]};
  img.onerror=()=>{entry.state='error';entry.failed=Date.now();entry.waiters=[]};
  img.src='https://mocodb-api.titan.tf'+src;
 }
+// Start model requests for near-viewport tiles only. Cached art is attached immediately.
+const artObserver=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
+ for(const {target,isIntersecting} of entries){
+  if(!isIntersecting)continue;
+  artObserver.unobserve(target);
+  const item=pendingArt.get(target);pendingArt.delete(target);
+  if(item&&target.isConnected&&$('artMode').checked)requestArt(item.src,target,item.priority);
+ }
+},{root:$('panel'),rootMargin:'120px 0px'}):null;
+function queueArt(src,box,priority='auto'){
+ if(!$('artMode').checked||!src)return;
+ if(!artObserver||artCache.get(artKey(src))?.state==='ready'||artCache.get(artKey(src))?.state==='loading')requestArt(src,box,priority);
+ else{pendingArt.set(box,{src,priority});artObserver.observe(box)}
+}
 function warmInitialArt(){
  try{if(localStorage.getItem('moco-art')==='no')return}catch{}
- for(const src of Object.values(window.huntData.artSmall||{}))requestArt(src);
+ // Only the first rows of the initial boss list; leave the remaining models and loot to the observer.
+ for(const key of ['Heavy Scorcher','Big Red','Heavy Boomer','Slayer'])requestArt(window.huntData.modelArt[key]?.[0],null,'high');
 }
 function artTile(key,drop){
- const box=html('b','tileIcon',window.huntData.chaosStills?.[key]?'✦':iconFor(drop));
- if($('artMode').checked)requestArt(artPath(key),box);
+ const box=html('b','tileIcon',iconFor(drop));
+ queueArt(window.huntData.art[key],box);
  return box;
+}
+function mobArt(row){
+ const wrap=html('span','mobArt'),model=html('b','tileIcon modelIcon',row.drops.length?'◆':'✦');
+ const data=window.huntData.modelArt[row.en];
+ model.style.color=colors[row.en];
+ if(data){
+  const [src,scale,x,y]=data;
+  model.setAttribute('style','--model-scale:'+scale+';--model-x:'+x+'%;--model-y:'+y+'%;color:'+colors[row.en]);
+  queueArt(src,model);
+ }
+ wrap.append(model);
+ if(row.drops.length){
+  const side=html('b','mobLoot');
+  for(const drop of row.drops){
+   const tile=html('b','tileIcon lootBadge',iconFor(drop));
+   tile.title=drop[1];queueArt(window.huntData.art[drop[0]],tile,'low');side.append(tile);
+  }
+  wrap.append(side);
+ }
+ return wrap;
 }
 let questPaint,questRegions;
 function drawQuest(){
@@ -544,7 +580,7 @@ function listLoot(){
   $('huntCount').textContent='已選 '+lootSet.size+' · '+list.children.length+' 種戰利品';
   return;
  }
- tileListKey=key;list.replaceChildren();
+ tileListKey=key;artObserver?.disconnect();list.replaceChildren();
  const all=makeCatalog(true);
  let count=0;
  for(const drop of window.huntData.drops){
@@ -684,7 +720,17 @@ function cleanQuery(s){return s.normalize('NFKC').toLowerCase().replace(/[\s!·-
 function results(){
  const q=cleanQuery($('huntQuery').value);
  const score=r=>r.terms.reduce((best,t)=>Math.min(best,t===q?0:t.startsWith(q)?1:t.includes(q)?2:3),3);
- return catalogRows.filter(r=>q?score(r)<3:(!huntKind||r.kind===huntKind)&&(r.count||Object.keys(r.fogAreas).length||!r.fogOnly&&includeWild)).sort((a,b)=>score(a)-score(b)||b.count-a.count);
+ const ranked=catalogRows.filter(r=>q?score(r)<3:(!huntKind||r.kind===huntKind)&&(r.count||Object.keys(r.fogAreas).length||!r.fogOnly&&includeWild)).sort((a,b)=>score(a)-score(b)||b.count-a.count);
+ // Keep search relevance and point-count order for the first member of each group,
+ // then gather the other monsters that give exactly the same drop(s).
+ const groups=new Map();
+ for(const row of ranked){
+  const key=row.drops.map(d=>d[0]).sort().join('|')||'';
+  if(!groups.has(key))groups.set(key,[]);
+  groups.get(key).push(row);
+ }
+ if(!q&&groups.has('')){const none=groups.get('');groups.delete('');groups.set('',none)}
+ return [...groups.values()].flat();
 }
 function toggleHunt(r,on){
  if(picked){multi=new Set(picked.count&&catalogRows.find(t=>t.en===picked.en)?.count?[picked.en]:[])}
@@ -707,7 +753,7 @@ function listHunt(){
   for(const g of list.children)g.children[1].setAttribute('aria-pressed',String(selected.has(g.dataset.mob)));
   return;
  }
- tileListKey=key;list.replaceChildren();
+ tileListKey=key;artObserver?.disconnect();list.replaceChildren();
  for(const r of rows){
   const group=html('div','huntItem'),btn=html('button','huntRow');
   group.dataset.mob=r.en;
@@ -716,7 +762,7 @@ function listHunt(){
   const on=picked?.en===r.en||active.some(t=>t.en===r.en);
   btn.setAttribute('aria-pressed',String(on));
   btn.title=r.name+' · '+r.loot;
-  btn.append(artTile(r.en,r.drops[0]),title,html('small','',r.count?r.loot:Object.keys(r.fogAreas).length?'迷霧 · 待定位':r.fogOnly?'僅迷霧':'待定位'));
+  btn.append(mobArt(r),title,html('small','',r.count?r.loot:Object.keys(r.fogAreas).length?'迷霧 · 待定位':r.fogOnly?'僅迷霧':'待定位'));
   const box=html('button','infoTile','ⓘ');
   box.setAttribute('aria-label',r.name+' 詳情與單獨定位');
   box.onclick=()=>{const current=catalogRows.find(t=>t.en===r.en)||r;chooseHunt(picked?.en===r.en?null:current.count||Object.keys(current.fogAreas).length?current:makeCatalog(true).find(t=>t.en===r.en))};

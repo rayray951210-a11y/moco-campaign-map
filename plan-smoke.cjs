@@ -7,6 +7,7 @@ class Elem{
  setAttribute(k,v){this[k]=v;if(k.startsWith('data-'))this.dataset[k.slice(5)]=v}
  getAttribute(k){return this[k]}
  querySelector(t){return this.children.find(e=>e.class===t.slice(1)||e.tag===t)}
+ cloneNode(){return Object.assign(new Elem(),{src:this.src,alt:this.alt,width:this.width,height:this.height})}
  addEventListener(){}getComputedTextLength(){return 36}
  getBoundingClientRect(){return {width:1100,height:800,left:0,top:0}}
  getContext(){return {isPointInPath:(p,x,y)=>p.r.reduce((z,r)=>r.reduce((a,[u,v],i)=>{let [l,b]=r[(i+1)%r.length];return a^((v>y)!=(b>y)&&x<(l-u)*(y-v)/(b-v)+u)},z),0)}}
@@ -15,14 +16,25 @@ global.Path2D=class{constructor(s){this.r=s.split('M').slice(1).map(t=>t.slice(0
 const els={};for(const m of fs.readFileSync('index.html','utf8').matchAll(/id="([^"]+)"/g))els[m[1]]=new Elem();
 global.document={createElementNS:(ns,tag)=>Object.assign(new Elem(),{tag}),createElement:()=>new Elem(),getElementById:k=>els[k],addEventListener(){}};
 global.Option=Elem;global.ResizeObserver=class{observe(){}};
+global.IntersectionObserver=class{
+ constructor(cb){this.cb=cb;this.targets=new Set()}
+ observe(el){this.targets.add(el)}unobserve(el){this.targets.delete(el)}disconnect(){this.targets.clear()}
+ enter(el){assert(this.targets.has(el));el.isConnected=true;this.cb([{target:el,isIntersecting:true}])}
+};
 global.localStorage={getItem(){},setItem(){}};global.matchMedia=()=>({matches:false});
 let src=fs.readFileSync('app.js','utf8');
 eval(src.replace('init();\n})();',`init().then(()=>{
  assert(ready);
  assert.equal($('bossLayer').children.length,29);
  assert.equal(colors.Spirit,colors.Gardener);assert.equal(new Set(Object.values(colors)).size,36);
- for(const r of catalogRows)assert(colors[r.en]);
- const snapshotHunt=backup();
+ for(const r of catalogRows){
+  assert(colors[r.en]);
+  const [url,scale,x,y]=window.huntData.modelArt[r.en];
+  assert(url.includes('/'+r.en.toLowerCase().replaceAll(' ','-')+'/1x.webp?v='));
+  assert(scale>=1&&scale<=2.1&&Number.isFinite(x)&&Number.isFinite(y));
+ }
+ assert.equal(Object.keys(window.huntData.modelArt).length,37);
+ const snapshotHunt=backup(),allRows=[...catalogRows];
  const findRow=en=>catalogRows.find(r=>r.en===en);
  const fog=on=>{$('includeFog').checked=on;$('includeFog').onchange()};
  const query=(q,num)=>{$('huntQuery').value=q;$('huntQuery').oninput();assert.equal($('huntResults').children.length,num,q)};
@@ -37,6 +49,13 @@ eval(src.replace('init();\n})();',`init().then(()=>{
  chooseHunt(findRow('Spirit'));assert.deepEqual(picked.spots.ruins,[[832,750],[824,734],[916,718],[890,716]]);
  $('huntAreas').children[0].onclick();assert.equal(picked.en,'Gardener');assert.equal(picked.count,25);
  selectGroup('');assert.equal(screenPoints.length,2207);assert.equal(pointCount(),2207);
+ const grouped=results();
+ for(const drop of window.huntData.drops){
+  const indices=grouped.map((r,i)=>r.drops.includes(drop)?i:-1).filter(i=>i>=0);
+  if(indices.length)assert.equal(indices.at(-1)-indices[0]+1,indices.length,'shared loot adjacency '+drop[0]);
+ }
+ const rowsNoLoot=grouped.filter(r=>!r.drops.length);
+ assert.deepEqual(grouped.slice(-rowsNoLoot.length),rowsNoLoot);
  assert(paths().length<60);const firstPath=paths()[0];drawHunt();assert.strictEqual(paths()[0],firstPath);
  console.log('all',screenPoints.length,'batched paths',paths().length);
  const raf=global.requestAnimationFrame;let frames=[];global.requestAnimationFrame=f=>frames.push(f);
@@ -110,23 +129,31 @@ eval(src.replace('init();\n})();',`init().then(()=>{
  assert.equal(quests.filter(q=>q.radius).length,7);
  assert.equal(window.huntData.drops.filter(d=>window.huntData.art[d[0]]).length,28);
  $('artMode').checked=true;
- artCache.clear();const originalCreate=document.createElement;let testImg,requests=0;
+ const artRow=en=>allRows.find(r=>r.en===en);
+ artCache.clear();artObserver.disconnect();const originalCreate=document.createElement;let testImg,requests=0;
  document.createElement=tag=>tag==='img'?(requests++,testImg=new Elem()):originalCreate(tag);
- const iconBox=artTile('Slasher');assert(testImg.src.includes('/monster/slasher/'));assert(iconBox.textContent);testImg.onload();assert.equal(iconBox.children[0],testImg);
- for(const en of ['Chaos Corrupt Spirit','Chaos Smasher','Chaos Papa']){const tile=artTile(en);assert(testImg.src.includes('/api/art/still/boss/chaos-'));assert.equal(tile.textContent,'✦');testImg.onload();assert.equal(tile.children[0],testImg)}
+ const slasher=mobArt(artRow('Slasher')),model=slasher.children[0],loot=slasher.children[1].children[0];
+ assert.equal(requests,0,'offscreen model and loot must not request');
+ artObserver.enter(model);assert(testImg.src.includes('/still/monster/slasher/1x.webp'));testImg.onload();assert.equal(model.children[0],testImg);
+ artObserver.enter(loot);assert(testImg.src.includes('/icon/material/slasher-blade/96.webp'));testImg.onload();assert.equal(loot.children[0],testImg);
+ const beforeLootMode=requests;const dropTile=artTile('Slasher Blade',artRow('Slasher').drops[0]);assert.equal(dropTile.children.length,1);assert.equal(requests,beforeLootMode);
+ for(const en of ['Chaos Corrupt Spirit','Chaos Smasher','Chaos Papa']){
+  const tile=mobArt(artRow(en));assert.equal(tile.children.length,1,'no invented loot');const slot=tile.children[0];
+  assert.equal(slot.textContent,'✦');artObserver.enter(slot);assert(testImg.src.includes('/api/art/still/boss/chaos-'));testImg.onload();assert.equal(slot.children[0],testImg);
+ }
  const beforeRequests=requests;
- const first=artTile('Big Red'),second=artTile('Big Red');assert.equal(requests,beforeRequests+1);
- assert(testImg.src.includes('/96.webp?v='));
- testImg.onload();assert.equal(second.children.length,1);
- const third=artTile('Big Red');assert.equal(third.children.length,1);assert.equal(requests,beforeRequests+1);
- const missing=artTile('Drog');testImg.onerror();assert.equal(missing.children.length,0);assert(missing.textContent);
- $('artMode').checked=false;const noArt=artTile('Juggler');assert.equal(noArt.children.length,0);assert.equal(requests,beforeRequests+2);
+ const first=mobArt(artRow('Toxic Bloom')).children[0],second=mobArt(artRow('Toxic Blossom')).children[0];
+ artObserver.enter(first);artObserver.enter(second);assert.equal(requests,beforeRequests+1);
+ assert(testImg.src.includes('/1x.webp?v='));testImg.onload();assert.equal(second.children.length,1);
+ const third=mobArt(artRow('Toxic Bloom')).children[0];assert.equal(third.children.length,1);assert.equal(requests,beforeRequests+1);
+ const missing=mobArt(artRow('Drog')).children[0];artObserver.enter(missing);testImg.onerror();assert.equal(missing.children.length,0);assert(missing.textContent);
+ $('artMode').checked=false;const noArt=mobArt(artRow('Juggler')).children[0];assert.equal(noArt.children.length,0);assert(!artObserver.targets.has(noArt));assert.equal(requests,beforeRequests+2);
  document.createElement=originalCreate;
  // A returning camera/layer selection must not throw or rebuild unchanged data.
  $('regionJump').value='garden';$('regionJump').onchange();$('regionJump').value='';$('regionJump').onchange();assert.equal(camera.z,1);
  const bossNodes=[...$('bossLayer').children];drawBosses();assert.deepEqual($('bossLayer').children,bossNodes);
  setMode('move');openPane('hunt');assert.equal(mode,'browse');
- console.log('art cache, layer reuse, full map jump OK');
+ console.log('37 models, grouped loot, lazy model/loot requests, hash cache, layer reuse, full map jump OK');
 
  for(const q of quests){openQuest(q);assert.equal($('questLayer').children.length,1);assert(!JSON.stringify($('questLayer').children).includes('NaN'));assert.equal(scope,q.zone)}
  openQuest(null);assert.equal($('questLayer').children.length,0);

@@ -118,12 +118,16 @@
 #radarOverlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .mapwrap.sweeping #lootCanvas{opacity:.84}
 #routeTab.running:after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin-left:4px;background:currentColor;vertical-align:middle}
+#fogCard{position:absolute;top:58px;right:10px;background:#142339f5;border:1px solid #c799fc;border-radius:10px;padding:7px 10px;max-height:45%;overflow:auto;font-size:13px}
+#fogClose{padding:2px 8px}
+#fogContent{display:grid;gap:4px;margin:6px 0 2px}
+.fogEntry{display:flex;align-items:center;gap:7px;padding:4px}
 </style>
 </head>
 <body>
 <div class="app">
 <header class="header">
-<div class="brand">mo.co 戰役地圖<small>非官方 · v0.9.8</small></div><div class="spacer"></div>
+<div class="brand">mo.co 戰役地圖<small>非官方 · v0.9.9</small></div><div class="spacer"></div>
 <div class="toolbar"><button id="browse" aria-pressed="true">瀏覽</button><button id="add" aria-pressed="false">＋標記</button><button id="undo" title="復原上次編輯" disabled>↶ 復原</button><button id="panelToggle" class="mobile-only" aria-expanded="false">工具</button></div>
 </header>
 <div class="workspace" id="workspace">
@@ -157,7 +161,7 @@
 <label class="field">路線<select id="trip"><option value="0">單趟</option><option value="3">指定目標</option><option value="1">回到起點</option><option id="warpOption" value="2">傳送最佳化</option></select></label>
 <label class="field">雷達半徑<select id="radius"><option value="32">32 格</option><option value="30">30 格</option></select></label>
 </div>
-<div id="loopTip" class="hint" hidden>點路線更換起點</div>
+<div id="startTools" class="routeGrid" hidden><button id="autoStart">自動選站</button><button id="pickStart">自選起點</button></div><div id="loopTip" class="hint" hidden>點路線更換起點</div>
 <div id="warpBox" hidden>
 <label class="field">途中傳送上限<select id="jumpCap"><option value="4">最多 4 次</option><option value="3">最多 3 次</option><option value="2">最多 2 次</option><option value="1">最多 1 次</option><option value="0">全程步行</option></select></label>
 <div class="routeGrid"><label class="field">每次傳送（秒）<input type="number" id="jumpTime" value="3" min="0" max="120" step="0.1"></label><label class="field">移速（格／秒）<input type="number" id="walkSpeed" min="0.1" max="100" value="5" step="0.1"></label></div>
@@ -186,11 +190,12 @@
 <p class="hint">圖示來源 <a href="https://mc.jiaweing.com/" style="color:#93e6dd">mo.co DB</a>。遊戲素材版權屬 Supercell。本站為非官方攻略，未獲 Supercell 背書。<a style="color:#93e6dd" href="https://supercell.com/en/fan-content-policy/">粉絲內容政策</a></p></aside>
 <main class="mapwrap">
 <svg id="map" class="map" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="五大支柱戰役互動地圖" viewBox="0 0 970 1060">
-<g id="terrain"></g><g id="sweepFootprint" pointer-events="none"></g><g id="passages"></g><g id="regionLabels"></g><g id="portals"></g><g id="questLayer" pointer-events="none"></g><g id="huntLayer" pointer-events="none"></g><g id="fogSites" style="cursor:pointer"></g><g id="bossLayer"></g><g id="markers"></g><g id="sweepPath" pointer-events="none"></g>
+<g id="terrain"></g><g id="sweepFootprint" pointer-events="none"></g><g id="passages"></g><g id="regionLabels"></g><g id="portals"></g><g id="questLayer" pointer-events="none"></g><g id="huntLayer" pointer-events="none"></g><g id="fogArea" pointer-events="none"></g><g id="fogSites" style="cursor:pointer"></g><g id="bossLayer"></g><g id="markers"></g><g id="sweepPath" pointer-events="none"></g>
 </svg>
 <canvas id="lootCanvas" aria-hidden="true" hidden></canvas><svg id="radarOverlay" aria-hidden="true"></svg><div id="huntOverlayTools"><button id="huntBadge" hidden></button><div id="mapModes" role="group" aria-label="地圖標記" hidden><button id="lootMapToggle" aria-pressed="true">圖示</button><button id="mapDots" aria-pressed="false">純點</button></div></div><div class="legend" id="legend"><span style="color:#9bd3ff">▣ 傳送門</span><span style="color:#71e7e2">›› 通道</span></div>
 <div class="mapcontrols"><button id="zoomIn" aria-label="放大">＋</button><button id="zoomOut" aria-label="縮小">−</button><button id="fit" aria-label="回到全圖">⌂</button></div>
-<div id="sweepPanel" hidden><div id="sweepTitle"></div><div class="line"><button id="playSweep">播放</button><input type="range" id="sweepSlider" min="0" max="1000" aria-label="巡圖進度"><span id="sweepPosition"></span><button id="exitSweep" aria-label="結束巡圖">×</button></div></div><div class="mapstatus"><div id="modeNote" class="mode-note"></div><span id="status">載入地圖…</span></div><div id="toast" role="status" class="hidden"></div>
+<div id="fogCard" hidden><div class="line"><b id="fogTitle"></b><span class="spacer"></span><button id="fogClose" aria-label="關閉迷霧">×</button></div><div id="fogContent"></div></div>
+<div id="sweepPanel"  hidden><div id="sweepTitle"></div><div class="line"><button id="playSweep">播放</button><input type="range" id="sweepSlider" min="0" max="1000" aria-label="巡圖進度"><span id="sweepPosition"></span><button id="exitSweep" aria-label="結束巡圖">×</button></div></div><div class="mapstatus"><div id="modeNote" class="mode-note"></div><span id="status">載入地圖…</span></div><div id="toast" role="status" class="hidden"></div>
 </main>
 </div>
 </div>
@@ -200,5 +205,5 @@
 <label class="field">將這筆對齊附近的標記（儲存後生效）<select id="snap"></select></label></div><div class="actions"><button type="button" id="delete" class="danger">刪除</button><button type="button" id="move">移動</button><button type="button" id="cancelEdit">取消</button><button type="submit" class="primary">儲存</button></div></form></dialog>
 <dialog id="groupDialog" class="dialog"><form id="groupForm"><h2>批次修改同名標記</h2><div class="stack"><label class="field">名稱<input id="groupName" maxlength="80" required></label><label class="field">統一顏色<input id="groupColor" type="color"></label><div class="hint">將更新此名稱下的所有圓點。</div></div><div class="actions"><button type="button" id="cancelGroup">取消</button><button class="primary">儲存</button></div></form></dialog>
 <dialog id="importDialog" class="dialog"><form id="importForm"><h2>匯入備份</h2><div class="stack"><button type="button" id="chooseFile">選擇 JSON 檔案</button><label class="field">或貼上備份文字<textarea id="importText" rows="6" required></textarea></label><label class="field">匯入方式<select id="importMode"><option value="merge">合併（保留已有標記，依 ID 去重）</option><option value="replace">取代全部標記</option></select></label></div><div class="actions"><button type="button" id="cancelImport">取消</button><button class="primary">匯入</button></div></form></dialog>
-<script src="map-data.js?v=098"></script><script src="fog-sites.js?v=098"></script><script src="campaign.js?v=098"></script><script src="hunt.js?v=098"></script><script src="warp.js?v=098"></script><script src="routes.js?v=098"></script><script src="app.js?v=098"></script>
+<script src="map-data.js?v=099"></script><script src="fog-sites.js?v=099"></script><script src="campaign.js?v=099"></script><script src="hunt.js?v=099"></script><script src="warp.js?v=099"></script><script src="routes.js?v=099"></script><script src="app.js?v=099"></script>
 </body></html>

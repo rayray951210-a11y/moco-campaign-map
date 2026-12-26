@@ -68,3 +68,9 @@ v0.8.9 [花園與廢墟爆爆獸對照](garden-boomer.md) 更新玩家觀察、�
 依 [markers.ts](https://github.com/jiaweing/megacharged/blob/a7d377867797de97ab03231d21009e3dcc75dbf2/tools/extract/src/import/markers.ts#L245-L317)，迷霧標記取 nexus 或 lobby[0]，無法僅從標記分辨入口。各區 campaignBoss 的 68 筆 ID 和原始座標與 campaign.js 一致。以同區任一首領 [u,v,...,bx,by] 對應 X=bx+2*(x-u)，Y=by-2*(y-v)，製成 fog-sites.js。迷霧 eN 對應同區 eNb 開頭的首領。未據此猜測小怪位置。
 
 指定目標沿同區既有路線每隔最多一格取樣，保留轉角，以滑動視窗先最大化覆蓋點數、再最小化連續路段長度。只納入已定位目標，迷霧房間使用中心。未計前往起點的路程，不保證全域最短。node plan-smoke.cjs 可重跑花園、廢墟、隧道爆爆獸案例。
+
+## v0.9.9 指定目標與迷霧範圍
+
+指定目標改用原生地形偶奇填充、四向相鄰格 BFS，每次前往最近能掃到新目標的格子。自動模式逐一比較 warps.starts 的估讀站點，先取覆蓋點多者，再取步行短者。未計傳送到第一站的時間，不保證全域最短。自選起點可覆蓋無站區域。舊版自由截取路段的結果不再適用。
+
+同上 11 區 API 14.4.0 另取 data.map.zones 中 kind=chaosFog 的 rings，以同區 marker 關聯 fogSites，依上節座標換算保存於 fog-sites.js 的 fogRings。146 個標記均有範圍，35 個能對應首領、既有友方回報或考古學家。無對應不代表空房。node plan-smoke.cjs 驗證輪廓、廢墟首領、爆爆獸與路徑。

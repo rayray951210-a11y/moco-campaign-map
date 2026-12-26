@@ -95,16 +95,47 @@ function displayPath(source){
  }).join('');
 }
 
+let activeFog=null;
+function closeFog(){
+ activeFog=null;$('fogCard').hidden=true;$('fogArea').replaceChildren();
+}
+function inspectFog(g){
+ if(activeFog===g){closeFog();return}
+ activeFog=g;
+ const {src,dst,key,entries}=g.site;
+ const [x,y,X,Y]=src.bounds,[a,b,A,B]=dst.bounds;
+ const rings=window.fogRings[src.id][key];
+ const d=rings.map(r=>'M'+r.map((v,i)=>i%2?b+(v-y)*(B-b)/(Y-y):a+(v-x)*(A-a)/(X-x)).join(' ')+'Z').join('');
+ $('fogArea').replaceChildren(node('path',{d,fill:'#c57eff','fill-opacity':.46,'fill-rule':'evenodd',stroke:'#ffdbff','stroke-width':2,'vector-effect':'non-scaling-stroke'}));
+ $('fogArea').append(node('circle',{cx:g.dataset.x,cy:g.dataset.y,r:12*clamp(1/scale,.1,1.3),fill:'none',stroke:'#fff','stroke-width':2,'vector-effect':'non-scaling-stroke'}));
+ $('fogTitle').textContent=src.name+' · 迷霧';
+ const box=$('fogContent');box.replaceChildren();
+ for(const [en,entry] of entries){
+  const row={en,drops:window.huntData.drops.filter(d=>d[2].includes(en))};
+  if(entry.special){row.special=entry.special;row.drops=[entry.special.drop]}
+  const tile=html(entry.boss?'button':'div','fogEntry');
+  tile.append(mobArt(row),html('span','',entry.name));
+  if(entry.boss)tile.onclick=()=>details(entry.boss);
+  box.append(tile);
+ }
+ if(!entries.size)box.append(html('span','','內容未確認'));
+ $('fogCard').hidden=false;$('fogClose').onclick=closeFog;
+}
 function drawFogSites(){
+ closeFog();
  const layer=$('fogSites');layer.replaceChildren();
  for(const src of native){
   const dst=regions.find(r=>r.id===src.id);
   const [x,y,X,Y]=src.bounds,[a,b,A,B]=dst.bounds;
   for(const [key,u,v] of window.fogSites[src.id]){
-   const names=bossRows.filter(p=>p.id===src.id&&p.kind===0&&p.key.startsWith(key+'b')).map(p=>p.name);
-   const title=[src.name,'迷霧',...new Set(names)].join(' · ');
+   const entries=new Map(),room=key.replace(/^e/,'fog');
+   for(const p of bossRows)if(p.id===src.id&&p.kind===0&&p.key.startsWith(key+'b'))entries.set(p.en,{name:p.name,boss:p});
+   for(const [en,zones] of Object.entries(window.huntData.rooms))if(zones[src.id]?.some(r=>r.id===room))entries.set(en,{name:localNames[en]});
+   for(const special of window.huntData.specialLoot)if(special.sources.some(q=>q.zone===src.id&&q.fog===room))entries.set(special.id,{name:'考古學家',special});
+   const title=[src.name,'迷霧',...Array.from(entries.values(),e=>e.name)].join(' · ');
    const g=node('g',{'data-fog':key,'data-x':a+(u-x)*(A-a)/(X-x),'data-y':b+(v-y)*(B-b)/(Y-y),tabindex:0,role:'button','aria-label':title});
-   g.append(node('title',{},title),node('circle',{r:9,fill:'#442b71',stroke:'#efcaff','stroke-width':1.5}),node('path',{d:'M-5 -3H2M-3 0H5M-5 3H3',stroke:'#f5deff','stroke-width':2,'stroke-linecap':'round'}));
+   g.site={src,dst,key,entries};
+   g.append(node('title',{},title),node('circle',{r:9,fill:entries.size?'#9036c4':'#442b71',stroke:entries.size?'#ffe794':'#efcaff','stroke-width':entries.size?2.5:1.5}),node('path',{d:'M-5 -3H2M-3 0H5M-5 3H3',stroke:'#f5deff','stroke-width':2,'stroke-linecap':'round'}));
    layer.append(g);
   }
  }
@@ -118,7 +149,7 @@ function drawMap(){drawFogSites();const routing=!!$('sweepRegion').value;const o
   if(!old&&i===0)continue;
   $('passages').append(link);
  }toggleLayers()}
-function toggleLayers(){for(const [k,id] of [['showPortals','portals'],['showPassages','passages'],['showRegions','regionLabels'],['showFogSites','fogSites']])$(id).style.display=prefs[k]?'':'none'}
+function toggleLayers(){if(!prefs.showFogSites)closeFog();for(const [k,id] of [['showPortals','portals'],['showPassages','passages'],['showRegions','regionLabels'],['showFogSites','fogSites']])$(id).style.display=prefs[k]?'':'none'}
 function sizeSymbols(moving=false){paintedScale=scale;const s=Math.max(scale,.0001), r=clamp(Number(prefs.dotSize)||6,3,11);layoutSites(s,r,moving);
  for(const g of $('fogSites').children)g.setAttribute('transform','translate('+g.dataset.x+' '+g.dataset.y+') scale('+clamp(1/s,.1,1.3)+')');
  for(const g of $('portals').children)g.setAttribute('transform','translate('+g.dataset.x+' '+g.dataset.y+') scale('+clamp(0.82/s,0.35,3.2)+')');
@@ -136,13 +167,19 @@ function render(){drawBosses();const gs=groups(),vs=visible();$('groups').replac
 function openEdit(id){const p=markers.find(x=>x.id===id);if(!p)return;editingId=id;shareOptions(p);selectedId=id;$('editName').value=p.name;$('editColor').value=p.color;$('editNote').value=p.note;$('editCoord').textContent='備份座標（v1）：'+p.x+', '+p.y;$('editDialog').showModal();render()}
 function addAt(p){if(!ready||p.x<0||p.x>W||p.y<0||p.y>H){toast('請在地圖範圍內標記');return}snapshot();const name=$('quickName').value.trim()||'未命名';const m=normalize({id:freshId(),x:p.x,y:p.y,name,color:$('quickColor').value,note:''});markers.push(m);hidden.delete(m.name);selectedId=m.id;changed();if(!$('quickName').value.trim())openEdit(m.id);else toast('已新增 '+m.name)}
 function tap(ev,target){
+ if(mode==='browse'&&pickStart&&sweep){
+  const p=world(ev.clientX,ev.clientY),grid=walkGrid(sweep.region.id);
+  const i=grid.key(p.x,p.y),pt=grid.xy(i);
+  if(!grid.open[i]||Math.hypot(pt[0]-p.x,pt[1]-p.y)>1.5)return toast('請點選區內道路');
+  customStart=pt;setPicking(false);paintSweep();return;
+ }
  if(mode==='browse'&&lootBadges.length&&!target?.closest?.('[data-id]')){
   const rect=map.getBoundingClientRect();
   const badge=hitBadge(ev.clientX-rect.left,ev.clientY-rect.top);
   if(badge){if(badge.cluster&&camera.z<24){focus(badge.cx,badge.cy,camera.z*2);return}if(badge.record)details(badge.record);else toast(lootFirst&&badge.drop&&badge.kind!=='special'?badge.drop[1]+' · '+badge.name:badge.name);return}
  }
  const fogSite=target?.closest?.('[data-fog]');
- if(mode==='browse'&&fogSite){toast(fogSite.getAttribute('aria-label'));return}
+ if(mode==='browse'&&fogSite){inspectFog(fogSite);return}
  if(mode==='browse'&&screenPoints.length&&!target?.closest?.('[data-id],[data-boss],[data-portal]')){
   const p=world(ev.clientX,ev.clientY);
   const near=screenPoints.filter(t=>Math.hypot(t.cx-p.x,t.cy-p.y)<=Math.max(2.5,8/scale));
@@ -160,7 +197,7 @@ map.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;cons
 function release(e,cancel=false){if(!pointers.has(e.pointerId))return;const last=pointers.size===1;const g=gesture;pointers.delete(e.pointerId);if(last){gesture=null;if(!cancel&&g&&!g.moved)tap(e,g.target)}}
 map.addEventListener('pointerup',e=>release(e));map.addEventListener('pointercancel',e=>release(e,true));map.addEventListener('lostpointercapture',e=>release(e,true));
 map.addEventListener('wheel',e=>{e.preventDefault();setZoom(Math.exp(-clamp(e.deltaY,-100,100)*.004),e.clientX,e.clientY)},{passive:false});
-map.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const g=e.target.closest?.('[data-id],[data-portal],[data-boss],[data-fog]');if(g){e.preventDefault();if(g.dataset.id)openEdit(g.dataset.id);else if(g.record)details(g.record);else toast(g.getAttribute('aria-label'))}}});
+map.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const g=e.target.closest?.('[data-id],[data-portal],[data-boss],[data-fog]');if(g){e.preventDefault();if(g.dataset.id)openEdit(g.dataset.id);else if(g.record)details(g.record);else if(g.site)inspectFog(g);else toast(g.getAttribute('aria-label'))}}});
 function setQuickColor(c){$('quickColor').value=c;prefs.quickColor=c;for(const b of $('palette').children)b.setAttribute('aria-pressed',String(b.dataset.color===c));store()}
 function startAdd(){if(!ready)return;setMode('add');if(matchMedia('(max-width:720px)').matches)panel(false);toast('點擊地圖新增圓點')}
 function bind(){bindTypes();for(const c of palette){const b=html('button','swatch');b.type='button';b.dataset.color=c;b.style.background=c;b.title=c;b.setAttribute('aria-label','選擇顏色 '+c);b.setAttribute('aria-pressed',String(c===prefs.quickColor));b.onclick=()=>setQuickColor(c);$('palette').append(b)}
@@ -1356,43 +1393,67 @@ function rotateLoop(pts){
  }
  return pts.slice(index,-1).concat(pts.slice(0,index+1));
 }
-// Keep every turn of an existing walk. Compare contiguous windows by coverage, then length.
+// Rasterize even/odd contours at tile centres. A four-neighbour walk cannot cut corners.
+const walkGrids=new Map();
+function walkGrid(id){
+ if(walkGrids.has(id))return walkGrids.get(id);
+ const r=native.find(t=>t.id===id),[l,t,R,B]=r.bounds,w=(R-l)/2+2,h=(B-t)/2+2;
+ const open=new Uint8Array(w*h),cuts=Array.from({length:h},()=>[]);
+ const key=(x,y)=>Math.round((y-t+1)/2)*w+Math.round((x-l+1)/2);
+ const xy=i=>[l-1+2*(i%w),t-1+2*Math.floor(i/w)];
+ for(const ring of r.path.split('M').slice(1)){
+  const pts=ring.slice(0,-1).split('L').map(v=>v.split(',').map(Number));
+  let [a,b]=pts.at(-1);
+  for(const [x,y] of pts){
+   for(let v=Math.min(b,y)+1;v<Math.max(b,y);v+=2)cuts[(v-t+1)/2].push(a+(v-b)*(x-a)/(y-b));
+   a=x;b=y;
+  }
+ }
+ cuts.forEach((xs,row)=>{
+  xs.sort((a,b)=>a-b);
+  for(let j=0;j<xs.length;j+=2)for(let col=1;col<w-1;col++){
+   const x=l-1+2*col;if(x>xs[j]&&x<xs[j+1])open[row*w+col]=1;
+  }
+ });
+ const grid={open,key,xy,w};walkGrids.set(id,grid);return grid;
+}
+let customStart=null,pickStart=false;
 function targetWalk(id,rad){
  const targets=mapLootPoints.filter(p=>(p.zone||p.record?.id)===id);
  if(!targets.length)return null;
- const limit=(2*rad)**2;
+ const {open,key,xy,w}=walkGrid(id),limit=(2*rad)**2;
+ const starts=customStart?[customStart]:window.warps[id]?.starts||[];
  let best=null;
- for(const route of Object.values(window.sweeps[id])){
-  const path=route[3],samples=[path[0]],length=[0];
-  for(let j=1;j<path.length;j++){
-   const [x,y]=path[j-1],dx=path[j][0]-x,dy=path[j][1]-y;
-   const d=Math.hypot(dx,dy),steps=Math.ceil(d/2);
-   for(let k=1;k<=steps;k++){
-    samples.push([x+dx*k/steps,y+dy*k/steps]);length.push(length.at(-1)+d/steps);
+ const prev=new Int32Array(open.length),queue=new Int32Array(open.length);
+ for(const [index,start] of starts.entries()){
+  let here=key(...start),remaining=targets;
+  if(!open[here])continue;
+  const pts=[start];
+  while(remaining.length){
+   prev.fill(-1);prev[here]=here;queue[0]=here;
+   let tail=1,found=-1;
+   for(let head=0;head<tail;head++){
+    const i=queue[head],[x,y]=xy(i);
+    if(remaining.some(p=>(x-p.cx)**2+(y-p.cy)**2<=limit)){found=i;break}
+    for(const j of [i-1,i+1,i-w,i+w])if(open[j]&&prev[j]===-1){prev[j]=i;queue[tail++]=j}
    }
+   if(found<0)break;
+   const leg=[];
+   for(let i=found;i!==here;i=prev[i])leg.push(xy(i));
+   pts.push(...leg.reverse());here=found;
+   const [x,y]=xy(here);
+   remaining=remaining.filter(p=>(x-p.cx)**2+(y-p.cy)**2>limit);
   }
-  let left=0,count=0;
-  const freq=new Uint32Array(targets.length),hits=[];
-  for(let right=0;right<samples.length;right++){
-   const [x,y]=samples[right],row=[];hits.push(row);
-   for(let i=0;i<targets.length;i++){
-    const t=targets[i];
-    if((x-t.cx)**2+(y-t.cy)**2<=limit){
-     row.push(i);if(!freq[i]++)count++;
-    }
-   }
-   while(left<right&&hits[left].every(i=>freq[i]>1)){
-    for(const i of hits[left++])freq[i]--;
-   }
-   const dist=(length[right]-length[left])/2;
-   if(!best||count>best.count||count===best.count&&dist<best.dist)
-    best={count,dist,samples,left,right,total:targets.length};
-  }
-  if(best?.dist===0&&best.count===targets.length)break;
+  const count=targets.length-remaining.length;
+  if(!best||count>best[1]||count===best[1]&&pts.length-1<best[0])
+   best=[pts.length-1,count,targets.length,pts,customStart?'自選':String.fromCharCode(65+index)];
  }
- if(!best?.count)return null;
- const {samples,left,right,count,dist,total}=best;
- return [dist,count,total,samples.slice(left,right+1)];
+ return best?.[1]?best:null;
+}
+function setPicking(on){
+ pickStart=on;$('pickStart').setAttribute('aria-pressed',String(on));
+ $('map').classList.toggle('placing',on||mode!=='browse');
+ $('pickStart').textContent=on?'點地圖選起點':'自選起點';
 }
 function paintSweep(){
  stopSweep();
@@ -1406,22 +1467,28 @@ function paintSweep(){
  const mode=+$('trip').value,warp=mode===2,loop=mode===1,rad=+$('radius').value,goal=+$('targets').dataset.goal;
  $('warpBox').hidden=!warp;
  $('loopTip').hidden=!loop;
- $('reverseSweep').hidden=warp;
+ $('reverseSweep').hidden=warp||mode===3;
+ $('startTools').hidden=mode!==3;
+ if(mode!==3)setPicking(false);
+ $('autoStart').disabled=!info;
+ $('autoStart').setAttribute('aria-pressed',String(!customStart&&!!info));
  const cap=+$('jumpCap').value,delay=clamp(+$('jumpTime').value||0,0,120),speed=clamp(+$('walkSpeed').value||1,.1,100);
  const time=a=>a[0]/speed+delay*(a[3].length-1);
  const candidates=g=>info.db[rad+'-'+g];
  const row=g=>warp?candidates(g).filter(a=>a[3].length<=cap+1).reduce((a,b)=>time(a)<=time(b)?a:b):db[rad+'-'+mode+'-'+g];
  const targeted=mode===3;
  $('targets').hidden=$('outcome').hidden=targeted;
+ $('playSweep').hidden=$('sweepPosition').hidden=$('sweepSlider').hidden=false;
  const selected=targeted?targetWalk(id,rad):row(goal);
+ if(targeted&&!selected?.[0])$('playSweep').hidden=$('sweepPosition').hidden=$('sweepSlider').hidden=true;
  if(!selected){
-  $('sweepTitle').textContent=reg.name+' · 無可巡點位';
+  $('sweepTitle').textContent=reg.name+(!info&&!customStart?' · 請自選起點':' · 無可巡點位');
   $('sweepPosition').textContent='';$('sweepSlider').value=0;
   $('playSweep').disabled=$('sweepSlider').disabled=$('reverseSweep').disabled=true;
   sweep={region:reg,len:0,legs:[]};return;
  }
  const [dist,count,total,points]=selected;
- const paths=warp?points:[loop?rotateLoop(reversed?[...points].reverse():points):reversed?[...points].reverse():points];
+ const paths=warp?points:targeted?[points]:[loop?rotateLoop(reversed?[...points].reverse():points):reversed?[...points].reverse():points];
  const coverage=count===total?'100':(Math.floor(1000*count/total)/10).toFixed(1);
  $('targets').replaceChildren();
  for(const g of targeted?[]:[100,98,95]){
@@ -1434,7 +1501,7 @@ function paintSweep(){
  const saved=targeted?0:row(100)[0]-dist;
  $('outcome').textContent='整格覆蓋 '+count+' / '+total+' 格'+(!warp&&saved>.05?' · 省 '+saved.toFixed(1)+' 格':'');
  const title=warp?'途中傳送 '+(paths.length-1)+' 次':!dist?'定點':loop?'環線':'單趟';
- $('sweepTitle').textContent=targeted?reg.name+' · '+(count<total?'部分點位':dist?'指定目標':'定點'):reg.name+' · '+title+' · R'+rad+' · '+coverage+'% · '+dist.toFixed(1)+' 格';
+ $('sweepTitle').textContent=targeted?reg.name+' · '+(customStart?'自選起點':'站 '+selected[4])+' · '+(count<total?'部分點位':dist?'指定目標':'原地可掃'):reg.name+' · '+title+' · R'+rad+' · '+coverage+'% · '+dist.toFixed(1)+' 格';
  if(warp){
   const base=candidates(goal)[0];
   $('warpStats').textContent='約 '+time(selected).toFixed(1)+' 秒 · 比全程步行少走 '+(base[0]-dist).toFixed(1)+' 格，省 '+(time(base)-time(selected)).toFixed(1)+' 秒。全區 '+info.starts.length+' 站定點聯集覆蓋 '+(Math.floor(1000*info.union[rad]/total)/10)+'%。';
@@ -1468,6 +1535,12 @@ function paintSweep(){
    $('stepList').append(button);
   }
  });
+ if(targeted){
+  const pts=paths[0],origin=customStart?'起':'站 '+selected[4];
+  for(const [pt,label,color] of [[pts[0],origin,'#8ceaff'],[pts.at(-1),dist?'終':'','#ffadbc']]){
+   if(label)$('radarOverlay').append(node('text',{x:pt[0],y:pt[1]-5,fill:color,stroke:'#102337','stroke-width':1.7,'paint-order':'stroke','text-anchor':'middle','font-size':6,'font-weight':800},label));
+  }
+ }
  if(warp)info.starts.forEach(([x,y],j)=>{
   const nums=paths.flatMap((p,i)=>p[0][0]===x&&p[0][1]===y?[i+1]:[]);
   const label=String.fromCharCode(65+j)+(nums.length?'·'+nums.join('/'):'');
@@ -1479,6 +1552,8 @@ function paintSweep(){
  $('radarOverlay').append(traveller);sweep={legs,len,traveller,region:reg};showProgress(0);
 }
 function switchSweep(id){
+ closeFog();
+ customStart=null;setPicking(false);
  loopAnchor=null;const was=!!sweep;
  $('sweepRegion').value=id;reversed=false;
  $('sweepSettings').hidden=$('sweepPanel').hidden=!id;
@@ -1501,6 +1576,8 @@ function switchSweep(id){
  requestAnimationFrame(()=>id?centerSweep():fit());
 }
 function bindSweep(){
+ $('pickStart').onclick=()=>{setPicking(!pickStart);if(pickStart&&matchMedia('(max-width:720px)').matches)panel(false)};
+ $('autoStart').onclick=()=>{customStart=null;setPicking(false);paintSweep()};
  for(const r of native)$('sweepRegion').add(new Option(r.name,r.id));
  $('targets').dataset.goal='100';
  $('sweepRegion').onchange=()=>switchSweep($('sweepRegion').value);

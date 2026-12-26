@@ -301,10 +301,25 @@ eval(src.replace('init();\n})();',`init().then(()=>{
  const data0=backup();$('sweepPanel').parentElement=new Elem();$('radius').value='32';$('trip').value='0';
  assert.equal($('fogSites').children.length,146);
  $('trip').value='3';switchSweep('garden');
+ let knownFog=0;
+ for(const g of $('fogSites').children){
+  inspectFog(g);assert(!$('fogCard').hidden);assert(!$('fogArea').children[0].d.includes('NaN'));
+  if(g.site.entries.size)knownFog++;
+ }
+ closeFog();console.log('fog profiles',knownFog);
+ for(const en of ['Slayer','Heavy Boomer']){
+  multi=new Set([en]);wholeKind=false;chooseHunt(null);switchSweep('ruins');
+  const [dist,n,total,pts,station]=targetWalk('ruins',32);
+  console.log('Ruins',en,dist,n,total,station,pts[0],pts.at(-1));
+  assert.deepEqual(pts[0],warps.ruins.starts[station.charCodeAt(0)-65]);assert.equal(n,total);
+  customStart=warps.ruins.starts[0];paintSweep();assert.deepEqual(sweep.legs[0].pts[0],customStart);
+  switchSweep('ruins');
+ }
  multi=new Set(['Boomer']);wholeKind=false;chooseHunt(null);
  for(const id of ['garden','ruins','tunnels']){
   switchSweep(id);
   const [dist,count,total,pts]=targetWalk(id,32);
+  const grid=walkGrid(id);assert(warps[id].starts.some(p=>p.join()===pts[0].join()));assert(pts.every(([x,y],i)=>grid.open[grid.key(x,y)]&&(!i||Math.hypot(x-pts[i-1][0],y-pts[i-1][1])===2)));
   console.log('Boomer',id,dist,count,total,window.sweeps[id]['32-0-100'][0]);
   assert.equal(mapLootPoints.filter(p=>p.zone===id&&pts.some(([x,y])=>Math.hypot(x-p.cx,y-p.cy)<=64)).length,count);
   assert(Math.abs(sweep.len/2-dist)<1e-6);showProgress(.5);

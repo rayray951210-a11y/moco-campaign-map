@@ -1406,7 +1406,7 @@ function rotateLoop(pts){
  }
  return pts.slice(index,-1).concat(pts.slice(0,index+1));
 }
-// Rasterize even/odd contours at tile centres. A four-neighbour walk cannot cut corners.
+// Rasterize even/odd contours at tile centres.
 const walkGrids=new Map();
 function walkGrid(id){
  if(walkGrids.has(id))return walkGrids.get(id);
@@ -1431,35 +1431,88 @@ function walkGrid(id){
  const grid={open,key,xy,w};walkGrids.set(id,grid);return grid;
 }
 let customStart=null,pickStart=false;
+// Test every tile touched by a line between centres, including both sides of a corner.
+function clearWalk({open,w},i,j){
+ const dx=j%w-i%w,dy=Math.floor(j/w)-Math.floor(i/w);
+ const sx=Math.sign(dx),sy=Math.sign(dy)*w,nx=Math.abs(dx),ny=Math.abs(dy);
+ if(!open[i]||!open[j])return false;
+ for(let x=0,y=0;x<nx||y<ny;){
+  const d=(2*x+1)*ny-(2*y+1)*nx;
+  if(!d&&(!open[i+sx]||!open[i+sy]))return false;
+  if(d<=0){i+=sx;x++}
+  if(d>=0){i+=sy;y++}
+  if(!open[i])return false;
+ }
+ return true;
+}
+function nearestScan(grid,start,remaining,limit){
+ const {open,w,xy}=grid,dist=new Float64Array(open.length),prev=new Int32Array(open.length);
+ dist.fill(Infinity);dist[start]=0;
+ const heap=[[0,start]];
+ while(heap.length){
+  const [cost,i]=heap[0],last=heap.pop();
+  if(heap.length){
+   let k=0;
+   while(2*k+1<heap.length){
+    let c=2*k+1;
+    if(c+1<heap.length&&heap[c+1][0]<heap[c][0])c++;
+    if(last[0]<=heap[c][0])break;
+    heap[k]=heap[c];k=c;
+   }
+   heap[k]=last;
+  }
+  if(cost>dist[i])continue;
+  const [x,y]=xy(i);
+  if(remaining.some(p=>(x-p.cx)**2+(y-p.cy)**2<=limit)){
+   const path=[i];
+   while(path.at(-1)!==start)path.push(prev[path.at(-1)]);
+   // Keep each scan endpoint while skipping unnecessary bends inside this leg.
+   const leg=[];
+   for(let a=path.length-1;a>0;){
+    let b=0;
+    while(b<a-1&&!clearWalk(grid,path[a],path[b]))b++;
+    leg.push(xy(path[b]));a=b;
+   }
+   return {i,leg};
+  }
+  for(const step of [-1,1,-w,w,-w-1,-w+1,w-1,w+1]){
+   const j=i+step,diagonal=Math.abs(step)!==1&&Math.abs(step)!==w;
+   const next=cost+(diagonal?Math.SQRT2:1);
+   if(!open[j]||next>=dist[j]||(diagonal&&!clearWalk(grid,i,j)))continue;
+   dist[j]=next;prev[j]=i;
+   let k=heap.length;
+   while(k){
+    const p=(k-1)>>1;
+    if(heap[p][0]<=next)break;
+    heap[k]=heap[p];k=p;
+   }
+   heap[k]=[next,j];
+  }
+ }
+ return null;
+}
 function targetWalk(id,rad){
  const targets=mapLootPoints.filter(p=>(p.zone||p.record?.id)===id);
  if(!targets.length)return null;
- const {open,key,xy,w}=walkGrid(id),limit=(2*rad)**2;
+ const grid=walkGrid(id),{open,key,xy}=grid,limit=(2*rad)**2;
  const starts=customStart?[customStart]:window.warps[id]?.starts||[];
  let best=null;
- const prev=new Int32Array(open.length),queue=new Int32Array(open.length);
+
  for(const [index,start] of starts.entries()){
   let here=key(...start),remaining=targets;
   if(!open[here])continue;
   const pts=[start];
   while(remaining.length){
-   prev.fill(-1);prev[here]=here;queue[0]=here;
-   let tail=1,found=-1;
-   for(let head=0;head<tail;head++){
-    const i=queue[head],[x,y]=xy(i);
-    if(remaining.some(p=>(x-p.cx)**2+(y-p.cy)**2<=limit)){found=i;break}
-    for(const j of [i-1,i+1,i-w,i+w])if(open[j]&&prev[j]===-1){prev[j]=i;queue[tail++]=j}
-   }
-   if(found<0)break;
-   const leg=[];
-   for(let i=found;i!==here;i=prev[i])leg.push(xy(i));
-   pts.push(...leg.reverse());here=found;
+   const next=nearestScan(grid,here,remaining,limit);
+   if(!next)break;
+   pts.push(...next.leg);here=next.i;
    const [x,y]=xy(here);
    remaining=remaining.filter(p=>(x-p.cx)**2+(y-p.cy)**2>limit);
   }
   const count=targets.length-remaining.length;
-  if(!best||count>best[1]||count===best[1]&&pts.length-1<best[0])
-   best=[pts.length-1,count,targets.length,pts,customStart?'自選':String.fromCharCode(65+index)];
+  const distance=pts.slice(1).reduce((sum,[x,y],i)=>sum+Math.hypot(x-pts[i][0],y-pts[i][1])/2,0);
+  if(!best||count>best[1]||count===best[1]&&distance<best[0])
+   best=[distance,count,targets.length,pts,customStart?'自選':String.fromCharCode(65+index)];
  }
  return best?.[1]?best:null;
 }

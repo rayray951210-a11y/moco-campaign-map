@@ -315,6 +315,17 @@ eval(src.replace('init();\n})();',`init().then(()=>{
  assert($('fogCard').hidden);assert.equal($('fogArea').children.length,0);assert.equal($('fogOutlines').style.display,'none');
  prefs.showFogSites=true;toggleLayers();assert.deepEqual($('fogOutlines').children,outlines);
  prefs.showFogSites=false;toggleLayers();console.log('fog profiles',knownFog);
+ const corner={w:4,open:new Uint8Array(16).fill(1)};
+ assert(clearWalk(corner,5,10));corner.open[6]=0;
+ assert(!clearWalk(corner,5,10)&&!clearWalk(corner,10,5));
+ assert(!clearWalk(corner,4,7));
+ multi=new Set(['Juggler','Smasher']);wholeKind=false;chooseHunt(null);switchSweep('edge');
+ const [walkLen,hits,totalHits,path,origin]=targetWalk('edge',32);
+ console.log('Edge',walkLen,hits,totalHits,path,origin);
+ assert(walkLen<60&&hits===2&&hits===totalHits&&origin==='A');
+ assert(path.some(([x,y],i)=>i&&x!==path[i-1][0]&&y!==path[i-1][1]));
+ const terrain=walkGrid('edge');
+ for(let i=1;i<path.length;i++)assert(clearWalk(terrain,terrain.key(...path[i-1]),terrain.key(...path[i])));
  for(const en of ['Slayer','Heavy Boomer']){
   multi=new Set([en]);wholeKind=false;chooseHunt(null);switchSweep('ruins');
   const [dist,n,total,pts,station]=targetWalk('ruins',32);
@@ -327,7 +338,7 @@ eval(src.replace('init();\n})();',`init().then(()=>{
  for(const id of ['garden','ruins','tunnels']){
   switchSweep(id);
   const [dist,count,total,pts]=targetWalk(id,32);
-  const grid=walkGrid(id);assert(warps[id].starts.some(p=>p.join()===pts[0].join()));assert(pts.every(([x,y],i)=>grid.open[grid.key(x,y)]&&(!i||Math.hypot(x-pts[i-1][0],y-pts[i-1][1])===2)));
+  const grid=walkGrid(id);assert(warps[id].starts.some(p=>p.join()===pts[0].join()));assert(pts.every(([x,y],i)=>grid.open[grid.key(x,y)]&&(!i||clearWalk(grid,grid.key(...pts[i-1]),grid.key(x,y)))));
   console.log('Boomer',id,dist,count,total,window.sweeps[id]['32-0-100'][0]);
   assert.equal(mapLootPoints.filter(p=>p.zone===id&&pts.some(([x,y])=>Math.hypot(x-p.cx,y-p.cy)<=64)).length,count);
   assert(Math.abs(sweep.len/2-dist)<1e-6);showProgress(.5);

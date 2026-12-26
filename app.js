@@ -376,10 +376,12 @@ const icons='👁️ 🌀 🎭 🥥 📯 🐲 🦷 🧊 🏅 📣 💎 🪽 🦋
 const quests=window.huntData.quests;
 let quest=null;
 function artTile(key,drop){
- const box=html('b','tileIcon',iconFor(drop)),src=window.huntData.art[key];
- if($('artMode').checked&&src?.startsWith('/api/art/icon/')){
+ const still=window.huntData.chaosStills?.[key];
+ const box=html('b','tileIcon',still?'✦':iconFor(drop)),src=still||window.huntData.art[key];
+ if($('artMode').checked&&src&&/^\/api\/art\/(icon|still)\//.test(src)){
   const img=html('img');img.alt='';img.referrerPolicy='no-referrer';
   img.width=32;img.height=32;img.onload=()=>box.replaceChildren(img);
+  // On failure retain the same-size symbol; never fall back to a non-Chaos icon.
   img.src='https://mocodb-api.titan.tf'+src;
  }
  return box;
@@ -503,26 +505,34 @@ const hxHints={
  'Plant Bud':'HX 建議沿神聖花園外圍巡找（2:22）。',
  'Frost Stomper':'HX 建議先到神像殿堂找冰霜破壞獸（2:42）。'
 };
+let tileListKey='';
 function listLoot(){
  const list=$('huntResults'),q=cleanQuery($('huntQuery').value);
- list.replaceChildren();
+ const key=JSON.stringify(['loot',scope,includeWild,includeFog,q,$('artMode').checked]);
+ if(tileListKey===key){
+  for(const b of list.children)b.setAttribute('aria-pressed',String(lootSet.has(b.dataset.loot)));
+  $('huntCount').textContent='已選 '+lootSet.size+' · '+list.children.length+' 種戰利品';
+  return;
+ }
+ tileListKey=key;list.replaceChildren();
  const all=makeCatalog(true);
  let count=0;
  for(const drop of window.huntData.drops){
   const [en,name,names]=drop;
   const known=all.filter(r=>names.includes(r.en));
   const sources=catalogRows.filter(r=>names.includes(r.en)&&r.count);
-  if(scope&&!sources.length)continue;
+  const fogSources=catalogRows.filter(r=>names.includes(r.en)&&Object.keys(r.fogAreas).length);
+  if(scope&&!sources.length&&!fogSources.length)continue;
   if(q&&![name,en,drop[3],...known.flatMap(r=>r.terms)].some(t=>t&&cleanQuery(t).includes(q)))continue;
   const unlocatedFog=en==='Spirit Scarf'&&includeFog;
-  if(!sources.length&&!q&&!unlocatedFog&&!(includeWild&&includeFog))continue;
+  if(!sources.length&&!fogSources.length&&!q&&!unlocatedFog&&!(includeWild&&includeFog))continue;
   count++;
   const b=html('button','huntRow'),title=html('span','',name);
   const tags=[];
   if(known.some(r=>r.count&&!r.fogOnly))tags.push('野外');
-  if(known.some(r=>r.fogOnly||Object.values(r.spots).flat().some(p=>p[3])||bossRows.some(p=>p.en===r.en&&p.kind===0)||r.en==='Spirit'))tags.push('迷霧');
+  if(known.some(r=>Object.keys(r.fogAreas).length||r.fogOnly||Object.values(r.spots).flat().some(p=>p[3])||bossRows.some(p=>p.en===r.en&&p.kind===0)||r.en==='Spirit'))tags.push('迷霧');
   b.dataset.loot=en;b.setAttribute('aria-pressed',String(lootSet.has(en)));
-  b.append(artTile(en,drop),title,html('small','',sources.length?sources.map(t=>t.name).join('、'):'無定位資料'));
+  b.append(artTile(en,drop),title,html('small','',sources.length?sources.map(t=>t.name).join('、'):fogSources.length?fogSources.map(t=>t.name).join('、')+' · 待定位':'無定位資料'));
   b.title=tags.join(' · ')+' '+known.map(r=>r.name).join('、');
   tileAction(b,()=>{
    if(!sources.length){toast(b.title+' · 目前篩選無點位');return}
@@ -604,12 +614,17 @@ function chooseHunt(row){
  $('huntLoot').textContent=row.drops.length?row.drops.map(d=>d[1]).join('、'):'目前無戰利品';
  const rooms=Object.keys(row.rooms).length>0;
  $('pointSwitch').hidden=row.kind==='首領'||!row.count||rooms;
- $('huntGuide').textContent=rooms?(row.en==='Hefty Spirit'?'隧道主線共 4 隻。'+row.rooms.tunnels.map(a=>'守護 '+a.allies+' 隻，擊殺 '+a.targets+' 隻怪物').join('；')+'。':'落地區和蒸汽密室各一位舞者。金環為圖騰柱，落地區左側缺口是站點工具箱。'):row.en==='Toxic Sapling'?'戰利品清單列有此來源，戰役出沒地點尚未確認。':!row.count?'尚無可核對的戰役點位。':'';
+ $('huntGuide').textContent=rooms?(row.en==='Hefty Spirit'?'隧道主線共 4 隻。'+row.rooms.tunnels.map(a=>'守護 '+a.allies+' 隻，擊殺 '+a.targets+' 隻怪物').join('；')+'。':'落地區和蒸汽密室各一位舞者。金環為圖騰柱，落地區左側缺口是站點工具箱。'):row.en==='Toxic Sapling'?'戰利品清單列有此來源，戰役出沒地點尚未確認。':!row.count&&!Object.keys(row.fogAreas).length?'尚無可核對的戰役點位。':'';
  if(row.kind==='小怪'&&row.count)$('huntGuide').textContent=hxHints[row.en]||'';
  if(row.en==='Slasher'&&quest===quests[6])$('huntGuide').textContent='戰鬥精靈 · 收集精靈球棒 ×20。黃虛線為任務提示區。玩家實測同圖圈外也能取得，換圖不計。';
  const partner={Spirit:'Gardener',Gardener:'Spirit'}[row.en];
  if(partner){
   $('huntGuide').textContent='同一種友方在青翠廢墟叫精靈，在神聖花園叫園丁。兩者都給精靈圍巾。';
+ }
+ if(Object.keys(row.fogAreas).length){
+  const names=Object.keys(row.fogAreas).map(id=>native.find(r=>r.id===id).name);
+  const fogText='迷霧：'+names.join('、')+'（未定位到場次）';
+  $('huntGuide').textContent=[$('huntGuide').textContent,fogText].filter(Boolean).join(' ');
  }
  if(!scope&&row.areas.length>1)for(const [id] of row.areas){
   const btn=html('button','areaJump',regions.find(r=>r.id===id).name);
@@ -625,13 +640,13 @@ function chooseHunt(row){
  }
  $('panel').scrollTop=0;
  if(scope)return;
- if(row.areas.length===1)jump(row.areas[0][0]);else fit();
+ if(row.areas.length===1)jump(row.areas[0][0]);else if(!row.areas.length&&Object.keys(row.fogAreas).length===1)jump(Object.keys(row.fogAreas)[0]);else fit();
 }
 function cleanQuery(s){return s.normalize('NFKC').toLowerCase().replace(/[\s!·-]/g,'')}
 function results(){
  const q=cleanQuery($('huntQuery').value);
  const score=r=>r.terms.reduce((best,t)=>Math.min(best,t===q?0:t.startsWith(q)?1:t.includes(q)?2:3),3);
- return catalogRows.filter(r=>q?score(r)<3:(!huntKind||r.kind===huntKind)&&(r.count||!r.fogOnly&&includeWild)).sort((a,b)=>score(a)-score(b)||b.count-a.count);
+ return catalogRows.filter(r=>q?score(r)<3:(!huntKind||r.kind===huntKind)&&(r.count||Object.keys(r.fogAreas).length||!r.fogOnly&&includeWild)).sort((a,b)=>score(a)-score(b)||b.count-a.count);
 }
 function toggleHunt(r,on){
  if(picked){multi=new Set(picked.count&&catalogRows.find(t=>t.en===picked.en)?.count?[picked.en]:[])}
@@ -646,21 +661,28 @@ function listHunt(){
 
  if(lootFirst){listLoot();return}
  const list=$('huntResults'),rows=results(),active=currentHunts();
- list.replaceChildren();
+ const key=JSON.stringify(['mob',$('artMode').checked,scope,includeWild,includeFog,rows.map(r=>[r.en,r.count,r.loot,r.fogOnly,Object.keys(r.fogAreas)])]);
  $('huntCount').textContent=rows.length?'已顯示 '+active.length+' 種':($('batQuest').hidden?'無符合的項目':'找到主線任務');
  for(const e of $('huntKinds').children)e.setAttribute('aria-pressed',String(!$('huntQuery').value&&e.dataset.kind===huntKind));
+ if(tileListKey===key){
+  const selected=new Set(active.map(r=>r.en));
+  for(const g of list.children)g.children[1].setAttribute('aria-pressed',String(selected.has(g.dataset.mob)));
+  return;
+ }
+ tileListKey=key;list.replaceChildren();
  for(const r of rows){
   const group=html('div','huntItem'),btn=html('button','huntRow');
+  group.dataset.mob=r.en;
   const title=html('span','',r.name);
   title.prepend(dotKey(colors[r.en]));
   const on=active.some(t=>t.en===r.en);
   btn.setAttribute('aria-pressed',String(on));
   btn.title=r.name+' · '+r.loot;
-  btn.append(artTile(r.en,r.drops[0]),title,html('small','',r.count?r.loot:r.fogOnly?'僅迷霧':'待定位'));
+  btn.append(artTile(r.en,r.drops[0]),title,html('small','',r.count?r.loot:Object.keys(r.fogAreas).length?'迷霧 · 待定位':r.fogOnly?'僅迷霧':'待定位'));
   const box=html('button','infoTile','ⓘ');
   box.setAttribute('aria-label',r.name+' 詳情與單獨定位');
-  box.onclick=()=>chooseHunt(picked?.en===r.en?null:r.count?r:makeCatalog(true).find(t=>t.en===r.en));
-  tileAction(btn,()=>r.count?toggleHunt(r,!on):box.onclick());
+  box.onclick=()=>{const current=catalogRows.find(t=>t.en===r.en)||r;chooseHunt(picked?.en===r.en?null:current.count||Object.keys(current.fogAreas).length?current:makeCatalog(true).find(t=>t.en===r.en))};
+  tileAction(btn,()=>{const current=catalogRows.find(t=>t.en===r.en)||r;current.count?toggleHunt(current,btn.getAttribute('aria-pressed')!=='true'):box.onclick()});
   group.append(box,btn);list.append(group);
  }
 }
@@ -682,10 +704,11 @@ function makeCatalog(preview=false){
   const rooms=Object.fromEntries(Object.entries((includeFog||preview)&&window.huntData.rooms[en]||{}).filter(([id])=>!scope||id===scope));
   for(const [id,zones] of Object.entries(rooms))counts[id]=zones.length;
   const areas=Object.entries(counts).sort((a,b)=>b[1]-a[1]);
-  const terms=[name,en,...(aliases[en]||'').split(' '),...pairs.flatMap(d=>[d[0],d[1],d[3]]),...areas.map(([id])=>native.find(r=>r.id===id).name)].filter(Boolean).map(cleanQuery);
+  const fogAreas=Object.fromEntries(Object.entries((includeFog||preview)&&window.huntData.fogAreas?.[en]||{}).filter(([id])=>!scope||id===scope));
+  const terms=[name,en,...(aliases[en]||'').split(' '),...pairs.flatMap(d=>[d[0],d[1],d[3]]),...[...new Set([...areas.map(([id])=>id),...Object.keys(fogAreas)])].map(id=>native.find(r=>r.id===id).name)].filter(Boolean).map(cleanQuery);
   const loot=pairs.map(d=>d[1]).join('、')||'無戰利品';
-  if(scope&&!areas.length)continue;
-  rows.push({name,en,kind,rooms,showWild:includeWild||preview,showFog:includeFog||preview,fogOnly,loot,spots:visibleSpots,areas,terms,drops:pairs,count:Object.values(counts).reduce((s,n)=>s+n,0)});
+  if(scope&&!areas.length&&!Object.keys(fogAreas).length)continue;
+  rows.push({name,en,kind,rooms,fogAreas,showWild:includeWild||preview,showFog:includeFog||preview,fogOnly,loot,spots:visibleSpots,areas,terms,drops:pairs,count:Object.values(counts).reduce((s,n)=>s+n,0)});
  }
  return rows;
 }
@@ -721,7 +744,7 @@ function bindHunt(){
   if(lootFirst){syncLoot();return}
   if(wholeKind)multi=new Set(catalogRows.filter(r=>!huntKind||r.kind===huntKind).map(r=>r.en));
   const next=catalogRows.find(r=>r.en===picked?.en);
-  chooseHunt(next?.count?next:null);
+  chooseHunt(next&&(next.count||Object.keys(next.fogAreas).length)?next:null);
  };
  for(const k of ['hunt','route','own','more'])$(k+'Tab').onclick=()=>openPane(k);
  for(const kind of ['首領','小怪','友方','']){

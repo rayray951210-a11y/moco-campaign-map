@@ -44,7 +44,7 @@ eval(src.replace('init();\n})();',`init().then(()=>{
  assert.equal(frames.length,1);frames[0]();global.requestAnimationFrame=raf;fit();
  $('huntKinds').children[1].onclick();
  assert.equal(currentHunts().length,16);assert.equal(screenPoints.length,2077);assert.equal($('bossLayer').children.length,0);
- const flip=(i,on)=>{const el=$('huntResults').children[i].children[1];el.onclick()};
+ const flip=(i,on)=>{const el=$('huntResults').children[i].children[1];el.onclick();assert.strictEqual($('huntResults').children[i].children[1],el,'selection must not rebuild tile')};
  flip(0,false);assert.equal(currentHunts().length,15);
  $('huntNone').onclick();assert.equal(screenPoints.length,0);flip(0,true);flip(1,true);assert.equal(currentHunts().length,2);
  $('huntKinds').children[2].onclick();fog(true);assert.equal(currentHunts().filter(r=>r.fogOnly).length,2);
@@ -113,6 +113,7 @@ eval(src.replace('init();\n})();',`init().then(()=>{
  const originalCreate=document.createElement;let testImg;
  document.createElement=tag=>tag==='img'?(testImg=new Elem()):originalCreate(tag);
  const iconBox=artTile('Slasher');assert(testImg.src.includes('/monster/slasher/'));assert(iconBox.textContent);testImg.onload();assert.equal(iconBox.children[0],testImg);
+ for(const en of ['Chaos Corrupt Spirit','Chaos Smasher','Chaos Papa']){const tile=artTile(en);assert(testImg.src.includes('/api/art/still/boss/chaos-'));assert.equal(tile.textContent,'✦');testImg.onload();assert.equal(tile.children[0],testImg)}
  document.createElement=originalCreate;$('artMode').checked=false;
 
  for(const q of quests){openQuest(q);assert.equal($('questLayer').children.length,1);assert(!JSON.stringify($('questLayer').children).includes('NaN'));assert.equal(scope,q.zone)}
@@ -120,10 +121,17 @@ eval(src.replace('init();\n})();',`init().then(()=>{
  query('精靈球棒',0);assert(!$('batQuest').hidden);$('batQuest').onclick();
  assert.equal(scope,'tunnels');assert.equal(picked.en,'Slasher');assert($('huntGuide').textContent.includes('圈外'));
  $('zonePick').value='garden';$('zonePick').onchange();assert.equal(new Set(currentHunts().map(t=>t.kind)).size,3);assert(currentHunts().every(t=>t.areas.every(a=>a[0]==='garden')));
+ $('huntNone').onclick();
+ fog(true);$('wild').checked=false;$('wild').onchange();selectGroup('小怪');
+ assert.equal(results().length,6);assert.equal(currentHunts().length,0);assert.equal(findRow('Toxic Bloom').fogAreas.garden,13);
+ const bloom=$('huntResults').children.find(g=>g.dataset.mob==='Toxic Bloom');bloom.children[1].onclick();
+ assert.equal(picked.en,'Toxic Bloom');assert.equal(picked.count,0);assert.equal(screenPoints.length,0);assert($('huntGuide').textContent.includes('神聖花園'));
+ $('byLoot').onclick();const seed=$('huntResults').children.find(b=>b.dataset.loot==='Toxic Seed');assert(seed);seed.onclick();assert.equal(screenPoints.length,0);
+ $('byMob').onclick();$('wild').checked=true;$('wild').onchange();fog(false);selectGroup('');
  $('huntNone').onclick();query('劇毒種子',2);const cam=JSON.stringify(camera);flip(0,true);flip(1,true);assert.equal(currentHunts().length,2);assert.equal($('huntQuery').value,'劇毒種子');assert.equal(JSON.stringify(camera),cam);
  $('zonePick').value='';$('zonePick').onchange();selectGroup('首領');
  $('byLoot').onclick();fog(true);assert.equal($('huntResults').children.length,28);
- for(let i=0;i<28;i++){$('huntResults').children[i].onclick();assert(lootSet.size);assert.equal(pointCount(),screenPoints.length);assert(!JSON.stringify($('huntLayer').children).includes('NaN'))}
+ for(let i=0;i<28;i++){const tile=$('huntResults').children[i];tile.onclick();assert.strictEqual($('huntResults').children[i],tile,'loot tile replaced');assert(lootSet.size);assert.equal(pointCount(),screenPoints.length);assert(!JSON.stringify($('huntLayer').children).includes('NaN'))}
  $('huntNone').onclick();query('劇毒種子',1);$('huntResults').children[0].onclick();assert.equal(currentHunts().length,2);
  console.log('loot points OK');fog(false);$('byMob').onclick();
  $('routeTab').onclick();assert.equal(currentHunts().length,0);assert(!$('routePane').hidden);assert.equal(backup(),snapshotHunt);

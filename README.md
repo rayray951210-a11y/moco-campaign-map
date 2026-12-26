@@ -2,11 +2,13 @@
 
 **[新對話從研究交接開始](research/README.md)** · [37 種怪物與友方配置](research/spawns.md) · [截圖索引](map-sources/README.md)
 
-非官方戰役地圖與個人記錄工具。v0.8.2。
+非官方戰役地圖與個人記錄工具。v0.8.3。
 
 ## 狩獵方塊
 
 選一張地圖即可查看該區符合野外或迷霧條件的所有類別。點方塊切換選取，ⓘ 單看詳情。方塊圖示以通用符號提示戰利品，色票對應怪物。圖示來源 <a href="https://mc.jiaweing.com/" style="color:#93e6dd">mo.co DB</a>。遊戲素材版權屬 Supercell。本站為非官方攻略，未獲 Supercell 背書。參閱 [粉絲內容政策](https://supercell.com/en/fan-content-policy/)。
+
+v0.8.3：複選方塊僅更新選取狀態，圖示槽固定高度；三個混沌首領改用各自模型預覽圖。勾選迷霧可查到尚未定位的小怪，詳情列出[已確認區域](research/fog.md)，不新增未確認座標。
 
 ## 戰利品優先與小怪點位
 

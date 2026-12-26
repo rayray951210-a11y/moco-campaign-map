@@ -310,6 +310,36 @@ eval(src.replace('init();\n})();',`init().then(()=>{
  $('quickRoute').onclick();assert.equal(huntPane,'route');
  $('safeScan').onclick();assert.equal(sweep.reach,20);
  $('loopTrip').onclick();assert.deepEqual(sweep.legs[0].pts[0],sweep.legs[0].pts.at(-1));
+ assert.equal(travelSpeed(),5.25);assert.equal(playRate,3);
+ assert.equal(sweep.seconds,sweep.len/10.5);assert(sweep.seconds>0);
+ assert(!$('playRate').hidden);assert($('customSpeed').hidden);
+ {const rideSeconds=sweep.seconds;
+ $('travelMode').value='walk';$('travelMode').onchange();
+ assert(Math.abs(sweep.seconds-rideSeconds*1.5)<1e-6);
+ assert.equal($('sweepClock').textContent,'0:00 / '+clockText(sweep.seconds));
+ const clockRoute=sweep,raf=global.requestAnimationFrame;
+ let advance;
+ global.requestAnimationFrame=fn=>{advance=fn;return 7};
+ $('playSweep').onclick();
+ const now=performance.now();
+ advance(now+100);const elapsed=sweep.progress*sweep.seconds;
+ assert(elapsed>=.299&&elapsed<.5);
+ for(const [i,rate] of [5,10,1,2,3].entries()){
+  const pos=sweep.progress;
+  $('playRate').onclick();assert.equal(playRate,rate);
+  assert.equal(sweep,clockRoute);assert.equal(sweep.progress,pos);
+  advance(now+200+i*100);
+  assert(Math.abs((sweep.progress-pos)*sweep.seconds-rate*.1)<1e-6);
+ }
+ $('playSweep').onclick();assert(!frame);
+ const paused=sweep.progress;playSweep();assert.equal(sweep.progress,paused);
+ advance(performance.now()+sweep.seconds*1000);assert.equal(sweep.progress,1);assert(!frame);
+ playSweep();assert.equal(sweep.progress,0);stopSweep();global.requestAnimationFrame=raf;
+ $('sweepSlider').value='250';$('sweepSlider').oninput();assert.equal(sweep.progress,.25);
+ $('travelMode').value='custom';$('travelMode').onchange();
+ assert(!$('customSpeed').hidden);
+ $('walkSpeed').value='4.25';$('walkSpeed').onchange();assert.equal(sweep.seconds,sweep.len/8.5);
+ console.log('Playback rates, clock, pause, replay, seek and movement presets OK');}
  $('walkSpeed').value='5';$('jumpTime').value='0';$('jumpCap').value='2';
  $('warpOption').onclick();assert(sweep.legs.length<=3);
  const checkRoute=(id,paths)=>{
@@ -344,6 +374,8 @@ eval(src.replace('init();\n})();',`init().then(()=>{
  function checkCampaign(loop=false){
   assert(sweep.cross&&sweep.legs.length);
   const legs=sweep.legs;
+  const seconds=legs.reduce((t,l)=>t+walkLength(l.pts)/travelSpeed()+(l.jump?+$('jumpTime').value:0),0);
+  assert(Math.abs(sweep.seconds-seconds)<1e-6);
   for(const [i,l] of legs.entries()){
    if(l.bridge){
     assert(!l.jump);
@@ -458,6 +490,14 @@ for(const id of Object.keys(window.warps)){
  paintSweep();assert(sweep.legs.length<=cap+1);assert.equal($('sweepFootprint').children[1].d,sweep.region.display);
  const costs=warps[id].db[radius+'-'+goal].filter(a=>a[3].length<=cap+1).map(a=>a[0]/5+delay*(a[3].length-1));
  assert(Math.abs(Math.min(...costs)-sweep.legs.reduce((s,l)=>s+l.d/10,0)-delay*(sweep.legs.length-1))<.00001);
+ assert(Math.abs(Math.min(...costs)-sweep.seconds)<.00001);
+ assert.equal($('playRate').hidden,sweep.seconds===0);
+ if(delay&&sweep.legs.length>1){
+  const [first,second]=sweep.legs;
+  showProgress((first.d+second.offset)/(2*sweep.len));
+  assert($('sweepClock').textContent.includes('傳送中'));
+  assert.equal(sweep.traveller.transform,'translate('+first.pts.at(-1).join(' ')+')');
+ }
  for(const b of $('stepList').children)b.onclick();
  showProgress(1);assert(!JSON.stringify($('sweepPath').children).includes('NaN'));
  if((id==='landing'||id==='garden')&&goal===100&&cap===4&&delay===3)console.log($('sweepTitle').textContent,$('warpStats').textContent);

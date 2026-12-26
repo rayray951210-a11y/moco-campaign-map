@@ -34,7 +34,17 @@
 #sweepPanel .line{flex-wrap:nowrap;gap:6px}
 #sweepPanel input{min-width:40px;flex:1}
 #sweepPanel button{padding:3px 7px;min-height:30px}
-#sweepTitle{margin-bottom:6px;overflow-wrap:anywhere}
+.sweepHeading{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;flex-wrap:wrap}
+#sweepTitle{overflow-wrap:anywhere}
+#sweepClock{font-variant-numeric:tabular-nums;white-space:nowrap;color:#94efe2;margin-left:auto}
+#sweepPanel #playRate{font-variant-numeric:tabular-nums;color:#94efe2;font-weight:700;width:39px;padding:3px 0;flex:none}
+#sweepPanel button{white-space:nowrap;flex-shrink:0}
+#sweepPanel input[type=range]{padding:0;margin:0;accent-color:#74dce1}
+#travelFields{margin:6px 0}
+#travelFields:has(#customSpeed[hidden]) label:first-child{grid-column:1/-1}
+#travelMode{width:100%;min-width:0;padding-inline:6px}
+#travelFields label,#warpBox label{grid-template-columns:minmax(0,1fr)}
+#jumpCap{min-width:0;width:100%}
 #sweepPosition{white-space:nowrap;font-variant-numeric:tabular-nums}
 #patrol button{font-size:13px}
 #sweepFootprint,#sweepPath{pointer-events:none}
@@ -159,13 +169,14 @@
 #stepList button[aria-pressed=true]{border-color:#8ff3ef;background:#265266}
 #sweepPanel #prevLeg,#sweepPanel #nextLeg{font-size:20px;line-height:1}
 #sweepPosition:empty{display:none}
-@media(max-width:370px){#sweepPanel button{min-width:26px}}
+@media(max-width:370px){#sweepPanel button{min-width:26px}#sweepPanel #playRate{width:32px}}
+@media(max-width:340px){#sweepPanel .line{gap:2px}#sweepPanel button{padding-inline:3px}#sweepPanel input[type=range]{min-width:28px}}
 </style>
 </head>
 <body>
 <div class="app">
 <header class="header">
-<div class="brand">mo.co 戰役地圖<small>非官方 · v0.12.0</small></div><div class="spacer"></div>
+<div class="brand">mo.co 戰役地圖<small>非官方 · v0.13.0</small></div><div class="spacer"></div>
 <button id="finishMark" hidden>結束標記</button><nav id="tasks" aria-label="工具"><button id="huntTab" aria-pressed="true"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20l-5-5M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0"/></svg>探索</button><button id="ownTab" aria-pressed="false"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22S4 15 4 10a8 8 0 1 1 16 0c0 5-8 12-8 12ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg>標記</button><button id="moreTab" aria-pressed="false"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7l10-5 10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>圖層</button></nav>
 </header>
 <div class="workspace" id="workspace">
@@ -208,9 +219,13 @@
 <details id="advanced"><summary>進階設定</summary>
 <div class="routeGrid"><label class="field">雷達半徑<select id="radius"><option value="32">32 格</option><option value="30">30 格</option></select></label>
 <label id="marginField" class="field">預留距離（格）<input id="marginTiles" type="number" min="0" max="15" value="6"></label></div>
-<div id="warpBox" hidden>
-<label class="field"><span id="jumpLabel">途中傳送上限</span><select id="jumpCap"><option value="4">最多 4 次</option><option value="3">最多 3 次</option><option value="2">最多 2 次</option><option value="1">最多 1 次</option><option id="zeroJumps" value="0">全程步行</option></select></label>
-<div class="routeGrid"><label class="field">每次傳送（秒）<input type="number" id="jumpTime" value="3" min="0" max="120" step="0.1"></label><label class="field">移速（格／秒）<input type="number" id="walkSpeed" min="0.1" max="100" value="5" step="0.1"></label></div>
+<div class="routeGrid" id="travelFields">
+<label class="field">移動方式<select id="travelMode"><option value="ride">騎乘（5.25 格／秒）</option><option value="walk">步行（3.5 格／秒）</option><option value="custom">自訂</option></select></label>
+<label class="field" id="customSpeed" hidden>移速（格／秒）<input type="number" id="walkSpeed" min="0.1" max="100" value="5" step="0.01"></label>
+</div>
+<div id="warpBox" hidden><div class="routeGrid">
+<label class="field"><span id="jumpLabel">途中傳送上限</span><select id="jumpCap"><option value="4">最多 4 次</option><option value="3">最多 3 次</option><option value="2">最多 2 次</option><option value="1">最多 1 次</option><option id="zeroJumps" value="0">不傳送</option></select></label>
+<label class="field">每次傳送（秒）<input type="number" id="jumpTime" value="3" min="0" max="120" step="0.1"></label></div>
 <div id="warpStats"></div>
 </div>
 <div id="targets" aria-label="選擇最低覆蓋率"></div>
@@ -239,7 +254,7 @@
 <canvas id="lootCanvas" aria-hidden="true" hidden></canvas><svg id="radarOverlay" aria-hidden="true"></svg><div id="huntOverlayTools"><button id="huntBadge" hidden></button><div id="mapModes" role="group" aria-label="地圖標記" hidden><button id="lootMapToggle" aria-pressed="true">圖示</button><button id="mapDots" aria-pressed="false">純點</button></div></div><div class="legend" id="legend"><span style="color:#9bd3ff">▣ 傳送門</span><span style="color:#71e7e2">›› 通道</span></div>
 <div class="mapcontrols"><button id="zoomIn" aria-label="放大">＋</button><button id="zoomOut" aria-label="縮小">−</button><button id="fit" aria-label="回到全圖">⌂</button></div>
 <div id="fogCard" hidden><div class="line"><b id="fogTitle"></b><span class="spacer"></span><button id="fogClose" aria-label="關閉迷霧">×</button></div><div id="fogContent"></div></div>
-<div id="sweepPanel"  hidden><div id="sweepTitle"></div><div class="line"><button id="prevLeg" aria-label="上一段" hidden>‹</button><button id="playSweep">播放</button><button id="nextLeg" aria-label="下一段" hidden>›</button><input type="range" id="sweepSlider" min="0" max="1000" aria-label="巡圖進度"><span id="sweepPosition"></span><button id="routeTab" aria-label="巡圖設定" title="巡圖設定"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0ZM17 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z"/></svg></button><button id="exitSweep" aria-label="結束巡圖">×</button></div></div><div class="mapstatus"><div id="modeNote" class="mode-note"></div><span id="status">載入地圖…</span></div><div id="toast" role="status" class="hidden"></div>
+<div id="sweepPanel"  hidden><div class="sweepHeading"><div id="sweepTitle"></div><span id="sweepClock" title="遊戲時間／預估總時間"></span></div><div class="line"><button id="prevLeg" aria-label="上一段" hidden>‹</button><button id="playSweep">播放</button><button id="nextLeg" aria-label="下一段" hidden>›</button><input type="range" id="sweepSlider" min="0" max="1000" aria-label="巡圖進度"><span id="sweepPosition"></span><button id="playRate" title="切換播放倍速" hidden>3×</button><button id="routeTab" aria-label="巡圖設定" title="巡圖設定"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0ZM17 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z"/></svg></button><button id="exitSweep" aria-label="結束巡圖">×</button></div></div><div class="mapstatus"><div id="modeNote" class="mode-note"></div><span id="status">載入地圖…</span></div><div id="toast" role="status" class="hidden"></div>
 </main>
 </div>
 </div>
@@ -249,5 +264,5 @@
 <label class="field">將這筆對齊附近的標記（儲存後生效）<select id="snap"></select></label></div><div class="actions"><button type="button" id="delete" class="danger">刪除</button><button type="button" id="move">移動</button><button type="button" id="cancelEdit">取消</button><button type="submit" class="primary">儲存</button></div></form></dialog>
 <dialog id="groupDialog" class="dialog"><form id="groupForm"><h2>批次修改同名標記</h2><div class="stack"><label class="field">名稱<input id="groupName" maxlength="80" required></label><label class="field">統一顏色<input id="groupColor" type="color"></label><div class="hint">將更新此名稱下的所有圓點。</div></div><div class="actions"><button type="button" id="cancelGroup">取消</button><button class="primary">儲存</button></div></form></dialog>
 <dialog id="importDialog" class="dialog"><form id="importForm"><h2>匯入備份</h2><div class="stack"><button type="button" id="chooseFile">選擇 JSON 檔案</button><label class="field">或貼上備份文字<textarea id="importText" rows="6" required></textarea></label><label class="field">匯入方式<select id="importMode"><option value="merge">合併（保留已有標記，依 ID 去重）</option><option value="replace">取代全部標記</option></select></label></div><div class="actions"><button type="button" id="cancelImport">取消</button><button class="primary">匯入</button></div></form></dialog>
-<script src="map-data.js?v=0120"></script><script src="fog-sites.js?v=0120"></script><script src="campaign.js?v=0120"></script><script src="hunt.js?v=0120"></script><script src="warp.js?v=0120"></script><script src="routes.js?v=0120"></script><script src="app.js?v=0120"></script>
+<script src="map-data.js?v=0130"></script><script src="fog-sites.js?v=0130"></script><script src="campaign.js?v=0130"></script><script src="hunt.js?v=0130"></script><script src="warp.js?v=0130"></script><script src="routes.js?v=0130"></script><script src="app.js?v=0130"></script>
 </body></html>

@@ -1369,13 +1369,36 @@ function drawBosses(){
 
 // Per-area routes are in the native map's SVG frame. Keep v1 storage unchanged.
 let sweep=null,frame=0,reversed=false;
+const playRates=[1,2,3,5,10];
+let playRate=3;
+function travelSpeed(){
+ const mode=$('travelMode').value;
+ return mode==='walk'?3.5:mode==='custom'?clamp(+$('walkSpeed').value||5,.1,100):5.25;
+}
+function setRate(rate){
+ playRate=rate;
+ $('playRate').textContent=rate+'×';
+ $('playRate').setAttribute('aria-label','播放速度 '+rate+' 倍，按一下切換');
+}
+function clockText(seconds){
+ const n=Math.round(seconds);
+ return Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
+}
+function initTimeline(speed){
+ // Offsets use two SVG units per tile. A teleport consumes time at the same scale.
+ sweep.seconds=sweep.len/(2*speed);
+ $('playRate').hidden=$('playSweep').hidden=$('sweepSlider').hidden=$('sweepPosition').hidden=!sweep.len;
+ $('playSweep').disabled=$('sweepSlider').disabled=!sweep.len;
+ showProgress(0,0);
+}
 function stopSweep(){
  if(frame)cancelAnimationFrame(frame);
  frame=0;$('playSweep').textContent='播放';
 }
-function showProgress(f){
+function showProgress(f,selectedLeg){
  if(!sweep?.legs.length)return;
  const {legs,len,traveller}=sweep;
+ sweep.progress=f;
  const pos=len*f;
  let active=0;
  for(let i=0;i<legs.length;i++){
@@ -1383,6 +1406,7 @@ function showProgress(f){
   if(pos>=l.offset)active=i;
   l.done.setAttribute('stroke-dasharray',walk+' '+(l.d+1));
  }
+ if(selectedLeg!==undefined)active=selectedLeg;
  if(sweep.cross&&sweep.active!==active){
   const leg=legs[active];
   legs[sweep.active]?.button?.setAttribute('aria-pressed','false');
@@ -1401,17 +1425,25 @@ function showProgress(f){
   left-=d;x=u;y=v;
  }
  traveller.setAttribute('transform','translate('+x+' '+y+')');
+ const waiting=pos>legs[active].offset+legs[active].d+1e-8&&legs[active+1]?.jump;
+ const clock=(waiting?'傳送中 · ':'')+clockText(f*sweep.seconds)+' / '+clockText(sweep.seconds);
+ if($('sweepClock').textContent!==clock){
+  $('sweepClock').textContent=clock;
+  $('sweepSlider').setAttribute('aria-valuetext','遊戲時間 '+clock);
+ }
  $('sweepSlider').value=Math.round(1000*f);
  $('sweepPosition').textContent=sweep.cross?'':legs.length>1?'第 '+(active+1)+' / '+legs.length+' 段':Math.round(pos/2)+' / '+Math.round(len/2)+' 格';
 }
 function playSweep(){
  if(!sweep||!sweep.len)return;
  if(frame){stopSweep();return}
- const start=performance.now(),initial=+$('sweepSlider').value===1000?0:+$('sweepSlider').value/1000;
- const duration=Math.max(4500,sweep.len*35);
+ if(sweep.progress===1)showProgress(0,0);
+ let last=performance.now();
  $('playSweep').textContent='暫停';
  function tick(now){
-  const f=clamp(initial+(now-start)/duration,0,1);
+  const elapsed=Math.max(0,now-last);
+  last=Math.max(last,now);
+  const f=Math.min(1,sweep.progress+elapsed*playRate/(1000*sweep.seconds));
   showProgress(f);
   if(f===1){stopSweep();return}
   frame=requestAnimationFrame(tick);
@@ -1734,14 +1766,13 @@ function crossControls(zones,targeted,style){
 function paintCampaign(){
  const targeted=$('trip').value==='3',style=targeted?targetStyle:+$('trip').value;
  const rad=+$('radius').value,reach=targeted?rad-+$('marginTiles').value:rad;
- const speed=clamp(+$('walkSpeed').value||1,.1,100),delay=clamp(+$('jumpTime').value,0,120);
+ const speed=travelSpeed(),delay=clamp(+$('jumpTime').value,0,120);
  const cap=+$('jumpCap').value,goal=+$('targets').dataset.goal;
  reflectMode();
  const ids=crossControls([...new Set(mapLootPoints.map(zoneOf))],targeted,style);
  const plan=campaignPlan(ids,{targeted,style,rad,reach,goal,cap,penalty:delay*speed});
  const region={id:'cross',bounds:[0,0,W,H]};
  sweep={region,legs:[],len:0,rad,reach,cross:true};
- $('playSweep').hidden=$('sweepSlider').hidden=$('sweepPosition').hidden=!plan;
  if(!plan){$('sweepTitle').textContent=ids.length?'無法連接區域':'請選擇目標或區域';return}
  $('prevLeg').hidden=$('nextLeg').hidden=plan.legs.length<2;
  const {legs}=plan,bg=$('sweepFootprint'),fg=$('sweepPath');
@@ -1758,7 +1789,7 @@ function paintCampaign(){
    bg.append(layer);areas.set(id,{layer,r});
   }
   const {layer}=areas.get(id),[x,y]=pts[0],d=walkLength(pts)*2,path='M'+pts.join('L');
-  if(jump){len+=Math.max(8,speed*delay*2);jumps++}
+  if(jump){len+=speed*delay*2;jumps++}
   const color=bridge?'#a2ffff':colors[jumps%colors.length];
   if(!bridge)layer.append(d?node('path',{d:path,fill:'none',stroke:'#357a78','stroke-width':4*reach,'stroke-linejoin':'round','stroke-linecap':'round'}):node('circle',{cx:x,cy:y,r:2*reach,fill:'#357a78'}));
   const stroke=(c,w)=>node('path',{d:path,fill:'none',stroke:c,'stroke-width':w,'stroke-linecap':'round','stroke-linejoin':'round','vector-effect':'non-scaling-stroke'});
@@ -1766,7 +1797,7 @@ function paintCampaign(){
   if(bridge)line.setAttribute('stroke-dasharray','4 4');
   if(d)fg.append(stroke('#142637',5),line,done);
   const j=window.warps[id]?.starts.findIndex(([a,b])=>a===x&&b===y)??-1;
-  const origin=bridge?'通道':j>=0?'站 '+stationName(j):leg===legs[0]?'自選起點':'步行';
+  const origin=bridge?'通道':j>=0?'站 '+stationName(j):leg===legs[0]?'自選起點':'移動';
   Object.assign(leg,{offset:len,d,done,title:r.name+' · '+origin});
   len+=d;walk+=d/2;
   if(bridge)continue;
@@ -1777,7 +1808,7 @@ function paintCampaign(){
   const b=html('button','',(jump||leg===legs[0]?(jumps+1)+' · ':'')+leg.title);
   b.style.color=color;
   b.onclick=()=>{
-   stopSweep();showProgress(len?Math.min(1,(leg.offset+1e-7)/len):0);
+   stopSweep();showProgress(len?leg.offset/len:0,legs.indexOf(leg));
    if(matchMedia('(max-width:720px)').matches)panel(false);
    centerSweep(r);sweep.follow=true;
   };
@@ -1785,12 +1816,10 @@ function paintCampaign(){
  }
  const bounds=[...areas.values()].map(a=>a.r.bounds);
  region.bounds=[0,1,2,3].map(i=>(i<2?Math.min:Math.max)(...bounds.map(b=>b[i])));
- $('outcome').textContent='步行 '+walk.toFixed(1)+' 格 · 約 '+(walk/speed+delay*jumps).toFixed(1)+' 秒';
- $('playSweep').disabled=$('sweepSlider').disabled=!len;
- $('playSweep').hidden=$('sweepSlider').hidden=$('sweepPosition').hidden=!len;
+ $('outcome').textContent='移動 '+walk.toFixed(1)+' 格 · 約 '+(walk/speed+delay*jumps).toFixed(1)+' 秒';
  const traveller=radarMarker(rad,reach);
  Object.assign(sweep,{legs,len,traveller,partial:plan.partial});
- showProgress(0);
+ initTimeline(speed);
 }
 function reflectMode(){
  const targeted=$('trip').value==='3',style=targeted?targetStyle:+$('trip').value;
@@ -1832,6 +1861,8 @@ function setPicking(on){
 }
 function paintSweep(){
  stopSweep();
+ $('playRate').hidden=$('playSweep').hidden=$('sweepSlider').hidden=$('sweepPosition').hidden=true;
+ $('sweepClock').textContent='';
  const bg=$('sweepFootprint'),fg=$('sweepPath');
  bg.replaceChildren();fg.replaceChildren();$('radarOverlay').replaceChildren();
  const id=$('sweepRegion').value;
@@ -1839,7 +1870,7 @@ function paintSweep(){
  $('prevLeg').hidden=$('nextLeg').hidden=true;
  $('zoneFilter').hidden=!cross;
  $('jumpLabel').textContent=cross?'每區額外傳送上限':'途中傳送上限';
- $('zeroJumps').textContent=cross?'區內步行':'全程步行';
+ $('zeroJumps').textContent=cross?'區內不傳送':'不傳送';
  if(!id){sweep=null;return}
  if(cross){paintCampaign();return}
  const reg=native.find(a=>a.id===id),db=window.sweeps[id],info=window.warps[id];
@@ -1860,12 +1891,11 @@ function paintSweep(){
  $('autoStart').setAttribute('aria-pressed',String(!customStart&&!!info));
  $('pickStart').setAttribute('aria-pressed',String(pickStart||!!customStart));
  $('stepList').replaceChildren();$('warpStats').textContent='';
- const cap=+$('jumpCap').value,delay=clamp(+$('jumpTime').value||0,0,120),speed=clamp(+$('walkSpeed').value||1,.1,100);
+ const cap=+$('jumpCap').value,delay=clamp(+$('jumpTime').value||0,0,120),speed=travelSpeed();
  const time=a=>a[0]/speed+delay*(a[3].length-1);
  const candidates=g=>info.db[rad+'-'+g];
  const row=g=>warp?candidates(g).filter(a=>a[3].length<=cap+1).reduce((a,b)=>time(a)<=time(b)?a:b):db[rad+'-'+mode+'-'+g];
- $('targets').hidden=$('outcome').hidden=targeted;
- $('playSweep').hidden=$('sweepPosition').hidden=$('sweepSlider').hidden=false;
+ $('targets').hidden=targeted;$('outcome').hidden=false;
  const selected=targeted?targetWalk(id,reach,targetStyle,cap,delay*speed):row(goal);
  const points=selected?.[3];
  const ordered=warp||targeted?null:reversed?[...points].reverse():points;
@@ -1875,13 +1905,11 @@ function paintSweep(){
   $('sweepTitle').textContent=reg.name+(missingStart?' · 請自選起點':' · 無可巡點位');
   $('sweepPosition').textContent='';$('sweepSlider').value=0;
   $('targets').replaceChildren();$('outcome').textContent='';
-  $('playSweep').hidden=$('sweepPosition').hidden=$('sweepSlider').hidden=true;
   $('playSweep').disabled=$('sweepSlider').disabled=$('reverseSweep').disabled=true;
   sweep={region:reg,len:0,legs:[]};return;
  }
  const [,count,total]=selected,dist=selected[0]+(entry?.extra||0);
  const paths=warp?points:targeted?selected[5]:[entry.walk];
- if(!dist&&paths.length===1)$('playSweep').hidden=$('sweepPosition').hidden=$('sweepSlider').hidden=true;
  const coverage=count===total?'100':(Math.floor(1000*count/total)/10).toFixed(1);
  $('targets').replaceChildren();
  for(const g of targeted?[]:[100,98,95]){
@@ -1893,14 +1921,13 @@ function paintSweep(){
   b.onclick=()=>{$('targets').dataset.goal=g;paintSweep()};
   $('targets').append(b);
  }
- $('outcome').textContent='覆蓋 '+coverage+'% · 步行 '+dist.toFixed(1)+' 格';
+ $('outcome').textContent=(targeted?'':'覆蓋 '+coverage+'% · ')+'移動 '+dist.toFixed(1)+' 格 · 約 '+(dist/speed+delay*(paths.length-1)).toFixed(1)+' 秒';
  const origin=customStart&&!warp?'自選起點':'站 '+(targeted?selected[4]:entry?.letter);
  const title=paths.length>1?'分段傳送':!dist?'原地可掃':loop?'環線':targeted?'目標巡圖':'全區單趟';
  $('sweepTitle').textContent=[reg.name,warp?'':origin,count<total&&targeted?'部分點位':title].filter(Boolean).join(' · ');
- if(targeted&&jumping)$('warpStats').textContent='約 '+(dist/speed+delay*(paths.length-1)).toFixed(1)+' 秒';
  if(warp){
   const base=candidates(goal)[0];
-  $('warpStats').textContent='約 '+time(selected).toFixed(1)+' 秒 · 比全程步行少走 '+(base[0]-dist).toFixed(1)+' 格，省 '+(time(base)-time(selected)).toFixed(1)+' 秒。全區 '+info.starts.length+' 站定點聯集覆蓋 '+(Math.floor(1000*info.union[rad]/total)/10)+'%。';
+  $('warpStats').textContent='比不傳送少走 '+(base[0]-dist).toFixed(1)+' 格，省 '+(time(base)-time(selected)).toFixed(1)+' 秒。全區 '+info.starts.length+' 站定點聯集覆蓋 '+(Math.floor(1000*info.union[rad]/total)/10)+'%。';
  }
  const clip=node('clipPath',{id:'routeClip',clipPathUnits:'userSpaceOnUse'});
  clip.append(node('path',{d:reg.display,'clip-rule':'evenodd'}));
@@ -1919,14 +1946,14 @@ function paintSweep(){
   const pin=(cx,cy,fill)=>node('circle',{cx,cy,r:3,fill,stroke:'#122437','stroke-width':1.1});
   if(!loop&&d)fg.append(pin(u,v,'#ff91b7'));
   if(!jumping||customStart&&!i&&!warp)fg.append(pin(x,y,'#69caff'));
-  if(i)len+=Math.max(8,delay*speed*2);
+  if(i)len+=delay*speed*2;
   const offset=len;
-  legs.push({pts,d,offset,done});len+=d;
+  legs.push({pts,d,offset,done,jump:i>0});len+=d;
   if(jumping){
    const j=info.starts.findIndex(([a,b])=>a===x&&b===y);
    const button=html('button','',(i+1)+' · '+(j<0?'自選':'站 '+stationName(j))+'　'+(d?(d/2).toFixed(1)+' 格':'定點'));
    button.style.color=color;
-   button.onclick=()=>{stopSweep();showProgress(len?Math.min(1,(offset+1e-7)/len):0)};
+   button.onclick=()=>{stopSweep();showProgress(len?offset/len:0,i)};
    $('stepList').append(button);
   }
  });
@@ -1941,9 +1968,9 @@ function paintSweep(){
   const label=String.fromCharCode(65+j)+(nums.length?'·'+nums.join('/'):'');
   fg.append(node('text',{x,y:y-4,fill:nums.length?colors[nums[0]-1]:'#becbd6',stroke:'#102234','stroke-width':2,'paint-order':'stroke','text-anchor':'middle','font-size':6,'font-weight':800},label),node('circle',{cx:x,cy:y,r:2.5,fill:nums.length?'#69caff':'#9baec0',stroke:'#142637'}));
  });
- $('playSweep').disabled=$('sweepSlider').disabled=$('reverseSweep').disabled=!len;
+ $('reverseSweep').disabled=!len;
  const traveller=radarMarker(rad,reach);
- sweep={legs,len,traveller,region:reg,reach,rad};showProgress(0);
+ sweep={legs,len,traveller,region:reg,reach,rad};initTimeline(speed);
 }
 function radarMarker(rad,reach){
  const traveller=node('g');
@@ -2031,8 +2058,26 @@ function bindSweep(){
   paintSweep();
  });
  $('jumpCap').onchange=paintSweep;
- for(const key of ['jumpTime','walkSpeed'])$(key).onchange=()=>{
-  const el=$(key);el.value=clamp(Number(el.value)||+el.min,+el.min,+el.max);paintSweep();
+ $('travelMode').value=['ride','walk','custom'].includes(prefs.travelMode)?prefs.travelMode:'ride';
+ $('customSpeed').hidden=$('travelMode').value!=='custom';
+ $('walkSpeed').value=String(clamp(Number(prefs.customSpeed)||5,.1,100));
+ $('travelMode').onchange=()=>{
+  prefs.travelMode=$('travelMode').value;
+  $('customSpeed').hidden=prefs.travelMode!=='custom';
+  store();paintSweep();
+ };
+ $('walkSpeed').onchange=()=>{
+  const el=$('walkSpeed');
+  prefs.customSpeed=clamp(el.value===''?5:Number(el.value),.1,100);
+  el.value=String(prefs.customSpeed);store();paintSweep();
+ };
+ $('jumpTime').onchange=()=>{
+  const el=$('jumpTime');el.value=clamp(Number(el.value)||0,0,120);paintSweep();
+ };
+ setRate(playRates.includes(prefs.playRate)?prefs.playRate:3);
+ $('playRate').onclick=()=>{
+  setRate(playRates[(playRates.indexOf(playRate)+1)%playRates.length]);
+  prefs.playRate=playRate;store();
  };
  $('reverseSweep').onclick=()=>{reversed=!reversed;paintSweep()};
  $('playSweep').onclick=playSweep;

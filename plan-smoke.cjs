@@ -27,7 +27,7 @@ eval(src.replace('init();\n})();',`init().then(()=>{
  assert(ready);
  assert.equal($('bossLayer').children.length,29);
  assert.equal(colors.Spirit,colors.Gardener);assert.equal(new Set(Object.values(colors)).size,36);
- for(const r of catalogRows){
+ for(const r of catalogRows.filter(r=>!r.special)){
   assert(colors[r.en]);
   const [url,scale,x,y]=window.huntData.modelArt[r.en];
   assert(url.includes('/'+r.en.toLowerCase().replaceAll(' ','-')+'/1x.webp?v='));
@@ -48,7 +48,7 @@ eval(src.replace('init();\n})();',`init().then(()=>{
  query('精靈圍巾',2);$('huntAll').onclick();assert.equal(screenPoints.length,29);
  chooseHunt(findRow('Spirit'));assert.deepEqual(picked.spots.ruins,[[832,750],[824,734],[916,718],[890,716]]);
  $('huntAreas').children[0].onclick();assert.equal(picked.en,'Gardener');assert.equal(picked.count,25);
- selectGroup('');assert.equal(screenPoints.length,2207);assert.equal(pointCount(),2207);
+ selectGroup('');assert.equal(screenPoints.length,2208);assert.equal(pointCount(),2208);assert.equal(screenPoints.filter(p=>!p.name.startsWith('編年史篇章 · ')).length,2207);
  const grouped=results();
  for(const drop of window.huntData.drops){
   const indices=grouped.map((r,i)=>r.drops.includes(drop)?i:-1).filter(i=>i>=0);
@@ -169,10 +169,50 @@ eval(src.replace('init();\n})();',`init().then(()=>{
  $('byMob').onclick();$('wild').checked=true;$('wild').onchange();fog(false);selectGroup('');
  $('huntNone').onclick();query('劇毒種子',2);const cam=JSON.stringify(camera);flip(0,true);flip(1,true);assert.equal(currentHunts().length,2);assert.equal($('huntQuery').value,'劇毒種子');assert.equal(JSON.stringify(camera),cam);
  $('zonePick').value='';$('zonePick').onchange();selectGroup('首領');
- $('byLoot').onclick();fog(true);assert.equal($('huntResults').children.length,28);
- for(let i=0;i<28;i++){const tile=$('huntResults').children[i];tile.onclick();assert.strictEqual($('huntResults').children[i],tile,'loot tile replaced');assert(lootSet.size);assert.equal(pointCount(),screenPoints.length);assert(!JSON.stringify($('huntLayer').children).includes('NaN'))}
+ $('byLoot').onclick();fog(true);assert.equal($('huntResults').children.length,29);
+ for(let i=0;i<29;i++){const tile=$('huntResults').children[i];tile.onclick();assert.strictEqual($('huntResults').children[i],tile,'loot tile replaced');assert(lootSet.size);assert.equal(pointCount(),screenPoints.length);assert(!JSON.stringify($('huntLayer').children).includes('NaN'))}
  query('劇毒種子',1);$('huntAll').onclick();assert.deepEqual([...lootSet],['Toxic Seed']);assert.equal(currentHunts().length,2);
- console.log('loot points OK');fog(false);$('byMob').onclick();
+ // Annals is a non-creature loot source; its only wild point is the fixed detector.
+ query('編年史篇章',1);$('huntNone').onclick();$('huntResults').children[0].onclick();
+ assert.deepEqual([...lootSet],['Chapter of the Annals']);
+ assert.equal(currentHunts().length,1);assert.equal(currentHunts()[0].kind,'挖掘');
+ assert.equal(currentHunts()[0].count,3);assert.equal(screenPoints.length,3);
+ assert(screenPoints.every(p=>p.name.startsWith('編年史篇章 · ')));
+ assert.equal(screenPoints.filter(p=>p.name.includes('探測儀取得點')).length,1);
+ assert.equal(screenPoints.filter(p=>p.name.includes('考古學家')).length,2);
+ assert.equal(window.huntData.specialLoot[0].capacity,30);
+ assert.equal(window.huntData.modelArt['Annals Excavation'],undefined);
+ fog(false);assert.equal(screenPoints.length,1);assert.equal(pointCount(),1);
+ assert.deepEqual(currentHunts()[0].spots.tunnels,[[818,510,false,false]]);
+ fog(true);$('wild').checked=false;$('wild').onchange();
+ assert.equal(screenPoints.length,2);
+ assert.deepEqual(currentHunts()[0].spots.edge,[[487,807,false,true]]);
+ assert.deepEqual(currentHunts()[0].spots.idols,[[490,380,false,true]]);
+ assert(!currentHunts()[0].spots.tunnels);
+ $('wild').checked=true;$('wild').onchange();fog(false);
+ $('byMob').onclick();selectGroup('挖掘');
+ assert.equal(results().length,1);assert.equal(screenPoints.length,1);
+ const detectorTile=$('huntResults').children[0];
+ detectorTile.children[0].onclick();assert(picked.special);assert($('huntLoot').textContent.includes('30'));
+ assert($('huntGuide').textContent.includes('金光'));
+ assert.equal(screenPoints.length,1);
+ for(const map of ['old','hybrid','grid','new']){
+  $('baseMap').value=map;$('baseMap').onchange();
+  const pt=project({x:818,y:510},native,regions);
+  assert(Math.abs(screenPoints[0].cx-pt.x)<1e-8&&Math.abs(screenPoints[0].cy-pt.y)<1e-8);
+ }
+ $('baseMap').value='hybrid';$('baseMap').onchange();
+ openQuest(quests[7]);assert.equal(picked.en,'Annals Excavation');assert.equal(scope,'tunnels');
+ assert.equal($('questLayer').children.length,1);assert.equal(screenPoints.length,1);
+ openQuest(null);assert.equal(scope,'');assert.equal($('questLayer').children.length,0);
+ $('byLoot').onclick();$('zonePick').value='garden';$('zonePick').onchange();query('編年史',0);
+ $('zonePick').value='tunnels';$('zonePick').onchange();query('編年史',1);$('huntResults').children[0].onclick();
+ assert.equal(screenPoints.length,1);
+ $('zonePick').value='idols';$('zonePick').onchange();fog(true);query('編年史',1);$('huntResults').children[0].onclick();assert.equal(screenPoints.length,1);
+ assert(screenPoints[0].name.includes('fog23'));
+ $('zonePick').value='';$('zonePick').onchange();$('huntNone').onclick();
+ console.log('Annals sources, cap, wild/fog filters, scope, map projections, quest restore OK');
+ console.log('loot points OK');fog(false);$('byMob').onclick();selectGroup('首領');
  $('routeTab').onclick();assert.equal(currentHunts().length,0);assert(!$('routePane').hidden);assert.equal(backup(),snapshotHunt);
  $('huntTab').onclick();query('',catalogRows.filter(r=>r.kind==='首領'&&!r.fogOnly).length);console.log('hunt OK',catalogRows.length);
  const data0=backup();$('sweepPanel').parentElement=new Elem();$('radius').value='32';$('trip').value='0';

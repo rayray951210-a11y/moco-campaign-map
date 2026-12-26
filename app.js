@@ -103,7 +103,7 @@ function drawMap(){const routing=!!$('sweepRegion').value;const old=prefs.classi
   $('passages').append(link);
  }toggleLayers()}
 function toggleLayers(){for(const [k,id] of [['showPortals','portals'],['showPassages','passages'],['showRegions','regionLabels']])$(id).style.display=prefs[k]?'':'none'}
-function sizeSymbols(moving=false){paintedScale=scale;const s=Math.max(scale,.0001), r=clamp(Number(prefs.dotSize)||6,3,11);layoutSites(s,r,moving);
+function sizeSymbols(moving=false){paintedScale=scale;$('bossLayer').classList.toggle('compactModels',lootMapIcons&&scale<1.4);const s=Math.max(scale,.0001), r=clamp(Number(prefs.dotSize)||6,3,11);layoutSites(s,r,moving);
  for(const g of $('portals').children)g.setAttribute('transform','translate('+g.dataset.x+' '+g.dataset.y+') scale('+clamp(0.82/s,0.35,3.2)+')');
  for(const t of $('regionLabels').children){t.setAttribute('font-size',clamp(12/s,7,23));t.setAttribute('stroke-width',clamp(2/s,1,4))}
  paintLootMap();

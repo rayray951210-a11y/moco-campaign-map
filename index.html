@@ -112,12 +112,13 @@
 #storyHint:empty,.mapstatus:has(#modeNote:empty):has(#status:empty){display:none}
 #huntHead{position:static}
 #huntGuide:empty,#huntAreas:empty{display:none}#closeInfo{padding:2px 9px}#huntOverlayTools{flex-wrap:wrap}
+#bossLayer.compactModels text,#bossLayer.compactModels line{display:none}
 </style>
 </head>
 <body>
 <div class="app">
 <header class="header">
-<div class="brand">mo.co 戰役地圖<small>非官方 · v0.9.1</small></div><div class="spacer"></div>
+<div class="brand">mo.co 戰役地圖<small>非官方 · v0.9.2</small></div><div class="spacer"></div>
 <div class="toolbar"><button id="browse" aria-pressed="true">瀏覽</button><button id="add" aria-pressed="false">＋標記</button><button id="undo" title="復原上次編輯" disabled>↶ 復原</button><button id="panelToggle" class="mobile-only" aria-expanded="false">工具</button></div>
 </header>
 <div class="workspace" id="workspace">
@@ -194,5 +195,5 @@
 <label class="field">將這筆對齊附近的標記（儲存後生效）<select id="snap"></select></label></div><div class="actions"><button type="button" id="delete" class="danger">刪除</button><button type="button" id="move">移動</button><button type="button" id="cancelEdit">取消</button><button type="submit" class="primary">儲存</button></div></form></dialog>
 <dialog id="groupDialog" class="dialog"><form id="groupForm"><h2>批次修改同名標記</h2><div class="stack"><label class="field">名稱<input id="groupName" maxlength="80" required></label><label class="field">統一顏色<input id="groupColor" type="color"></label><div class="hint">將更新此名稱下的所有圓點。</div></div><div class="actions"><button type="button" id="cancelGroup">取消</button><button class="primary">儲存</button></div></form></dialog>
 <dialog id="importDialog" class="dialog"><form id="importForm"><h2>匯入備份</h2><div class="stack"><button type="button" id="chooseFile">選擇 JSON 檔案</button><label class="field">或貼上備份文字<textarea id="importText" rows="6" required></textarea></label><label class="field">匯入方式<select id="importMode"><option value="merge">合併（保留已有標記，依 ID 去重）</option><option value="replace">取代全部標記</option></select></label></div><div class="actions"><button type="button" id="cancelImport">取消</button><button class="primary">匯入</button></div></form></dialog>
-<script src="map-data.js?v=091"></script><script src="campaign.js?v=091"></script><script src="hunt.js?v=091"></script><script src="warp.js?v=091"></script><script src="routes.js?v=091"></script><script src="app.js?v=091"></script>
+<script src="map-data.js?v=092"></script><script src="campaign.js?v=092"></script><script src="hunt.js?v=092"></script><script src="warp.js?v=092"></script><script src="routes.js?v=092"></script><script src="app.js?v=092"></script>
 </body></html>

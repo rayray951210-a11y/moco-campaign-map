@@ -23,19 +23,40 @@ function changed(){store();render()}
 function undo(){if(!history.length)return;let a=JSON.parse(history.pop());markers=a.markers;prefs.types=a.types;$('quickName').value=prefs.quickName=a.quickName;setQuickColor(a.quickColor);hidden=new Set(a.hidden);$('undo').disabled=!history.length;selectedId=null;setMode('browse');changed();toast('已復原')}
 function setMode(m){mode=m;$('finishMark').hidden=m==='browse';if(m!=='move')movingId=null;$('browse').setAttribute('aria-pressed',String(m==='browse'));$('add').setAttribute('aria-pressed',String(m==='add'));$('map').classList.toggle('placing',m!=='browse');$('modeNote').textContent=m==='add'?'連續標記 · '+(quick()||'未命名'):m==='move'?'點選新位置':''}
 function panel(open){$('panel').classList.toggle('closed',!open);$('workspace').classList.toggle('panel-open',open);$('panelToggle').setAttribute('aria-expanded',String(open))}
-function currentFit(r=$('map').getBoundingClientRect()){return Math.min(Math.max(1,r.width)/(W+40),Math.max(1,r.height)/(H+40))}
+const viewport=$('mapViewport'),scene=$('mapScene');
+let anchor=null,panX=0,panY=0;
+function currentFit(r=viewport.getBoundingClientRect()){return Math.min(Math.max(1,r.width)/(W+40),Math.max(1,r.height)/(H+40))}
 // Update input coordinates immediately. Paint at most once per animation frame during gestures.
 let queuedView=false,settleView=0,paintedScale=0;
 function paintView(moving){
- const bounds=[box.left,box.top,box.w,box.h].join(' ');
+ // Pan the whole prepainted scene together. The viewport and controls never move.
+ if(moving&&anchor&&anchor.s===scale&&box.w===anchor.w&&box.h===anchor.h){
+  const dx=(anchor.left-box.left)*scale,dy=(anchor.top-box.top)*scale;
+  if(Math.max(Math.abs(dx),Math.abs(dy))<=anchor.pad-2){
+   panX=dx;panY=dy;
+   scene.style.transform='translate3d('+dx+'px,'+dy+'px,0)';
+   return;
+  }
+ }
+ // Rebase before the overscan edge enters the viewport. Zoom and settle always redraw.
+ const pad=clamp(Math.round(Math.min(box.w,box.h)*scale*.14),40,96);
+ if(anchor?.pad!==pad)scene.style.inset=-pad+'px';
+ anchor={...box,s:scale,pad};
+ panX=panY=0;scene.style.transform='';
+ const border=pad/scale;
+ const bounds=[box.left-border,box.top-border,box.w+2*border,box.h+2*border].join(' ');
  $('map').setAttribute('viewBox',bounds);
  $('radarOverlay').setAttribute('viewBox',bounds);
  if(!moving||paintedScale!==scale)sizeSymbols(moving);else paintLootMap();
 }
-function view(moving=false){
- const rect=$('map').getBoundingClientRect();
- scale=currentFit(rect)*camera.z;
- box={w:rect.width/scale,h:rect.height/scale,left:camera.x-rect.width/scale/2,top:camera.y-rect.height/scale/2};
+function view(moving=false,panOnly=false){
+ if(panOnly){
+  box={...box,left:camera.x-box.w/2,top:camera.y-box.h/2};
+ }else{
+  const rect=viewport.getBoundingClientRect();
+  scale=currentFit(rect)*camera.z;
+  box={w:rect.width/scale,h:rect.height/scale,left:camera.x-rect.width/scale/2,top:camera.y-rect.height/scale/2};
+ }
  if(!Number.isFinite(box.w)||box.w<=0||box.h<=0)return;
  clearTimeout(settleView);
  if(!moving){queuedView=false;paintView(false);return}
@@ -45,11 +66,11 @@ function view(moving=false){
  }
  settleView=setTimeout(()=>{queuedView=false;paintView(false)},100);
 }
-function world(clientX,clientY){const r=$('map').getBoundingClientRect();return {x:box.left+(clientX-r.left)/scale,y:box.top+(clientY-r.top)/scale}}
-function setZoom(f,cx,cy){const r=$('map').getBoundingClientRect();cx=cx??(r.left+r.width/2);cy=cy??(r.top+r.height/2);const old=world(cx,cy);camera.z=clamp(camera.z*f,.65,24);const newScale=currentFit()*camera.z;camera.x=old.x-(cx-r.left-r.width/2)/newScale;camera.y=old.y-(cy-r.top-r.height/2)/newScale;view(true)}
+function world(clientX,clientY){const r=viewport.getBoundingClientRect();return {x:box.left+(clientX-r.left)/scale,y:box.top+(clientY-r.top)/scale}}
+function setZoom(f,cx,cy){const r=viewport.getBoundingClientRect();cx=cx??(r.left+r.width/2);cy=cy??(r.top+r.height/2);const old=world(cx,cy);camera.z=clamp(camera.z*f,.65,24);const newScale=currentFit()*camera.z;camera.x=old.x-(cx-r.left-r.width/2)/newScale;camera.y=old.y-(cy-r.top-r.height/2)/newScale;view(true)}
 function fit(){camera.x=W/2;camera.y=H/2;camera.z=1;view()}
 function focus(x,y,z=5){camera.x=x;camera.y=y;camera.z=clamp(z,.65,24);view()}
-function jump(id){if(sweep){if(!id||id===sweep.region.id)centerSweep();else switchSweep(id);return}if(!id){fit();return}const r=regions.find(r=>r.id===id);if(!r)return;const [x,y,X,Y]=r.bounds;const rect=$('map').getBoundingClientRect();const target=Math.min(rect.width/(X-x+100),rect.height/(Y-y+100));focus((x+X)/2,(y+Y)/2,target/currentFit())}
+function jump(id){if(sweep){if(!id||id===sweep.region.id)centerSweep();else switchSweep(id);return}if(!id){fit();return}const r=regions.find(r=>r.id===id);if(!r)return;const [x,y,X,Y]=r.bounds;const rect=viewport.getBoundingClientRect();const target=Math.min(rect.width/(X-x+100),rect.height/(Y-y+100));focus((x+X)/2,(y+Y)/2,target/currentFit())}
 async function decode(){if(!window.MAP_PACKED)throw Error('缺少地圖資料');const bytes=Uint8Array.from(atob(window.MAP_PACKED),c=>c.charCodeAt(0));const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));const raw=new Uint8Array(await new Response(stream).arrayBuffer());const data=JSON.parse(new TextDecoder().decode(raw));
  const result=regionsInfo.map(([id,name,en,lx,ly])=>{
  const {path,ports}=data.find(r=>r.id===id);
@@ -197,7 +218,7 @@ function tap(ev,target){
   customStart=pt;setPicking(false);paintSweep();return;
  }
  if(mode==='browse'&&lootBadges.length&&!target?.closest?.('[data-id]')){
-  const rect=map.getBoundingClientRect();
+  const rect=viewport.getBoundingClientRect();
   const badge=hitBadge(ev.clientX-rect.left,ev.clientY-rect.top);
   if(badge){if(badge.cluster&&camera.z<24){focus(badge.cx,badge.cy,camera.z*2);return}if(badge.record)details(badge.record);else toast(lootFirst&&badge.drop&&badge.kind!=='special'?badge.drop[1]+' · '+badge.name:badge.name);return}
  }
@@ -216,7 +237,7 @@ function tap(ev,target){
 const pointers=new Map();let gesture=null;
 const map=$('map');
 map.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;map.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===1)gesture={target:e.target,x:e.clientX,y:e.clientY,moved:false};else if(gesture)gesture.moved=true});
-map.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;const prev=pointers.get(e.pointerId),next={x:e.clientX,y:e.clientY};if(pointers.size===1){const dx=next.x-prev.x,dy=next.y-prev.y;if(gesture&&Math.hypot(next.x-gesture.x,next.y-gesture.y)>5)gesture.moved=true;if(gesture?.moved){camera.x-=dx/scale;camera.y-=dy/scale;view(true)}}else if(pointers.size===2){const other=[...pointers].find(([id])=>id!==e.pointerId)[1];const oldD=Math.hypot(prev.x-other.x,prev.y-other.y),newD=Math.hypot(next.x-other.x,next.y-other.y);if(oldD>5&&newD>5){const oldCx=(prev.x+other.x)/2,oldCy=(prev.y+other.y)/2,newCx=(next.x+other.x)/2,newCy=(next.y+other.y)/2;const p=world(oldCx,oldCy),rect=map.getBoundingClientRect();camera.z=clamp(camera.z*newD/oldD,.65,24);const s=currentFit()*camera.z;camera.x=p.x-(newCx-rect.left-rect.width/2)/s;camera.y=p.y-(newCy-rect.top-rect.height/2)/s;view(true)}if(gesture)gesture.moved=true}pointers.set(e.pointerId,next)});
+map.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;const prev=pointers.get(e.pointerId),next={x:e.clientX,y:e.clientY};if(pointers.size===1){const dx=next.x-prev.x,dy=next.y-prev.y;if(gesture&&Math.hypot(next.x-gesture.x,next.y-gesture.y)>5)gesture.moved=true;if(gesture?.moved){camera.x-=dx/scale;camera.y-=dy/scale;view(true,true)}}else if(pointers.size===2){const other=[...pointers].find(([id])=>id!==e.pointerId)[1];const oldD=Math.hypot(prev.x-other.x,prev.y-other.y),newD=Math.hypot(next.x-other.x,next.y-other.y);if(oldD>5&&newD>5){const oldCx=(prev.x+other.x)/2,oldCy=(prev.y+other.y)/2,newCx=(next.x+other.x)/2,newCy=(next.y+other.y)/2;const p=world(oldCx,oldCy),rect=viewport.getBoundingClientRect();camera.z=clamp(camera.z*newD/oldD,.65,24);const s=currentFit()*camera.z;camera.x=p.x-(newCx-rect.left-rect.width/2)/s;camera.y=p.y-(newCy-rect.top-rect.height/2)/s;view(true)}if(gesture)gesture.moved=true}pointers.set(e.pointerId,next)});
 function release(e,cancel=false){if(!pointers.has(e.pointerId))return;const last=pointers.size===1;const g=gesture;pointers.delete(e.pointerId);if(last){gesture=null;if(!cancel&&g&&!g.moved)tap(e,g.target)}}
 map.addEventListener('pointerup',e=>release(e));map.addEventListener('pointercancel',e=>release(e,true));map.addEventListener('lostpointercapture',e=>release(e,true));
 map.addEventListener('wheel',e=>{e.preventDefault();setZoom(Math.exp(-clamp(e.deltaY,-100,100)*.004),e.clientX,e.clientY)},{passive:false});
@@ -240,7 +261,7 @@ function bind(){bindTypes();for(const c of palette){const b=html('button','swatc
  $('export').onclick=()=>{const a=html('a');const u=URL.createObjectURL(new Blob([backup()],{type:'application/json'}));a.href=u;a.download='moco-markers-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);toast('已產生備份')};
  $('copyData').onclick=async()=>{try{await navigator.clipboard.writeText(backup());toast('已複製備份文字')}catch(e){$('importText').value=backup();$('importDialog').showModal();$('importText').focus();$('importText').select();toast('請手動複製備份文字')}};
  $('import').onclick=()=>{$('importText').value='';$('importDialog').showModal()};$('chooseFile').onclick=()=>$('file').click();$('file').onchange=async()=>{const f=$('file').files[0];if(f){if(f.size>2000000){toast('備份檔案過大');return}$('importText').value=await f.text()}$('file').value=''};$('cancelImport').onclick=()=>$('importDialog').close();$('importForm').onsubmit=e=>{e.preventDefault();try{const incoming=parseBackup($('importText').value);const replace=$('importMode').value==='replace';if(replace&&!confirm('確定取代目前所有標記？'))return;snapshot();const m=new Map((replace?[]:markers).map(p=>[p.id,p]));for(const p of incoming)if(!m.has(p.id))m.set(p.id,p);markers=[...m.values()];if(replace)hidden.clear();$('importDialog').close();changed();toast('匯入完成：'+incoming.length+' 個標記')}catch(err){toast(err.message||'無法匯入備份')}};
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]'))setMode('browse');if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!['INPUT','TEXTAREA'].includes(document.activeElement?.tagName)){e.preventDefault();undo()}});new ResizeObserver(()=>view()).observe(map)}
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]'))setMode('browse');if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!['INPUT','TEXTAREA'].includes(document.activeElement?.tagName)){e.preventDefault();undo()}});new ResizeObserver(()=>view()).observe(viewport)}
 function backup(){return JSON.stringify({version:1,mapId:MAPID,markers},null,2)}
 function parseBackup(t){const s=JSON.parse(t);if(s.version!==1||s.mapId!==MAPID||!Array.isArray(s.markers)||s.markers.length>10000)throw Error('備份格式或地圖版本不符');const seen=new Set();return s.markers.map(normalize).filter(p=>{if(seen.has(p.id))return false;seen.add(p.id);return true})}
 // HX material colours adjusted for contrast. These are presets, never spawn records.
@@ -869,19 +890,19 @@ function bossPlacements(layout,s){
  bossCache={layout,s,labels:prefs.bossLabels,items};
  return items;
 }
-function chooseLootBadges(points,left,top,s,w,h){
+function chooseLootBadges(points,left,top,s,w,h,pad=0){
  const layout=badgeLayout(points,s),visible=[],ox=left*s,oy=top*s;
  const bosses=bossPlacements(layout,s);
  for(const p of bosses){
   const x=p.x-ox,y=p.y-oy,ax=(p.cx-left)*s,ay=(p.cy-top)*s;
-  if((x<-180||y<-130||x>w+180||y>h+130)&&(ax<0||ay<0||ax>w||ay>h))continue;
+  if((x<-180-pad||y<-130-pad||x>w+180+pad||y>h+130+pad)&&(ax<-pad||ay<-pad||ax>w+pad||ay>h+pad))continue;
   const label=p.label&&{...p.label,x:p.label.x-ox,y:p.label.y-oy};
   visible.push({...p,x,y,ax,ay,label});
  }
  for(const p of layout){
   if(p.record)continue;
   const x=(p.cx-left)*s,y=(p.cy-top)*s;
-  if(x<-26||y<-26||x>w+26||y>h+26)continue;
+  if(x<-26-pad||y<-26-pad||x>w+26+pad||y>h+26+pad)continue;
   const r=p.kind==='ambush'?22:badgeRadius(p,s)+2;
   if(bosses.some(b=>((x+ox-b.x)**2+(y+oy-b.y)**2<(r+b.r+3)**2)||
    (b.label&&Math.abs(x+ox-b.label.x)<b.label.half+r&&Math.abs(y+oy-b.label.y)<9+r)))continue;
@@ -890,6 +911,7 @@ function chooseLootBadges(points,left,top,s,w,h){
  return visible;
 }
 function hitBadge(x,y){
+ x-=panX;y-=panY;
  return lootBadges.find(b=>(b.x-x)**2+(b.y-y)**2<=(b.hit||12)**2||
   (b.label&&Math.abs(x-b.label.x)<=b.label.half&&Math.abs(y-b.label.y)<=9));
 }
@@ -909,19 +931,21 @@ function paintLootMap(){
   }
   return;
  }
- const w=Math.round(box.w*scale),h=Math.round(box.h*scale);
+ // Image loads and filter changes may repaint while the scene is translated.
+ const {left,top,pad=0,w:worldW,h:worldH}=anchor||box;
+ const w=Math.round(worldW*scale),h=Math.round(worldH*scale);
  if(w<1||h<1)return;
- const dpr=Math.min(2,globalThis.devicePixelRatio||1),W=Math.round(w*dpr),H=Math.round(h*dpr);
+ const dpr=Math.min(2,globalThis.devicePixelRatio||1),W=Math.round((w+2*pad)*dpr),H=Math.round((h+2*pad)*dpr);
  if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
  const ctx=canvas.getContext('2d');if(!ctx||!ctx.clearRect)return;
- ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
- lootBadges=chooseLootBadges(mapLootPoints,box.left,box.top,scale,w,h);
+ ctx.setTransform(dpr,0,0,dpr,pad*dpr,pad*dpr);ctx.clearRect(-pad,-pad,w+2*pad,h+2*pad);
+ lootBadges=chooseLootBadges(mapLootPoints,left,top,scale,w,h,pad);
  ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='16px system-ui,sans-serif';
  if(scale>=2.5){
   ctx.lineWidth=2;ctx.strokeStyle='#101d34';
   for(const p of screenPoints){
-   const x=(p.cx-box.left)*scale,y=(p.cy-box.top)*scale;
-   if(x<-9||y<-9||x>w+9||y>h+9)continue;
+   const x=(p.cx-left)*scale,y=(p.cy-top)*scale;
+   if(x<-9-pad||y<-9-pad||x>w+9+pad||y>h+9+pad)continue;
    ctx.fillStyle=lootFirst&&p.drop?lootColor(p.drop):colors[p.en]||'#f6d365';
    ctx.beginPath();
    if(p.kind==='ambush'){ctx.moveTo(x,y-7);ctx.lineTo(x+7,y+5);ctx.lineTo(x-7,y+5);ctx.closePath()}
@@ -1404,7 +1428,10 @@ function showProgress(f,selectedLeg){
  for(let i=0;i<legs.length;i++){
   const l=legs[i],walk=clamp(pos-l.offset,0,l.d);
   if(pos>=l.offset)active=i;
-  l.done.setAttribute('stroke-dasharray',walk+' '+(l.d+1));
+  if(l.drawn!==walk){
+   l.done.setAttribute('stroke-dasharray',walk+' '+(l.d+1));
+   l.drawn=walk;
+  }
  }
  if(selectedLeg!==undefined)active=selectedLeg;
  if(sweep.cross&&sweep.active!==active){
@@ -1432,7 +1459,8 @@ function showProgress(f,selectedLeg){
   $('sweepSlider').setAttribute('aria-valuetext','遊戲時間 '+clock);
  }
  $('sweepSlider').value=Math.round(1000*f);
- $('sweepPosition').textContent=sweep.cross?'':legs.length>1?'第 '+(active+1)+' / '+legs.length+' 段':Math.round(pos/2)+' / '+Math.round(len/2)+' 格';
+ const position=sweep.cross?'':legs.length>1?'第 '+(active+1)+' / '+legs.length+' 段':Math.round(pos/2)+' / '+Math.round(len/2)+' 格';
+ if($('sweepPosition').textContent!==position)$('sweepPosition').textContent=position;
 }
 function playSweep(){
  if(!sweep||!sweep.len)return;
@@ -1453,7 +1481,7 @@ function playSweep(){
 function centerSweep(area){
  if(!sweep)return;
  if(!area?.bounds)sweep.follow=false;
- const [x,y,X,Y]=area?.bounds||sweep.region.bounds,rect=map.getBoundingClientRect();
+ const [x,y,X,Y]=area?.bounds||sweep.region.bounds,rect=viewport.getBoundingClientRect();
  const zoom=Math.min(Math.max(100,rect.width-56)/(X-x+14),Math.max(90,rect.height-155)/(Y-y+14));
  focus((x+X)/2,(y+Y)/2+18/zoom,zoom/currentFit());
 }
@@ -1467,269 +1495,107 @@ function rotateLoop(pts){
  }
  return pts.slice(index,-1).concat(pts.slice(0,index+1));
 }
-// Rasterize even/odd contours at tile centres.
-const walkGrids=new Map();
-function walkGrid(id){
- if(walkGrids.has(id))return walkGrids.get(id);
- const r=native.find(t=>t.id===id),[l,t,R,B]=r.bounds,w=(R-l)/2+2,h=(B-t)/2+2;
- const open=new Uint8Array(w*h),cuts=Array.from({length:h},()=>[]);
- const key=(x,y)=>Math.round((y-t+1)/2)*w+Math.round((x-l+1)/2);
- const xy=i=>[l-1+2*(i%w),t-1+2*Math.floor(i/w)];
- for(const ring of r.path.split('M').slice(1)){
-  const pts=ring.slice(0,-1).split('L').map(v=>v.split(',').map(Number));
-  let [a,b]=pts.at(-1);
-  for(const [x,y] of pts){
-   for(let v=Math.min(b,y)+1;v<Math.max(b,y);v+=2)cuts[(v-t+1)/2].push(a+(v-b)*(x-a)/(y-b));
-   a=x;b=y;
-  }
+let customStart=null,pickStart=false,targetStyle=2,firstZone='',crossStart=null;
+const excludedZones=new Set();
+const zoneOf=p=>p.zone||p.record?.id;
+const planner=createPatrol(window);
+const {walkGrid,clearWalk,roadPoint,connectionsFrom,walkLength,stationName}=planner;
+function approach(id,pts,loop){return planner.approach(id,pts,loop,customStart)}
+
+// Group only coordinates. A changed target, start, scan margin or warp cost has its own key.
+function targetZones(points){
+ const zones={};
+ for(const p of points)(zones[zoneOf(p)]??=[]).push({cx:p.cx,cy:p.cy});
+ return zones;
+}
+const routeResults=new Map();
+let routeWorker=null,workerFailed=false,runningJob=null,nextJob=null,wantedKey=null;
+function dispatchJob(job){
+ runningJob=job;
+ try{routeWorker.postMessage(job.input)}catch{disableWorker()}
+}
+function disableWorker(){
+ routeWorker?.terminate();routeWorker=null;workerFailed=true;
+ runningJob=nextJob=null;
+ if(wantedKey)queueMicrotask(()=>{if(wantedKey)paintSweep()});
+}
+function ensureWorker(){
+ if(routeWorker)return true;
+ if(workerFailed||typeof Worker==='undefined')return false;
+ try{
+  routeWorker=new Worker('patrol.js?v=0131');
+  routeWorker.onerror=routeWorker.onmessageerror=disableWorker;
+  routeWorker.onmessage=({data})=>{
+   if(!runningJob)return;
+   const {key}=runningJob;
+   runningJob=null;
+   if(routeResults.size>=12)routeResults.delete(routeResults.keys().next().value);
+   routeResults.set(key,data);
+   if(nextJob){const job=nextJob;nextJob=null;dispatchJob(job)}
+   if(wantedKey===key)paintSweep();
+   schedulePresets();
+  };
+  const {links,regions}=window.campaign;
+  const campaign={links,regions:regions.map(({id,bounds,path})=>({id,bounds,path}))};
+  const warps=Object.fromEntries(Object.entries(window.warps).map(([id,{starts}])=>[id,{starts}]));
+  routeWorker.postMessage({init:{campaign,warps}});
+  return true;
+ }catch{
+  routeWorker?.terminate();routeWorker=null;workerFailed=true;return false;
  }
- cuts.forEach((xs,row)=>{
-  xs.sort((a,b)=>a-b);
-  for(let j=0;j<xs.length;j+=2)for(let col=1;col<w-1;col++){
-   const x=l-1+2*col;if(x>xs[j]&&x<xs[j+1])open[row*w+col]=1;
+}
+// At most two speculative jobs per page. Only the exact same coordinates and settings can hit.
+const patrolPresets=['小怪',''];
+let idleQueued=false;
+function schedulePresets(){
+ if(!routeWorker||idleQueued||runningJob||!patrolPresets.length)return;
+ idleQueued=true;
+ const idle=globalThis.requestIdleCallback?.bind(globalThis)||(fn=>setTimeout(fn,120));
+ idle(()=>{
+  idleQueued=false;
+  if(!routeWorker||runningJob||scope||excludedZones.size||crossStart||includeFog||
+     !includeWild||!includeAmbush||lootFirst||$('trip').value!=='3'||targetStyle!==2||
+     !(sweep?.cross||(!sweep&&huntPane==='route')))return;
+  while(patrolPresets.length){
+   const kind=patrolPresets.shift(),zones={};
+   for(const r of catalogRows){
+    if(!r.count||kind&&kind!==r.kind)continue;
+    if(r.kind==='首領')for(const p of bossRows){
+     if(p.en===r.en&&(p.kind===1||p.kind<0&&prefs.suspect))(zones[p.id]??=[]).push({cx:p.x,cy:p.y});
+    }
+    for(const [id,points] of Object.entries(r.spots)){
+     for(const [cx,cy] of points)(zones[id]??=[]).push({cx,cy});
+    }
+   }
+   const input={ids:Object.keys(zones),zones,options:{...crossOptions(),firstZone:sweep?firstZone:scope,crossStart}};
+   const key=JSON.stringify(input);
+   if(!routeResults.has(key)){dispatchJob({key,input});break}
   }
  });
- const grid={open,key,xy,w};walkGrids.set(id,grid);return grid;
 }
-let customStart=null,pickStart=false;
-// Test every tile touched by a line between centres, including both sides of a corner.
-function clearWalk({open,w},i,j){
- const dx=j%w-i%w,dy=Math.floor(j/w)-Math.floor(i/w);
- const sx=Math.sign(dx),sy=Math.sign(dy)*w,nx=Math.abs(dx),ny=Math.abs(dy);
- if(!open[i]||!open[j])return false;
- for(let x=0,y=0;x<nx||y<ny;){
-  const d=(2*x+1)*ny-(2*y+1)*nx;
-  if(!d&&(!open[i+sx]||!open[i+sy]))return false;
-  if(d<=0){i+=sx;x++}
-  if(d>=0){i+=sy;y++}
-  if(!open[i])return false;
+function plannedRoute(input){
+ const {id,ids,zones,options}=input;
+ const count=(ids||[id]).reduce((n,z)=>n+(zones?.[z]?.length||0),0);
+ if(!options.targeted||count<120||!ensureWorker())return planner.solve(input);
+ const key=JSON.stringify(input);
+ if(routeResults.has(key)){
+  const plan=routeResults.get(key);
+  // Rendering attaches SVG elements to legs. Keep the cached plan free of DOM nodes.
+  return plan?.legs?{...plan,legs:plan.legs.map(l=>({...l}))}:plan;
  }
- return true;
+ wantedKey=key;
+ const job={key,input};
+ if(!runningJob)dispatchJob(job);
+ else if(runningJob.key!==key)nextJob=job;
+ return undefined;
 }
-function nearestScan(grid,start,remaining,limit,jumps=[],penalty=0){
- const {open,w,xy}=grid,dist=new Float64Array(open.length),prev=new Int32Array(open.length);
- dist.fill(Infinity);dist[start]=0;
- // Skip rows outside the scan radius before computing squared distances.
- const radius=Math.sqrt(limit);
- function covered(x,y){
-  for(let j=0;j<remaining.length;j++){
-   const p=remaining[j],dy=y-p.cy;
-   if(dy>=-radius&&dy<=radius&&(x-p.cx)**2+dy*dy<=limit)return true;
-  }
-  return false;
- }
- const heap=[[0,start]];
- prev[start]=-1;
- for(const j of jumps)if(open[j]&&dist[j]>penalty){
-  dist[j]=penalty;prev[j]=-1;heap.push([penalty,j]);
- }
- while(heap.length){
-  const [cost,i]=heap[0],last=heap.pop();
-  if(heap.length){
-   let k=0;
-   while(2*k+1<heap.length){
-    let c=2*k+1;
-    if(c+1<heap.length&&heap[c+1][0]<heap[c][0])c++;
-    if(last[0]<=heap[c][0])break;
-    heap[k]=heap[c];k=c;
-   }
-   heap[k]=last;
-  }
-  if(cost>dist[i])continue;
-  const [x,y]=xy(i);
-  if(covered(x,y)){
-   const path=[i];
-   while(prev[path.at(-1)]!==-1)path.push(prev[path.at(-1)]);
-   // Keep each scan endpoint while skipping unnecessary bends inside this leg.
-   const leg=[];
-   for(let a=path.length-1;a>0;){
-    let b=0;
-    while(b<a-1&&!clearWalk(grid,path[a],path[b]))b++;
-    leg.push(xy(path[b]));a=b;
-   }
-   return {i,leg,root:path.at(-1)};
-  }
-  for(const step of [-1,1,-w,w,-w-1,-w+1,w-1,w+1]){
-   const j=i+step,diagonal=Math.abs(step)!==1&&Math.abs(step)!==w;
-   const next=cost+(diagonal?Math.SQRT2:1);
-   if(!open[j]||next>=dist[j]||(diagonal&&!clearWalk(grid,i,j)))continue;
-   dist[j]=next;prev[j]=i;
-   let k=heap.length;
-   while(k){
-    const p=(k-1)>>1;
-    if(heap[p][0]<=next)break;
-    heap[k]=heap[p];k=p;
-   }
-   heap[k]=[next,j];
-  }
- }
- return null;
+function targetWalk(id,reach,style=0,cap=0,penalty=0,origin=customStart){
+ const zones=targetZones(mapLootPoints.filter(p=>zoneOf(p)===id));
+ return plannedRoute({id,zones,options:{targeted:true,reach,style,cap,penalty,origin}});
 }
-const zoneOf=p=>p.zone||p.record?.id;
-const walkLength=pts=>pts.slice(1).reduce((d,[x,y],i)=>d+Math.hypot(x-pts[i][0],y-pts[i][1])/2,0);
-const stationName=index=>String.fromCharCode(65+index);
-let targetStyle=2;
-const patrolCache=new Map();
-function targetWalk(id,rad,style=0,cap=0,penalty=0,origin=customStart){
- const targets=mapLootPoints.filter(p=>zoneOf(p)===id);
- if(!targets.length)return null;
- // Routes depend on native coordinates, not card selection order, images or zoom.
- const cacheKey=JSON.stringify([id,rad,style,cap,penalty,origin,targets.map(p=>[p.cx,p.cy])]);
- if(patrolCache.has(cacheKey))return patrolCache.get(cacheKey);
- const grid=walkGrid(id),{open,key,xy}=grid,limit=(2*rad)**2;
- const stations=window.warps[id]?.starts||[],starts=origin?[origin]:stations;
- const jumps=stations.map(p=>key(...p));
- let best=null,bestCost=Infinity;
- // Always compare the jump heuristic against the same trip made entirely on foot.
- for(const budget of style===2&&cap&&jumps.length?[0,cap]:[0]){
-  for(const [index,start] of starts.entries()){
-   let here=key(...start),remaining=targets;
-   if(!open[here])continue;
-   const paths=[[start]];
-   while(remaining.length){
-    const next=nearestScan(grid,here,remaining,limit,paths.length<=budget?jumps:[],penalty);
-    if(!next)break;
-    if(next.root!==here)paths.push([xy(next.root)]);
-    paths.at(-1).push(...next.leg);here=next.i;
-    const [x,y]=xy(here);
-    remaining=remaining.filter(p=>(x-p.cx)**2+(y-p.cy)**2>limit);
-   }
-   if(style===1&&here!==key(...start)){
-    const back=nearestScan(grid,here,[{cx:start[0],cy:start[1]}],0);
-    if(!back)continue;
-    paths[0].push(...back.leg);
-   }
-   const count=targets.length-remaining.length;
-   const distance=paths.reduce((d,p)=>d+walkLength(p),0),cost=distance+(paths.length-1)*penalty;
-   if(!best||count>best[1]||count===best[1]&&cost<bestCost){
-    best=[distance,count,targets.length,paths[0],origin?'自選':stationName(index),paths];
-    bestCost=cost;
-   }
-  }
- }
- if(!best?.[1])return null;
- if(patrolCache.size>=64)patrolCache.delete(patrolCache.keys().next().value);
- patrolCache.set(cacheKey,best);
- return best;
-}
-// Keep the existing full-coverage traversal intact and connect its entrance to a road or station.
-const stationLinks=new Map();
-function approach(id,points,loop,origin=customStart){
- const grid=walkGrid(id),p=points[0],starts=origin?[origin]:window.warps[id]?.starts;
- if(!starts?.length)return null;
- const linkKey=id+'|'+p;
- let line=!origin&&stationLinks.get(linkKey);
- if(!line){
-  const nearest=nearestScan(grid,grid.key(...p),starts.map(([cx,cy])=>({cx,cy})),0);
-  if(!nearest)return null;
-  line=[p,...nearest.leg].reverse();
-  if(!origin)stationLinks.set(linkKey,line);
- }
- const letter=stationName(starts.findIndex(([x,y])=>x===line[0][0]&&y===line[0][1]));
- const walk=[...line.slice(0,-1),...points];
- if(loop)walk.push(...line.slice(0,-1).reverse());
- return {walk,letter,extra:walkLength(line)*(loop?2:1)};
-}
-// The first raw link bypasses Flame and is not confirmed. Use only displayed crossings.
-const crossings=[
- ['landing','edge'],['interior','edge'],['ruins','interior'],['garden','idols'],
- ['idols','cave'],['ruins','corrupt'],['corrupt','tunnels'],['tunnels','flame'],
- ['flame','garden'],['cave','vapor']
-];
-let gates,firstZone='',crossStart=null;
-const excludedZones=new Set();
-function roadPoint(id,[x,y]){
- const g=walkGrid(id),center=g.key(x,y);
- let pt=null,min=3;
- for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
-  const k=center+dy*g.w+dx;
-  if(!g.open[k])continue;
-  const [u,v]=g.xy(k),d=Math.hypot(x-u,y-v);
-  if(d<min){min=d;pt=[u,v]}
- }
- return pt;
-}
-function connectionsFrom(start){
- if(!gates){
-  gates=new Map(native.map(r=>[r.id,[]]));
-  crossings.forEach(([a,b],i)=>{
-   const [x,y]=window.campaign.links[i+1];
-   const from=roadPoint(a,x),to=roadPoint(b,y);
-   if(!from||!to)return;
-   gates.get(a).push({id:b,from,to});gates.get(b).push({id:a,from:to,to:from});
-  });
- }
- const paths=new Map([[start,[]]]);
- for(const [id,path] of paths)for(const exit of gates.get(id)){
-  if(!paths.has(exit.id))paths.set(exit.id,[...path,exit]);
- }
- return paths;
-}
-function campaignPlan(ids,{targeted,style,reach,cap,penalty,rad,goal}){
- const warp=style===2,pending=new Set(ids),legs=[];
- if(!pending.size)return null;
- // Without a preferred start, begin at an end of the selected subtree.
- const maxRange=id=>{const paths=connectionsFrom(id);return Math.max(...ids.map(z=>paths.get(z)?.length||0))};
- const candidates=ids.filter(id=>window.warps[id]);
- const preferred=pending.has(firstZone)&&window.warps[firstZone]?firstZone:null;
- const first=crossStart?.id||preferred||candidates.sort((a,b)=>maxRange(b)-maxRange(a))[0]||'garden';
- let here=first,point=crossStart?.pt,partial=false;
- const add=(id,pts,jump=false,bridge=false)=>{
-  const last=legs.at(-1);
-  if(!jump&&!bridge&&last&&!last.bridge&&last.id===id)last.pts.push(...pts.slice(1));
-  else legs.push({id,pts:[...pts],jump,bridge});
-  here=id;point=pts.at(-1);
- };
- function connect(end){
-  const grid=walkGrid(here),s=grid.key(...point);
-  const path=nearestScan(grid,s,[{cx:end[0],cy:end[1]}],0);
-  if(!path)return false;
-  add(here,[point,...path.leg]);return true;
- }
- function travel(to){
-  const path=connectionsFrom(here).get(to);
-  if(!path)return false;
-  for(const gate of path){
-   if(!connect(gate.from))return false;
-   add(gate.id,[gate.from,gate.to],false,true);
-  }
-  return true;
- }
- if(!pending.has(first)&&point)add(first,[point]);
- if(!pending.has(first)&&!point){
-  // When Flame is the only destination, approach it on foot from a real station.
-  const door=connectionsFrom(first).get('flame')[0].from;
-  const grid=walkGrid(first),stations=window.warps[first].starts;
-  const near=nearestScan(grid,grid.key(...door),stations.map(([cx,cy])=>({cx,cy})),0);
-  if(!near)return null;
-  point=grid.xy(near.i);
- }
- while(pending.size){
-  const routes=connectionsFrom(here);
-  const id=[...routes.keys()].find(z=>pending.has(z));
-  if(!id)return null;
-  pending.delete(id);
-  const info=window.warps[id],jump=warp&&!!info&&id!==here;
-  if(!jump&&id!==here&&!travel(id))return null;
-  const start=jump?null:point;
-  let paths;
-  if(targeted){
-   const plan=targetWalk(id,reach,warp?2:0,cap,penalty,start||null);
-   if(!plan)return null;
-   partial ||= plan[1]<plan[2];paths=plan[5];
-  }else if(warp&&info&&!start){
-   const cost=a=>a[0]+penalty*(a[3].length-1);
-   paths=info.db[rad+'-'+goal].filter(a=>a[3].length<=cap+1).reduce((a,b)=>cost(a)<=cost(b)?a:b)[3];
-  }else{
-   const path=window.sweeps[id][rad+'-0-'+goal][3];
-   const entry=approach(id,path,false,start||null);
-   if(!entry)return null;
-   paths=[entry.walk];
-  }
-  paths.forEach((pts,i)=>add(id,pts,jump||i>0));
- }
- if(style===1&&(!travel(first)||!connect(legs[0].pts[0])))return null;
- return {legs,partial};
+function campaignPlan(ids,options){
+ const zones=options.targeted?targetZones(mapLootPoints):null;
+ return plannedRoute({ids,zones,options:{...options,firstZone,crossStart}});
 }
 function crossControls(zones,targeted,style){
  const ids=targeted?zones:native.map(r=>r.id);
@@ -1763,16 +1629,25 @@ function crossControls(zones,targeted,style){
  }
  return ids.filter(id=>!excludedZones.has(id));
 }
-function paintCampaign(){
+function crossOptions(){
  const targeted=$('trip').value==='3',style=targeted?targetStyle:+$('trip').value;
  const rad=+$('radius').value,reach=targeted?rad-+$('marginTiles').value:rad;
- const speed=travelSpeed(),delay=clamp(+$('jumpTime').value,0,120);
  const cap=+$('jumpCap').value,goal=+$('targets').dataset.goal;
+ return {targeted,style,rad,reach,goal,cap,penalty:clamp(+$('jumpTime').value,0,120)*travelSpeed()};
+}
+function paintCampaign(){
+ const options=crossOptions(),{targeted,style,rad,reach}=options;
+ const speed=travelSpeed(),delay=clamp(+$('jumpTime').value,0,120);
  reflectMode();
  const ids=crossControls([...new Set(mapLootPoints.map(zoneOf))],targeted,style);
- const plan=campaignPlan(ids,{targeted,style,rad,reach,goal,cap,penalty:delay*speed});
+ const plan=campaignPlan(ids,options);
  const region={id:'cross',bounds:[0,0,W,H]};
  sweep={region,legs:[],len:0,rad,reach,cross:true};
+ if(plan===undefined){
+  const areas=native.filter(r=>ids.includes(r.id)||r.id===crossStart?.id);
+  region.bounds=[0,1,2,3].map(i=>(i<2?Math.min:Math.max)(...areas.map(r=>r.bounds[i])));
+  $('sweepTitle').textContent='跨區 · 規劃中…';return;
+ }
  if(!plan){$('sweepTitle').textContent=ids.length?'無法連接區域':'請選擇目標或區域';return}
  $('prevLeg').hidden=$('nextLeg').hidden=plan.legs.length<2;
  const {legs}=plan,bg=$('sweepFootprint'),fg=$('sweepPath');
@@ -1820,6 +1695,7 @@ function paintCampaign(){
  const traveller=radarMarker(rad,reach);
  Object.assign(sweep,{legs,len,traveller,partial:plan.partial});
  initTimeline(speed);
+ if(targeted)schedulePresets();
 }
 function reflectMode(){
  const targeted=$('trip').value==='3',style=targeted?targetStyle:+$('trip').value;
@@ -1845,13 +1721,14 @@ function chooseRegion(){
  }
 }
 function startPatrol(){
+ ensureWorker();
  if(sweep){openPane('route');return}
  const zones=new Set(mapLootPoints.map(zoneOf));
  $('trip').value=zones.size?'3':'2';
  targetStyle=2;
  const zone=scope||(zones.size===1?[...zones][0]:'');
  if(zone)switchSweep(zone);
- else{chooseRegion();openPane('route')}
+ else{chooseRegion();openPane('route');schedulePresets()}
 }
 function setPicking(on){
  pickStart=on;$('pickStart').setAttribute('aria-pressed',String(on));
@@ -1860,6 +1737,7 @@ function setPicking(on){
  $('pickStart').textContent=on?'點地圖選起點':'自選起點';
 }
 function paintSweep(){
+ wantedKey=nextJob=null;
  stopSweep();
  $('playRate').hidden=$('playSweep').hidden=$('sweepSlider').hidden=$('sweepPosition').hidden=true;
  $('sweepClock').textContent='';
@@ -1897,6 +1775,10 @@ function paintSweep(){
  const row=g=>warp?candidates(g).filter(a=>a[3].length<=cap+1).reduce((a,b)=>time(a)<=time(b)?a:b):db[rad+'-'+mode+'-'+g];
  $('targets').hidden=targeted;$('outcome').hidden=false;
  const selected=targeted?targetWalk(id,reach,targetStyle,cap,delay*speed):row(goal);
+ if(selected===undefined){
+  $('sweepTitle').textContent=reg.name+' · 規劃中…';
+  $('outcome').textContent='';sweep={region:reg,len:0,legs:[]};return;
+ }
  const points=selected?.[3];
  const ordered=warp||targeted?null:reversed?[...points].reverse():points;
  const entry=ordered?approach(id,loop?rotateLoop(ordered):ordered,loop):null;

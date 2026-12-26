@@ -1,5 +1,5 @@
 const fs=require('fs'),assert=require('assert');
-global.window=global;require('./routes.js');require('./warp.js');require('./hunt.js');global.requestAnimationFrame=f=>{f();return 1};global.cancelAnimationFrame=()=>{};require('./map-data.js');require('./campaign.js');
+global.window=global;require('./routes.js');require('./warp.js');require('./hunt.js');global.requestAnimationFrame=f=>{f();return 1};global.cancelAnimationFrame=()=>{};require('./map-data.js');require('./campaign.js');require('./patrol.js');
 require('./fog-sites.js');
 class Elem{
  constructor(){this.children=[];this.dataset={};this.classList={add(){},remove(){},toggle(){},contains(){return false}};this.style={};this.value='';this.options=this.children}
@@ -23,9 +23,87 @@ global.IntersectionObserver=class{
  enter(el){assert(this.targets.has(el));el.isConnected=true;this.cb([{target:el,isIntersecting:true}])}
 };
 global.localStorage={getItem(){},setItem(){}};global.matchMedia=()=>({matches:false});
+const {Worker:Thread}=require('node:worker_threads');
+const idle=[];
+if(process.argv.includes('--performance')){
+global.requestIdleCallback=fn=>idle.push(fn);
+global.Worker=class {
+ constructor(url){
+  assert(fs.readFileSync('sw.js','utf8').includes(url));
+  this.worker=new Thread(`
+   const {parentPort}=require('node:worker_threads');
+   global.WorkerGlobalScope=class {};
+   global.self=new WorkerGlobalScope();
+   self.postMessage=data=>parentPort.postMessage(data);
+   require('./patrol.js');
+   parentPort.on('message',data=>self.onmessage({data}));
+  `,{eval:true});
+  this.worker.on('error',e=>{throw e});
+  this.worker.on('message',data=>this.onmessage({data}));
+ }
+ terminate(){this.worker.terminate()}
+ postMessage(data){this.worker.postMessage(data)}
+};
+}
 let src=fs.readFileSync('app.js','utf8');
 eval(src.replace('init();\n})();',`init().then(()=>{
  assert(ready);
+ if(process.argv.includes('--performance'))return checkPerformance();
+ async function checkPerformance(){
+const waitJob=async()=>{
+ while(runningJob)await new Promise(resolve=>routeWorker.worker.once('message',resolve));
+};
+
+ $('sweepPanel').parentElement=new Elem();
+ $('radius').value='32';$('jumpTime').value='3';$('jumpCap').value='4';
+ try{
+  $('quickRoute').onclick();$('crossRoute').onclick();
+  while(idle.length){idle.shift()();await waitJob()}
+  assert.equal(routeResults.size,2);
+  const points=()=>sweep.legs.map(l=>[l.id,l.jump,l.pts]);
+  const initial=new Map();
+  for(const kind of ['小怪','']){
+   const start=performance.now();selectGroup(kind);
+   console.log(kind||'全部','cached selection ms',(performance.now()-start).toFixed(2));
+   assert(!runningJob&&sweep.legs.length,'preset must match actual selection');
+   initial.set(kind,points());
+   const idList=[...new Set(mapLootPoints.map(zoneOf))];
+   const plan=planner.solve({ids:idList,zones:targetZones(mapLootPoints),options:crossOptions()});
+   assert.deepStrictEqual(points(),plan.legs.map(l=>[l.id,l.jump,l.pts]));
+   console.log(mapLootPoints.length,sweep.legs.length,sweep.seconds);
+  }
+  const before=sweep,painted=lootBadges,viewBox=map.getAttribute('viewBox');
+  const badge=lootBadges.find(p=>p.label);
+  assert(badge);
+  for(let i=0;i<12;i++){camera.x+=2/scale;view(true,true)}
+  assert.equal(map.getAttribute('viewBox'),viewBox);assert.strictEqual(lootBadges,painted);
+  assert(Math.abs(panX+24)<1e-6);assert.equal(hitBadge(badge.x-24,badge.y)?.record,badge.record);
+  paintLootMap();assert.equal(hitBadge(badge.label.x-24,badge.label.y)?.record,badge.record);
+  camera.y+=120/scale;view(true,true);
+  assert.notEqual(map.getAttribute('viewBox'),viewBox);assert.equal(panY,0);
+  assert.equal(map.getAttribute('viewBox'),$('radarOverlay').getAttribute('viewBox'));
+  view();assert.strictEqual(sweep,before);
+  const brush=$('lootCanvas').getContext('2d');
+  let redraws=0;brush.clearRect=()=>redraws++;$('lootCanvas').getContext=()=>brush;
+  for(let i=0;i<100;i++){camera.x+=3/scale;view(true,true)}
+  view();assert(redraws>1&&redraws<=6);
+  console.log('300 px pan and settle, canvas repaints',redraws);
+  routeResults.clear();
+  $('safeScan').onclick();assert(runningJob);assert(!sweep.legs.length);
+  selectGroup('小怪');$('normalScan').onclick();assert(nextJob);
+  await waitJob();assert.deepStrictEqual(points(),initial.get('小怪'));
+  $('safeScan').onclick();assert(runningJob);
+  $('exitSweep').onclick();await waitJob();assert.equal(sweep,null);
+  $('quickRoute').onclick();$('crossRoute').onclick();await waitJob();
+  $('sweepRegion').value='garden';$('sweepRegion').onchange();await waitJob();
+  assert(sweep.legs.length&&!sweep.cross);
+  assert(!workerFailed);
+  routeResults.clear();selectGroup('');assert(runningJob);
+  routeWorker.onerror();await Promise.resolve();assert(workerFailed&&sweep.legs.length);
+  console.log('PASS worker, stale jobs, exit, fallback, pan, rebase and hit testing');
+ }finally{routeWorker?.terminate()}
+}
+
  assert.equal($('bossLayer').children.length,29);assert(!lootFirst&&lootBadges.length&&lootBadges.every(p=>p.en));assert(!els.rates&&!els.boomerStats);
  const checkOverview=(n,s=1020/1100)=>{
   const old=lootBadges;

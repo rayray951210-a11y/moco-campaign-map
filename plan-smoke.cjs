@@ -10,7 +10,7 @@ class Elem{
  cloneNode(){return Object.assign(new Elem(),{src:this.src,alt:this.alt,width:this.width,height:this.height})}
  addEventListener(){}getComputedTextLength(){return 36}
  getBoundingClientRect(){return {width:1100,height:800,left:0,top:0}}
- getContext(){return {isPointInPath:(p,x,y)=>p.r.reduce((z,r)=>r.reduce((a,[u,v],i)=>{let [l,b]=r[(i+1)%r.length];return a^((v>y)!=(b>y)&&x<(l-u)*(y-v)/(b-v)+u)},z),0)}}
+ getContext(){const noop=()=>{};return {clearRect:noop,setTransform:noop,beginPath:noop,arc:noop,fill:noop,stroke:noop,fillText:noop,drawImage:noop,moveTo:noop,lineTo:noop,closePath:noop,rect:noop,isPointInPath:(p,x,y)=>p.r.reduce((z,r)=>r.reduce((a,[u,v],i)=>{let [l,b]=r[(i+1)%r.length];return a^((v>y)!=(b>y)&&x<(l-u)*(y-v)/(b-v)+u)},z),0)}}
 }
 global.Path2D=class{constructor(s){this.r=s.split('M').slice(1).map(t=>t.slice(0,-1).split('L').map(a=>a.split(',').map(Number)))}}
 const els={};for(const m of fs.readFileSync('index.html','utf8').matchAll(/id="([^"]+)"/g))els[m[1]]=new Elem();
@@ -74,13 +74,13 @@ eval(src.replace('init();\n})();',`init().then(()=>{
  fog(false);assert.equal(picked.count,5);
  query('劇毒種子',3);$('huntResults').children[0].children[0].onclick();const initial=picked.en;
  $('huntResults').children[1].children[0].onclick();assert.notEqual(picked.en,initial);
- query('精靈圖騰',1);$('huntResults').children[0].children[0].onclick();assert(picked.fogOnly);assert.equal(picked.count,2);
+ query('精靈圖騰',1);$('huntResults').children[0].children[0].onclick();assert(picked.fogOnly);assert(picked.filteredDetail);assert.equal(picked.count,0);assert.equal(screenPoints.length,0);fog(true);assert.equal(picked.count,2);
  assert.deepEqual(picked.rooms.tunnels.map(z=>z.id),['fog9','fog11']);
  query('神殿遺物',1);$('huntResults').children[0].children[0].onclick();
- assert.equal(picked.count,2);assert.deepEqual(picked.rooms.landing[0].pillars,[[324,918]]);assert.equal(picked.rooms.vapor[0].pillars.length,1);
+ assert.equal(picked.count,2);assert.deepEqual(picked.rooms.landing[0].pillars,[[324,918]]);assert.equal(picked.rooms.vapor[0].pillars.length,1);fog(false);assert(picked.filteredDetail);assert.equal(picked.count,0);
  query('毒性樹苗',1);$('huntResults').children[0].children[0].onclick();assert.equal(picked.count,0);
  assert(!includeFog);query('藤蔓嫩芽',1);$('huntResults').children[0].children[0].onclick();
- assert(picked.count>0);assert.equal($('bossLayer').children.length,picked.count);assert(!includeFog);
+ assert(picked.filteredDetail);assert.equal(picked.count,0);assert.equal($('bossLayer').children.length,0);fog(true);assert(picked.count>0);assert.equal($('bossLayer').children.length,picked.count);fog(false);
  query('紅拳',1);$('huntResults').children[0].children[0].onclick();assert.equal(picked.count,5);
  fog(false);query('巨型翅膀',2);query('Toxic Seed',3);query('跳跳龍',4);query('暴走藤蔓',1);query('shaman orb',1);
  $('huntResults').children[0].children[0].onclick();assert.equal(picked.en,'Shaman');assert.equal(picked.count,31);
@@ -236,6 +236,29 @@ eval(src.replace('init();\n})();',`init().then(()=>{
  assert(screenPoints[0].name.includes('fog23'));
  $('zonePick').value='';$('zonePick').onchange();$('huntNone').onclick();
  console.log('Annals sources, cap, wild/fog filters, scope, map projections, quest restore OK');
+ // Reproduce the four selected drops in the player's garden screenshot.
+ fog(false);$('zonePick').value='garden';$('zonePick').onchange();
+ const selectDrop=k=>$('huntResults').children.find(b=>b.dataset.loot===k).onclick();
+ for(const k of ['Boomer Tail','Broken Mask','Bud Husk','Toxic Seed'])selectDrop(k);
+ assert.equal(lootSet.size,4);assert.equal(currentHunts().length,5);assert.equal(new Set(currentHunts().map(huntColor)).size,4);
+ assert($('huntBadge').textContent.includes('4 種戰利品'));
+ const boomer=()=>screenPoints.filter(p=>p.drop?.[0]==='Boomer Tail');
+ assert.equal(boomer().length,30);assert.equal(boomer().filter(p=>p.kind==='ambush').length,17);
+ assert.equal(new Set(currentHunts().filter(r=>r.drops[0]?.[0]==='Toxic Seed').map(huntColor)).size,1);
+ assert.equal(mapLootPoints.filter(p=>p.kind==='boss').length,3);
+ assert.equal(new Set(chooseLootBadges(mapLootPoints,box.left,box.top,scale,1100,800).map(p=>p.drop[0])).size,4);
+ assert(lootBadges.length>0&&lootBadges.length<=LOOT_BADGE_LIMIT);
+ for(const [i,p] of lootBadges.entries())for(const q of lootBadges.slice(i+1))assert(Math.hypot(q.x-p.x,q.y-p.y)>=LOOT_BADGE_GAP-1e-8);
+ const beforeToggle=screenPoints.length;$('lootMapToggle').onclick();
+ assert($('lootCanvas').hidden);assert.equal(lootBadges.length,0);assert.equal(screenPoints.length,beforeToggle);
+ $('lootMapToggle').onclick();assert(!$('lootCanvas').hidden);
+ const gardenCam={...camera};$('includeAmbush').checked=false;$('includeAmbush').onchange();
+ assert.equal(boomer().length,13);assert(boomer().every(p=>p.kind==='normal'));assert.deepEqual(camera,gardenCam);
+ fog(true);assert.equal(boomer().length,13);assert.equal(findRow('Boomer').fogAreas.garden,11);
+ $('wild').checked=false;$('wild').onchange();assert.equal(boomer().length,0);assert($('includeAmbush').disabled);
+ $('wild').checked=true;$('wild').onchange();$('includeAmbush').checked=true;$('includeAmbush').onchange();fog(false);
+ $('zonePick').value='';$('zonePick').onchange();$('huntNone').onclick();
+ console.log('Garden loot badges, 4 shared colors, collision spacing, dot view, independent ambush/fog filters OK');
  console.log('loot points OK');fog(false);$('byMob').onclick();selectGroup('首領');
  $('routeTab').onclick();assert.equal(currentHunts().length,0);assert(!$('routePane').hidden);assert.equal(backup(),snapshotHunt);
  $('huntTab').onclick();query('',catalogRows.filter(r=>r.kind==='首領'&&!r.fogOnly).length);console.log('hunt OK',catalogRows.length);

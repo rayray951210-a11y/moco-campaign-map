@@ -2,6 +2,8 @@
 
 2026-12-26 · [網站](https://rayray951210-a11y.github.io/moco-campaign-map/) · [地圖程式基準 v0.8.2](https://github.com/rayray951210-a11y/moco-campaign-map/tree/54357700e255526e41b4874673bdad21f7cb819f) · [上游程式基準](https://github.com/jiaweing/megacharged/tree/a7d377867797de97ab03231d21009e3dcc75dbf2)。本次查詢實體回傳 gameVersion 14.4.0，舊底圖註記 14.4.0.1，兩者分開追蹤。上游 HEAD 不保證等同線上 API 部署版。
 
+[神聖花園爆爆獸野外／伏擊點核對](garden-boomer.md) · `node research/garden-boomer-audit.cjs`。API 14.4.0：30 個既有座標完全吻合，13 一般野外＋17 野外伏擊；11 筆迷霧配置未定位，未混進野外點。v0.8.8 增設伏擊選項、戰利品圖示避讓並修正詳情篩選。
+
 ## 2026-12-26 特殊戰利品補查
 
 [編年史篇章、金屬探測儀與任務圈](annals.md) · `node research/annals-audit.mjs`。查到任務需求 20、挖寶來源；背包上限 30 已有玩家實機截圖顯示達上限。材料 API 遺漏不代表遊戲沒有這項戰利品。第二次補查以 NPC POI 與迷霧輪廓確認神廟邊緣 fog14、神像殿堂右下 fog23 的考古學家位置；玩家回報迷霧發放、隧道野外拾取、金色波動與換鏟挖掘，篇章生成規則仍未知。後續 8 張實機截圖支持無進行中任務時仍可挖寶、三個不同寶箱位置；玩家確認隧道固定探測儀撿取後重生，經雷達配準估算原生位置 [817.6,509.8]，接近 quest2 圓心 [818,510]。18.6 秒影片另確認可放下及再拾取探測儀、無任務時挖寶、一箱可見四個篇章圖示（不是保證固定掉落量）；玩家復查南側靠東牆沒有探測儀，判斷是臨時放下，不新增固定點。v0.8.6 已加入獨立挖掘分類／篇章戰利品及三個取得來源，保留既有攻略和備份格式。v0.8.7 新增玩家實機模型與圖示截圖（非原始模型／sprite），無額外外部載入。重現：`node research/detector-audit.mjs`、`node research/detector-position.mjs`。

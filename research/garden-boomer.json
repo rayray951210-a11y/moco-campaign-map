@@ -1,0 +1,517 @@
+{
+  "source": "https://mocodb-api.titan.tf/api/entities/area/sanctum-gardens-campaign-1",
+  "gameVersion": "14.4.0",
+  "transform": "[167+2*x,767-2*y]",
+  "markers": [
+    {
+      "id": "z25",
+      "x": 78.5,
+      "y": 43.5,
+      "zone": "c01_m05_openarea_strong_Boomer",
+      "ambush": false,
+      "stats": {
+        "zones.Level": 1,
+        "zones.NPCSpawnFrequencySec": 15,
+        "zones.MinimumBlockedSeconds": 30,
+        "zones.NPCCountPercent": 5,
+        "zones.SpawnChancePercent": 100,
+        "zones.EliteChance": 20,
+        "zones.MegaEliteChance": 2,
+        "zones.PatrolChance": 250
+      }
+    },
+    {
+      "id": "z29",
+      "x": 60.5,
+      "y": 46.5,
+      "zone": "c01_m05_openarea_ambush_strong_Boomer",
+      "ambush": true,
+      "stats": {
+        "zones.Level": 1,
+        "zones.NPCSpawnFrequencySec": 15,
+        "zones.MinimumBlockedSeconds": 60,
+        "zones.NPCCountPercent": 10,
+        "zones.SpawnChancePercent": 10,
+        "zones.EliteChance": 20,
+        "zones.MegaEliteChance": 2,
+        "zones.IsAmbush": true
+      }
+    },
+    {
+      "id": "z37",
+      "x": 57.5,
+      "y": 46.5,
+      "zone": "c01_m05_openarea_ambush_strong_Boomer",
+      "ambush": true,
+      "stats": {
+        "zones.Level": 1,
+        "zones.NPCSpawnFrequencySec": 15,
+        "zones.MinimumBlockedSeconds": 60,
+        "zones.NPCCountPercent": 10,
+        "zones.SpawnChancePercent": 10,
+        "zones.EliteChance": 20,
+        "zones.MegaEliteChance": 2,
+        "zones.IsAmbush": true
+      }
+    },
+    {
+      "id": "z38",
+      "x": 61.5,
+      "y": 46.5,
+      "zone": "c01_m05_openarea_ambush_strong_Boomer",
+      "ambush": true,
+      "stats": {
+        "zones.Level": 1,
+        "zones.NPCSpawnFrequencySec": 15,
+        "zones.MinimumBlockedSeconds": 60,
+        "zones.NPCCountPercent": 10,
+        "zones.SpawnChancePercent": 10,
+        "zones.EliteChance": 20,
+        "zones.MegaEliteChance": 2,
+        "zones.IsAmbush": true
+      }
+    },
+    {
+      "id": "z59",
+      "x": 74.5,
+      "y": 49.5,
+      "zone": "c01_m05_openarea_strong_Boomer",
+      "ambush": false,
+      "stats": {
+        "zones.Level": 1,
+        "zones.NPCSpawnFrequencySec": 15,
+        "zones.MinimumBlockedSeconds": 30,
+        "zones.NPCCountPercent": 5,
+        "zones.SpawnChancePercent": 100,
+        "zones.EliteChance": 20,
+        "zones.MegaEliteChance": 2,
+        "zones.PatrolChance": 250
+      }
+    },
+    {
+      "id": "z88",
+      "x": 68.5,
+      "y": 56.5,
+      "zone": "c01_m05_openarea_strong_Boomer",
+      "ambush": false,
+      "stats": {
+        "zones.Level": 1,
+        "zones.NPCSpawnFrequencySec": 15,
+        "zones.MinimumBlockedSeconds": 30,
+        "zones.NPCCountPercent": 5,
+        "zones.SpawnChancePercent": 100,
+        "zones.EliteChance": 20,
+        "zones.MegaEliteChance": 2,
+        "zones.PatrolChance": 250
+      }
+    },
+    {
+      "id": "z109",
+      "x": 65.5,
+      "y": 61.5,
+      "zone": "c01_m05_openarea_strong_Boomer",
+      "ambush": false,
+      "stats": {
+        "zones.Level": 1,
+        "zones.NPCSpawnFrequencySec": 15,
+        "zones.MinimumBlockedSeconds": 30,
+        "zones.NPCCountPercent": 5,
+        "zones.SpawnChancePercent": 100,
+        "zones.EliteChance": 20,
+        "zones.MegaEliteChance": 2,
+        "zones.PatrolChance": 250
+      }
+    },
+    {
+      "id": "z131",
+      "x": 45.5,
+      "y": 64.5,
+      "zone": "c01_m05_openarea_strong_Boomer",
+      "ambush": false,
+      "stats": {
+        "zones.Level": 1,
+        "zones.NPCSpawnFrequencySec": 15,
+        "zones.MinimumBlockedSeconds": 30,
+        "zones.NPCCountPercent": 5,
+        "zones.SpawnChancePercent": 100,
+        "zones.EliteChance": 20,
+        "zones.MegaEliteChance": 2,
+        "zones.PatrolChance": 250
+      }
+    },
+    {
+      "id": "z133",
+      "x": 71.5,
+      "y": 64.5,
+      "zone": "c01_m05_openarea_ambush_strong_Boomer",
+      "ambush": true,
+      "stats": {
+        "zones.Level": 1,
+        "zones.NPCSpawnFrequencySec": 15,
+        "zones.MinimumBlockedSeconds": 60,
+        "zones.NPCCountPercent": 10,
+        "zones.SpawnChancePercent": 10,
+        "zones.EliteChance": 20,
+        "zones.MegaEliteChance": 2,
+        "zones.IsAmbush": true
+      }
+    },
+    {
+      "id": "z157",
+      "x": 35.5,
+      "y": 69.5,
+      "zone": "c01_m05_openarea_ambush_strong_Boomer",
+      "ambush": true,
+      "stats": {
+        "zones.Level": 1,
+        "zones.NPCSpawnFrequencySec": 15,
+        "zones.MinimumBlockedSeconds": 60,
+        "zones.NPCCountPercent": 10,
+        "zones.SpawnChancePercent": 10,
+        "zones.EliteChance": 20,
+        "zones.MegaEliteChance": 2,
+        "zones.IsAmbush": true
+      }
+    },
+    {
+      "id": "z159",
+      "x": 55.5,
+      "y": 68.5,
+      "zone": "c01_m05_openarea_strong_Boomer",
+      "ambush": false,
+      "stats": {
+        "zones.Level": 1,
+        "zones.NPCSpawnFrequencySec": 15,
+        "zones.MinimumBlockedSeconds": 30,
+        "zones.NPCCountPercent": 5,
+        "zones.SpawnChancePercent": 100,
+        "zones.EliteChance": 20,
+        "zones.MegaEliteChance": 2,
+        "zones.PatrolChance": 250
+      }
+    },
+    {
+      "id": "z165",
+      "x": 40.5,
+      "y": 69.5,
+      "zone": "c01_m05_openarea_strong_Boomer",
+      "ambush": false,
+      "stats": {
+        "zones.Level": 1,
+        "zones.NPCSpawnFrequencySec": 15,
+        "zones.MinimumBlockedSeconds": 30,
+        "zones.NPCCountPercent": 5,
+        "zones.SpawnChancePercent": 100,
+        "zones.EliteChance": 20,
+        "zones.MegaEliteChance": 2,
+        "zones.PatrolChance": 250
+      }
+    },
+    {
+      "id": "z167",
+      "x": 70.5,
+      "y": 69.5,
+      "zone": "c01_m05_openarea_ambush_strong_Boomer",
+      "ambush": true,
+      "stats": {
+        "zones.Level": 1,
+        "zones.NPCSpawnFrequencySec": 15,
+        "zones.MinimumBlockedSeconds": 60,
+        "zones.NPCCountPercent": 10,
+        "zones.SpawnChancePercent": 10,
+        "zones.EliteChance": 20,
+        "zones.MegaEliteChance": 2,
+        "zones.IsAmbush": true
+      }
+    },
+    {
+      "id": "z172",
+      "x": 45.5,
+      "y": 70.5,
+      "zone": "c01_m05_openarea_ambush_strong_Boomer",
+      "ambush": true,
+      "stats": {
+        "zones.Level": 1,
+        "zones.NPCSpawnFrequencySec": 15,
+        "zones.MinimumBlockedSeconds": 60,
+        "zones.NPCCountPercent": 10,
+        "zones.SpawnChancePercent": 10,
+        "zones.EliteChance": 20,
+        "zones.MegaEliteChance": 2,
+        "zones.IsAmbush": true
+      }
+    },
+    {
+      "id": "z173",
+      "x": 47.5,
+      "y": 70.5,
+      "zone": "c01_m05_openarea_ambush_strong_Boomer",
+      "ambush": true,
+      "stats": {
+        "zones.Level": 1,
+        "zones.NPCSpawnFrequencySec": 15,
+        "zones.MinimumBlockedSeconds": 60,
+        "zones.NPCCountPercent": 10,
+        "zones.SpawnChancePercent": 10,
+        "zones.EliteChance": 20,
+        "zones.MegaEliteChance": 2,
+        "zones.IsAmbush": true
+      }
+    },
+    {
+      "id": "z176",
+      "x": 35.5,
+      "y": 73.5,
+      "zone": "c01_m05_openarea_ambush_strong_Boomer",
+      "ambush": true,
+      "stats": {
+        "zones.Level": 1,
+        "zones.NPCSpawnFrequencySec": 15,
+        "zones.MinimumBlockedSeconds": 60,
+        "zones.NPCCountPercent": 10,
+        "zones.SpawnChancePercent": 10,
+        "zones.EliteChance": 20,
+        "zones.MegaEliteChance": 2,
+        "zones.IsAmbush": true
+      }
+    },
+    {
+      "id": "z178",
+      "x": 62.5,
+      "y": 73.5,
+      "zone": "c01_m05_openarea_ambush_strong_Boomer",
+      "ambush": true,
+      "stats": {
+        "zones.Level": 1,
+        "zones.NPCSpawnFrequencySec": 15,
+        "zones.MinimumBlockedSeconds": 60,
+        "zones.NPCCountPercent": 10,
+        "zones.SpawnChancePercent": 10,
+        "zones.EliteChance": 20,
+        "zones.MegaEliteChance": 2,
+        "zones.IsAmbush": true
+      }
+    },
+    {
+      "id": "z186",
+      "x": 38.5,
+      "y": 75.5,
+      "zone": "c01_m05_openarea_strong_Boomer",
+      "ambush": false,
+      "stats": {
+        "zones.Level": 1,
+        "zones.NPCSpawnFrequencySec": 15,
+        "zones.MinimumBlockedSeconds": 30,
+        "zones.NPCCountPercent": 5,
+        "zones.SpawnChancePercent": 100,
+        "zones.EliteChance": 20,
+        "zones.MegaEliteChance": 2,
+        "zones.PatrolChance": 250
+      }
+    },
+    {
+      "id": "z187",
+      "x": 55.5,
+      "y": 75.5,
+      "zone": "c01_m05_openarea_ambush_strong_Boomer",
+      "ambush": true,
+      "stats": {
+        "zones.Level": 1,
+        "zones.NPCSpawnFrequencySec": 15,
+        "zones.MinimumBlockedSeconds": 60,
+        "zones.NPCCountPercent": 10,
+        "zones.SpawnChancePercent": 10,
+        "zones.EliteChance": 20,
+        "zones.MegaEliteChance": 2,
+        "zones.IsAmbush": true
+      }
+    },
+    {
+      "id": "z191",
+      "x": 40.5,
+      "y": 76.5,
+      "zone": "c01_m05_openarea_ambush_strong_Boomer",
+      "ambush": true,
+      "stats": {
+        "zones.Level": 1,
+        "zones.NPCSpawnFrequencySec": 15,
+        "zones.MinimumBlockedSeconds": 60,
+        "zones.NPCCountPercent": 10,
+        "zones.SpawnChancePercent": 10,
+        "zones.EliteChance": 20,
+        "zones.MegaEliteChance": 2,
+        "zones.IsAmbush": true
+      }
+    },
+    {
+      "id": "z200",
+      "x": 62.5,
+      "y": 78.5,
+      "zone": "c01_m05_openarea_ambush_strong_Boomer",
+      "ambush": true,
+      "stats": {
+        "zones.Level": 1,
+        "zones.NPCSpawnFrequencySec": 15,
+        "zones.MinimumBlockedSeconds": 60,
+        "zones.NPCCountPercent": 10,
+        "zones.SpawnChancePercent": 10,
+        "zones.EliteChance": 20,
+        "zones.MegaEliteChance": 2,
+        "zones.IsAmbush": true
+      }
+    },
+    {
+      "id": "z203",
+      "x": 55.5,
+      "y": 80.5,
+      "zone": "c01_m05_openarea_ambush_strong_Boomer",
+      "ambush": true,
+      "stats": {
+        "zones.Level": 1,
+        "zones.NPCSpawnFrequencySec": 15,
+        "zones.MinimumBlockedSeconds": 60,
+        "zones.NPCCountPercent": 10,
+        "zones.SpawnChancePercent": 10,
+        "zones.EliteChance": 20,
+        "zones.MegaEliteChance": 2,
+        "zones.IsAmbush": true
+      }
+    },
+    {
+      "id": "z223",
+      "x": 55.5,
+      "y": 83.5,
+      "zone": "c01_m05_openarea_ambush_strong_Boomer",
+      "ambush": true,
+      "stats": {
+        "zones.Level": 1,
+        "zones.NPCSpawnFrequencySec": 15,
+        "zones.MinimumBlockedSeconds": 60,
+        "zones.NPCCountPercent": 10,
+        "zones.SpawnChancePercent": 10,
+        "zones.EliteChance": 20,
+        "zones.MegaEliteChance": 2,
+        "zones.IsAmbush": true
+      }
+    },
+    {
+      "id": "z224",
+      "x": 62.5,
+      "y": 83.5,
+      "zone": "c01_m05_openarea_ambush_strong_Boomer",
+      "ambush": true,
+      "stats": {
+        "zones.Level": 1,
+        "zones.NPCSpawnFrequencySec": 15,
+        "zones.MinimumBlockedSeconds": 60,
+        "zones.NPCCountPercent": 10,
+        "zones.SpawnChancePercent": 10,
+        "zones.EliteChance": 20,
+        "zones.MegaEliteChance": 2,
+        "zones.IsAmbush": true
+      }
+    },
+    {
+      "id": "z230",
+      "x": 35.5,
+      "y": 84.5,
+      "zone": "c01_m05_openarea_strong_Boomer",
+      "ambush": false,
+      "stats": {
+        "zones.Level": 1,
+        "zones.NPCSpawnFrequencySec": 15,
+        "zones.MinimumBlockedSeconds": 30,
+        "zones.NPCCountPercent": 5,
+        "zones.SpawnChancePercent": 100,
+        "zones.EliteChance": 20,
+        "zones.MegaEliteChance": 2,
+        "zones.PatrolChance": 250
+      }
+    },
+    {
+      "id": "z239",
+      "x": 34.5,
+      "y": 85.5,
+      "zone": "c01_m05_openarea_ambush_strong_Boomer",
+      "ambush": true,
+      "stats": {
+        "zones.Level": 1,
+        "zones.NPCSpawnFrequencySec": 15,
+        "zones.MinimumBlockedSeconds": 60,
+        "zones.NPCCountPercent": 10,
+        "zones.SpawnChancePercent": 10,
+        "zones.EliteChance": 20,
+        "zones.MegaEliteChance": 2,
+        "zones.IsAmbush": true
+      }
+    },
+    {
+      "id": "z266",
+      "x": 75.5,
+      "y": 89.5,
+      "zone": "c01_m05_openarea_strong_Boomer",
+      "ambush": false,
+      "stats": {
+        "zones.Level": 1,
+        "zones.NPCSpawnFrequencySec": 15,
+        "zones.MinimumBlockedSeconds": 30,
+        "zones.NPCCountPercent": 5,
+        "zones.SpawnChancePercent": 100,
+        "zones.EliteChance": 20,
+        "zones.MegaEliteChance": 2,
+        "zones.PatrolChance": 250
+      }
+    },
+    {
+      "id": "z275",
+      "x": 51.5,
+      "y": 90.5,
+      "zone": "c01_m05_openarea_strong_Boomer",
+      "ambush": false,
+      "stats": {
+        "zones.Level": 1,
+        "zones.NPCSpawnFrequencySec": 15,
+        "zones.MinimumBlockedSeconds": 30,
+        "zones.NPCCountPercent": 5,
+        "zones.SpawnChancePercent": 100,
+        "zones.EliteChance": 20,
+        "zones.MegaEliteChance": 2,
+        "zones.PatrolChance": 250
+      }
+    },
+    {
+      "id": "z286",
+      "x": 68.5,
+      "y": 91.5,
+      "zone": "c01_m05_openarea_strong_Boomer",
+      "ambush": false,
+      "stats": {
+        "zones.Level": 1,
+        "zones.NPCSpawnFrequencySec": 15,
+        "zones.MinimumBlockedSeconds": 30,
+        "zones.NPCCountPercent": 5,
+        "zones.SpawnChancePercent": 100,
+        "zones.EliteChance": 20,
+        "zones.MegaEliteChance": 2,
+        "zones.PatrolChance": 250
+      }
+    },
+    {
+      "id": "z302",
+      "x": 42.5,
+      "y": 93.5,
+      "zone": "c01_m05_openarea_strong_Boomer",
+      "ambush": false,
+      "stats": {
+        "zones.Level": 1,
+        "zones.NPCSpawnFrequencySec": 15,
+        "zones.MinimumBlockedSeconds": 30,
+        "zones.NPCCountPercent": 5,
+        "zones.SpawnChancePercent": 100,
+        "zones.EliteChance": 20,
+        "zones.MegaEliteChance": 2,
+        "zones.PatrolChance": 250
+      }
+    }
+  ]
+}

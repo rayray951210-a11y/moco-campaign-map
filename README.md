@@ -1,5 +1,7 @@
 # mo.co 戰役地圖 · 五大支柱
 
+**[新對話從研究交接開始](research/README.md)** · [37 種怪物與友方配置](research/spawns.md) · [截圖索引](map-sources/README.md)
+
 非官方戰役地圖與個人記錄工具。v0.8.2。
 
 ## 狩獵方塊

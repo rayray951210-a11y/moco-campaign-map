@@ -1,0 +1,48 @@
+# 五大支柱研究交接
+
+2026-12-26 · [網站](https://rayray951210-a11y.github.io/moco-campaign-map/) · [地圖程式基準 v0.8.2](https://github.com/rayray951210-a11y/moco-campaign-map/tree/54357700e255526e41b4874673bdad21f7cb819f) · [上游程式基準](https://github.com/jiaweing/megacharged/tree/a7d377867797de97ab03231d21009e3dcc75dbf2)。本次查詢實體回傳 gameVersion 14.4.0，舊底圖註記 14.4.0.1，兩者分開追蹤。上游 HEAD 不保證等同線上 API 部署版。
+
+## 新對話可貼
+
+> 請讀本倉庫 research/README.md 和 research/spawns.md，先跑 node research/audit.mjs。優先研究迷霧生成器與怪物實體的對應，先用神聖花園及神像殿堂的劇毒花叢作正例、毒性樹苗作未檢出對照。區分區域、迷霧編號、生成器與座標，列出可重現證據。不要把區域配置量畫成點。修改前先看目前 main 和根 README，保留既有標記與備份相容性。
+
+## 先讀哪裡
+
+- [戰役生成表](spawns.md)有 37 種 × 11 區的彙整、原始資料和查詢方式。這是網站既有名單的調查，未宣稱涵蓋遊戲全部物種。
+- [根 README](../README.md) 有路線表、重建方式、版本沿革。[圖資索引](../map-sources/README.md) 有逐區截圖檔號、雷達及補拍缺口。舊文件內的「待補」要與後來的局部補孔和玩家更正交叉核對。
+- [quest-reference.json](../quest-reference.json) 保留每區來源與任務步驟。[hunt.js](../hunt.js) 查 spots、rooms、drops、quests、stories、art。[app.js](../app.js) 查 localNames、makeCatalog、openQuest、drawQuest、drawHunt。篩選結果數字不能直接拿來當場上數量。
+- [Megacharged](https://github.com/jiaweing/megacharged) 是社群資料庫及匯入工具。來源說明見 [上游 README](https://github.com/jiaweing/megacharged/blob/a7d377867797de97ab03231d21009e3dcc75dbf2/README.md)。倉庫沒有打包完整遊戲資料。公開 API 和原始碼可以互相核對。
+
+## 目前最重要的修正
+
+1. [markers.ts 245–317](https://github.com/jiaweing/megacharged/blob/a7d377867797de97ab03231d21009e3dcc75dbf2/tools/extract/src/import/markers.ts#L245-L317) 讀 encounter.spawners。沒有 zone 的項目跳過。可辨識的角色先記入 encounter=true，再檢查座標，只有首領會產生這條流程的地圖圖釘。迷霧中的小怪不能只靠 map.markers 查。反過來，[一般地圖配置](https://github.com/jiaweing/megacharged/blob/a7d377867797de97ab03231d21009e3dcc75dbf2/tools/extract/src/import/markers.ts#L192-L209) 記為 false。zone 名含 encounters 不足以自行改寫此欄。
+2. [creatures.ts 70–86](https://github.com/jiaweing/megacharged/blob/a7d377867797de97ab03231d21009e3dcc75dbf2/tools/extract/src/import/creatures.ts#L70-L86) 依 area、zone、encounter、randomEvent 彙總。placements 表示配置筆數，unplaced 只保留來源、加零。匯總後沒有逐場 fog ID 或每隻的實際座標。不可從怪物數量倒推迷霧位置。
+3. [劇毒種子](https://mocodb-api.titan.tf/api/entities/material/toxic-seed) 有三個材料來源。[神聖花園](https://mocodb-api.titan.tf/api/entities/area/sanctum-gardens-campaign-1) 的 dailyJobs 也列三種，這只證明材料關聯。劇毒花朵有花園非遭遇 18。劇毒花叢有花園非遭遇 2、遭遇 13，神像殿堂遭遇 7。後者 zone 尾碼竟為 ToxicBlossom，歸屬要看實體 TID_SHOOTING_PLANT_HARD，不能只比字串。
+4. [毒性樹苗](https://mocodb-api.titan.tf/api/entities/monster/toxic-sapling) 為 ShootingPlant / TID_SHOOTING_PLANT。只有非戰役青翠廢墟 W01_OA02 的 W01_OA2_ResourceNodeEvent 20，以及 Team Wolf 道場 W00_DG_DOJO_WOLFSTICK1 的 Strong1 3，均為 false。戰役 11 區兩類均未檢出。技能召喚、未解析腳本仍待查。花園 fog5 有 5 個生成器且可見暴走藤蔓，不能推論剩下四個的種類。
+5. 優先追 [zone-creatures.ts](https://github.com/jiaweing/megacharged/blob/a7d377867797de97ab03231d21009e3dcc75dbf2/tools/extract/src/import/zone-creatures.ts)、[markers.ts](https://github.com/jiaweing/megacharged/blob/a7d377867797de97ab03231d21009e3dcc75dbf2/tools/extract/src/import/markers.ts) 和 [上游建置入口](https://github.com/jiaweing/megacharged/blob/a7d377867797de97ab03231d21009e3dcc75dbf2/tools/extract/src/import/build.ts)。要找的最小證據為同版本 area key、encounter.code、spawner index、zone、character、實體 key 和可用的 x/y。多角色共用一個 spawner 時保留一對多。缺座標只列區域或場次。技能召喚另追角色技能和召喚目標，不能從掉落表推斷。
+
+## 玩家實測與更正
+
+以下來自玩家截圖、回報和遊戲觀察。未收錄對話原圖或玩家識別資訊。圖資索引以外的圖片若要重新量測需另取原圖。
+
+- 紊亂隧道強壯精靈共 4 隻。fog9 防守 3 隻並擊殺 18，fog11 防守 1 隻並擊殺 1。API 同區配置 4，分場依玩家畫面和輪廓配對。戰鬥精靈收集 20 個精靈球棒，目標砍伐怪，獎勵升級核心。主線另一步 fog10 與活潑精靈擊敗大紅怪，勿與 fog11 合併。
+- 神殿舞者在落地區 fog9、蒸汽密室 fog3 各一位，蒂庫任務。落地區右孔是圖騰柱，左孔是站點工具箱，均保留障礙。資料庫另有神廟邊緣非遭遇配置 0，不能據此新增第三個點或抹掉玩家證據。
+- 園丁與精靈依花園、青翠廢墟分名，同為精靈圍巾。花園左上精靈與大紅怪共點為玩家觀察，左下大紅怪會遊走。共點不證明共用上限。保留友方與敵人分類，混沌系列目前沒有一般戰利品。繁中譯名以玩家提供為先，大泰瑞電池暫譯。
+- [HX 影片](https://www.youtube.com/watch?v=SsrMz6uOUIE) 可輔助看常見範圍。玩家補報廢墟中上毀滅者、隧道右中巨型爆爆獸、多圖大紅怪，需核對遊走和版本。現有點位優先用公開資料，不把影片圈當出生界線。
+- 任務圈外同圖擊殺仍可能掉暫時道具，換區不計為玩家回報。精靈球棒提示區包含當時地圖 20 個野外砍伐怪標記，外有 z39，是否能掉尚未驗證。精靈面具 5、7、10 三階段前兩段指定砍伐怪、爆爆獸，第三段來源不明。12 個提示區含 7 圓、5 多邊形，六條任務線共 27 步，非完整主線。
+
+## 地圖與巡圖
+
+- 先看戰役 100% 探索圖，圖示遮擋處用瞬間回家雷達、舊版高清圖交叉核對。過渡圖多數無怪，仍要保留通行與小洞。精靈洞穴中右傳送門旁裂孔有改版，不能整張套舊圖。站點工具箱實體缺口不可一律補掉，狹縫與斜菱孔先查像素和地格。保留截圖輪廓，只有疑點才近似。花園至隧道跳過先祖之焰的彎線尚未核准，預設不畫。
+- 戰役原生座標換算見 [campaign-1](https://mocodb-api.titan.tf/api/entities/campaign/campaign-1) 的 worldX、worldY。局部點 (u,v) 對應 x = 375 + 2(worldX + u)，y = 347 − 2(worldY + v)。另依 app.js 的區域 bounds 投影到不同底圖，勿把像素當原生格。
+- 雷達穿牆由玩家確認，步行仍須避牆。半徑 32 格為估值，30 格保守比較。無標點怪物的逐點巡迴、可標點怪物的半徑巡迴與地形覆蓋是三個不同問題。目前巡圖主體是地形覆蓋近似解。日常多出生點宜環線，戰役可任意處傳至指定站，路線可分段，不把瞬移算覆蓋。不要宣稱全域最短。
+- 下一步用多張同版本雷達與大圖共同地標估計每格像素，記錄誤差。先比 30/32 格、完整與捨棄邊角覆蓋，再依實測移速、傳送時間比較。
+
+## 尚未解決的生成機制
+
+同 zone 可能僅共用設定。日常任務王難找是觀察，尚無證據要求玩家先殺其他王。每日圖與戰役分開驗證。建議多人在同一分流同步看候選點，交替比較只擊殺目標與同時清其他王。每輪保留零目擊和中途離場，分開記首次出現、巡邏、死亡與再次目擊。控制任務、迷霧進度和其他玩家干擾，再比較等待時間和同時在場上限。[空白記錄表](observations.csv) 不含玩家帳號。
+
+## 維護原則
+
+- 單區找怪、方塊複選、怪物或戰利品優先，預設野外首領。避免重新加回密集圈線、常駐小字或多個任務下拉。攻略收合保留覆蓋，結束還原清單與視角。圖示開關在圖層，失敗退回符號。保留 [Supercell 非官方聲明](https://supercell.com/en/fan-content-policy/) 和來源，外連及網域授權未獨立確認。
+- 改動後跑 node plan-smoke.cjs。特別檢查手機窄屏、觸控平移、圖示失敗、任務切換後結束、個人備份、全顯示效能。手機版尚待實機確認。前端發版要同步 index.html 引用與 sw.js 快取版本。本次只補研究文件，未改網站。

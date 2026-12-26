@@ -388,7 +388,8 @@ function showArt(box,img){
  box.replaceChildren(img.isConnected?img.cloneNode():img);
 }
 function requestArt(src,box,priority='auto'){
- if(!src||!/^\/api\/art\/(icon|still)\//.test(src))return;
+ const local=typeof src==='string'&&src.startsWith('data:image/webp;base64,');
+ if(!src||!local&&!/^\/api\/art\/(icon|still)\//.test(src))return;
  const key=artKey(src);let entry=artCache.get(key);
  if(entry?.state==='error'&&Date.now()-entry.failed>30000){artCache.delete(key);entry=null}
  if(entry){
@@ -401,7 +402,7 @@ function requestArt(src,box,priority='auto'){
  entry={img,state:'loading',waiters:box?[box]:[]};artCache.set(key,entry);
  img.onload=()=>{entry.state='ready';for(const b of entry.waiters)showArt(b,img);entry.waiters=[]};
  img.onerror=()=>{entry.state='error';entry.failed=Date.now();entry.waiters=[]};
- img.src='https://mocodb-api.titan.tf'+src;
+ img.src=local?src:'https://mocodb-api.titan.tf'+src;
 }
 // Start model requests for near-viewport tiles only. Cached art is attached immediately.
 const artObserver=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
@@ -422,18 +423,20 @@ function warmInitialArt(){
  // Only the first rows of the initial boss list; leave the remaining models and loot to the observer.
  for(const key of ['Heavy Scorcher','Big Red','Heavy Boomer','Slayer'])requestArt(window.huntData.modelArt[key]?.[0],null,'high');
 }
+function lootArt(key){return key==='Chapter of the Annals'?window.huntData.excavationArt.annalsIcon:window.huntData.art[key]}
 function artTile(key,drop){
  const box=html('b','tileIcon',iconFor(drop));
- queueArt(window.huntData.art[key],box);
+ queueArt(lootArt(key),box);
  return box;
 }
 function mobArt(row){
  const wrap=html('span','mobArt'),model=html('b','tileIcon modelIcon',row.special?.icon||(row.drops.length?'◆':'✦'));
- const data=window.huntData.modelArt[row.en];
+ const data=row.special?[window.huntData.excavationArt.detectorModel,1,0,0]:window.huntData.modelArt[row.en];
  model.style.color=row.special?.color||colors[row.en];
  if(data){
   const [src,scale,x,y]=data;
-  model.setAttribute('style','--model-scale:'+scale+';--model-x:'+x+'%;--model-y:'+y+'%;color:'+colors[row.en]);
+  model.setAttribute('style','--model-scale:'+scale+';--model-x:'+x+'%;--model-y:'+y+'%;color:'+(row.special?.color||colors[row.en]));
+  if(row.special)model.title='探測儀實機模型截圖';
   queueArt(src,model);
  }
  wrap.append(model);
@@ -441,7 +444,7 @@ function mobArt(row){
   const side=html('b','mobLoot');
   for(const drop of row.drops){
    const tile=html('b','tileIcon lootBadge',iconFor(drop));
-   tile.title=drop[1];queueArt(window.huntData.art[drop[0]],tile,'low');side.append(tile);
+   tile.title=drop[1];queueArt(lootArt(drop[0]),tile,'low');side.append(tile);
   }
   wrap.append(side);
  }
@@ -554,7 +557,7 @@ function bindQuest(){
  $('storyClear').onclick=()=>openQuest(null);
  $('artMode').checked=true;
  try{$('artMode').checked=localStorage.getItem('moco-art')!=='no'}catch{}
- $('artMode').onchange=()=>{try{localStorage.setItem('moco-art',$('artMode').checked?'yes':'no')}catch{}listHunt()};
+ $('artMode').onchange=()=>{try{localStorage.setItem('moco-art',$('artMode').checked?'yes':'no')}catch{}listHunt();showExcavationArt(picked)};
  showStory();
 }
 function iconFor(drop){return icons[window.huntData.drops.indexOf(drop)]||'◆'}
@@ -678,6 +681,17 @@ function drawHunt(){
   }
  }
 }
+function showExcavationArt(row){
+ const panel=$('huntArt');
+ panel.replaceChildren();
+ panel.hidden=!row?.special||!$('artMode').checked;
+ if(panel.hidden)return;
+ const art=window.huntData.excavationArt;
+ for(const [src,label] of [[art.detectorModel,'探測儀實機模型'],[art.detectorIcon,'探測儀操作圖示'],[art.annalsIcon,'編年史篇章']]){
+  const box=html('span','tileIcon');box.title=label;box.setAttribute('aria-label',label);box.setAttribute('role','img');
+  requestArt(src,box);panel.append(box);
+ }
+}
 function refreshHunt(){
  listHunt();drawBosses();sizeSymbols();
 }
@@ -686,6 +700,7 @@ function chooseHunt(row){
  $('huntSelected').hidden=!row||!!quest&&row.en===quest.mob[0];
  $('huntAreas').replaceChildren();
  refreshHunt();
+ showExcavationArt(row);
  if(!row)return;
  $('huntName').textContent=row.name;
 

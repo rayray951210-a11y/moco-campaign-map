@@ -148,6 +148,29 @@ eval(src.replace('init();\n})();',`init().then(()=>{
  const third=mobArt(artRow('Toxic Bloom')).children[0];assert.equal(third.children.length,1);assert.equal(requests,beforeRequests+1);
  const missing=mobArt(artRow('Drog')).children[0];artObserver.enter(missing);testImg.onerror();assert.equal(missing.children.length,0);assert(missing.textContent);
  $('artMode').checked=false;const noArt=mobArt(artRow('Juggler')).children[0];assert.equal(noArt.children.length,0);assert(!artObserver.targets.has(noArt));assert.equal(requests,beforeRequests+2);
+ // Excavation art is genuinely local WebP from player captures, not a monster model.
+ const ea=window.huntData.excavationArt;
+ assert.equal(Object.keys(ea).length,3);
+ let artBytes=0;
+ for(const url of Object.values(ea)){
+  assert(url.startsWith('data:image/webp;base64,'));
+  const bytes=Buffer.from(url.split(',')[1],'base64');
+  assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.toString('ascii',8,12),'WEBP');artBytes+=bytes.length;
+ }
+ assert(artBytes<15000);
+ $('artMode').checked=true;
+ const annalsRow=artRow('Annals Excavation'),artStart=requests,annalsCard=mobArt(annalsRow);
+ const detector=annalsCard.children[0],chapter=annalsCard.children[1].children[0];
+ artObserver.enter(detector);assert.equal(testImg.src,ea.detectorModel);testImg.onload();
+ artObserver.enter(chapter);assert.equal(testImg.src,ea.annalsIcon);testImg.onload();
+ const annalsLoot=artTile('Chapter of the Annals',annalsRow.drops[0]);
+ assert.equal(annalsLoot.children[0].src,ea.annalsIcon);assert.equal(requests,artStart+2);
+ showExcavationArt(annalsRow);assert(!$('huntArt').hidden);assert.equal($('huntArt').children.length,3);
+ assert.equal(testImg.src,ea.detectorIcon);testImg.onload();assert.equal(requests,artStart+3);
+ $('artMode').checked=false;showExcavationArt(annalsRow);assert($('huntArt').hidden);assert.equal($('huntArt').children.length,0);
+ const noLocal=mobArt(annalsRow);assert.equal(noLocal.children[0].textContent,'🧭');assert.equal(noLocal.children[0].children.length,0);
+ assert(!artObserver.targets.has(noLocal.children[0]));assert.equal(requests,artStart+3);
+ console.log('Excavation local WebP, both card modes, detail art, art toggle and shared cache OK');
  document.createElement=originalCreate;
  // A returning camera/layer selection must not throw or rebuild unchanged data.
  $('regionJump').value='garden';$('regionJump').onchange();$('regionJump').value='';$('regionJump').onchange();assert.equal(camera.z,1);
@@ -192,8 +215,9 @@ eval(src.replace('init();\n})();',`init().then(()=>{
  $('wild').checked=true;$('wild').onchange();fog(false);
  $('byMob').onclick();selectGroup('挖掘');
  assert.equal(results().length,1);assert.equal(screenPoints.length,1);
+ $('artMode').checked=true;$('artMode').onchange();
  const detectorTile=$('huntResults').children[0];
- detectorTile.children[0].onclick();assert(picked.special);assert($('huntLoot').textContent.includes('30'));
+ detectorTile.children[0].onclick();assert(picked.special);assert(!$('huntArt').hidden);assert($('huntLoot').textContent.includes('30'));
  assert($('huntGuide').textContent.includes('金光'));
  assert.equal(screenPoints.length,1);
  for(const map of ['old','hybrid','grid','new']){

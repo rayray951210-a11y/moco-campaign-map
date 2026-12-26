@@ -181,7 +181,17 @@ function openEdit(id){const p=markers.find(x=>x.id===id);if(!p)return;editingId=
 function addAt(p){if(!ready||p.x<0||p.x>W||p.y<0||p.y>H){toast('請在地圖範圍內標記');return}snapshot();const name=$('quickName').value.trim()||'未命名';const m=normalize({id:freshId(),x:p.x,y:p.y,name,color:$('quickColor').value,note:''});markers.push(m);hidden.delete(m.name);selectedId=m.id;changed();if(!$('quickName').value.trim())openEdit(m.id);else toast('已新增 '+m.name)}
 function tap(ev,target){
  if(mode==='browse'&&pickStart&&sweep){
-  const p=world(ev.clientX,ev.clientY),grid=walkGrid(sweep.region.id);
+  const p=world(ev.clientX,ev.clientY);
+  if(sweep.cross){
+   for(const r of native){
+    const pt=roadPoint(r.id,[p.x,p.y]);
+    if(pt&&Math.hypot(pt[0]-p.x,pt[1]-p.y)<=1.5){
+     crossStart={id:r.id,pt};setPicking(false);paintSweep();return;
+    }
+   }
+   return toast('請點選道路');
+  }
+  const grid=walkGrid(sweep.region.id);
   const i=grid.key(p.x,p.y),pt=grid.xy(i);
   if(!grid.open[i]||Math.hypot(pt[0]-p.x,pt[1]-p.y)>1.5)return toast('請點選區內道路');
   customStart=pt;setPicking(false);paintSweep();return;
@@ -199,7 +209,7 @@ function tap(ev,target){
   if(near.length){toast([...new Set(near.map(t=>lootFirst&&t.drop?t.drop[1]+' · '+t.name:t.name))].join('、'));return}
  }
 
- if(sweep&&$('trip').value==='1'&&mode==='browse'&&!target?.closest?.('[data-id],[data-boss],[data-portal]')){
+ if(sweep&&!sweep.cross&&$('trip').value==='1'&&mode==='browse'&&!target?.closest?.('[data-id],[data-boss],[data-portal]')){
   loopAnchor=world(ev.clientX,ev.clientY);paintSweep();return
  }
  const p=project(world(ev.clientX,ev.clientY),regions,legacy);const boss=target?.closest?.('[data-boss]');if(boss&&mode==='browse'){details(boss.record);return}const id=target?.closest?.('[data-id]')?.dataset.id,portal=target?.closest?.('[data-portal]');if(mode==='move'){const m=markers.find(q=>q.id===movingId);if(m&&p.x>=0&&p.x<=W&&p.y>=0&&p.y<=H){snapshot();m.x=+p.x.toFixed(2);m.y=+p.y.toFixed(2);setMode('browse');changed();toast('已移動標記')}else toast('請選擇地圖內的位置');return}if(id){openEdit(id);return}if(mode==='add'){addAt(p);return}if(portal){toast(portal.querySelector('title').textContent);return}if(selectedId){selectedId=null;render()}}
@@ -1326,6 +1336,7 @@ function drawBosses(){
  drawHunt();
  if(sweep&&prevPoints!==mapLootPoints&&$('sweepRegion').value){
   if($('trip').value==='3')paintSweep();
+  else if(sweep.cross)$('targetTrip').disabled=!mapLootPoints.length;
   else $('targetTrip').disabled=!mapLootPoints.some(p=>zoneOf(p)===sweep.region.id);
  }
  const shown=new Map(currentHunts().map(r=>[r.en,r]));
@@ -1372,6 +1383,16 @@ function showProgress(f){
   if(pos>=l.offset)active=i;
   l.done.setAttribute('stroke-dasharray',walk+' '+(l.d+1));
  }
+ if(sweep.cross&&sweep.active!==active){
+  const leg=legs[active];
+  legs[sweep.active]?.button?.setAttribute('aria-pressed','false');
+  leg.button?.setAttribute('aria-pressed','true');
+  $('sweepTitle').textContent='跨區 · '+leg.title+(sweep.partial?' · 部分點位':'');
+  if(sweep.follow&&legs[sweep.active]?.id!==leg.id)centerSweep(native.find(r=>r.id===leg.id));
+  $('prevLeg').disabled=!legs.slice(0,active).some(l=>l.button);
+  $('nextLeg').disabled=!legs.slice(active+1).some(l=>l.button);
+  sweep.active=active;
+ }
  const {pts,offset}=legs[active];
  let left=Math.max(0,pos-offset),[x,y]=pts[0];
  for(let i=1;i<pts.length;i++){
@@ -1381,7 +1402,7 @@ function showProgress(f){
  }
  traveller.setAttribute('transform','translate('+x+' '+y+')');
  $('sweepSlider').value=Math.round(1000*f);
- $('sweepPosition').textContent=legs.length>1?'第 '+(active+1)+' / '+legs.length+' 段':Math.round(pos/2)+' / '+Math.round(len/2)+' 格';
+ $('sweepPosition').textContent=sweep.cross?'':legs.length>1?'第 '+(active+1)+' / '+legs.length+' 段':Math.round(pos/2)+' / '+Math.round(len/2)+' 格';
 }
 function playSweep(){
  if(!sweep||!sweep.len)return;
@@ -1397,9 +1418,10 @@ function playSweep(){
  }
  frame=requestAnimationFrame(tick);
 }
-function centerSweep(){
+function centerSweep(area){
  if(!sweep)return;
- const [x,y,X,Y]=sweep.region.bounds,rect=map.getBoundingClientRect();
+ if(!area?.bounds)sweep.follow=false;
+ const [x,y,X,Y]=area?.bounds||sweep.region.bounds,rect=map.getBoundingClientRect();
  const zoom=Math.min(Math.max(100,rect.width-56)/(X-x+14),Math.max(90,rect.height-155)/(Y-y+14));
  focus((x+X)/2,(y+Y)/2+18/zoom,zoom/currentFit());
 }
@@ -1455,6 +1477,15 @@ function clearWalk({open,w},i,j){
 function nearestScan(grid,start,remaining,limit,jumps=[],penalty=0){
  const {open,w,xy}=grid,dist=new Float64Array(open.length),prev=new Int32Array(open.length);
  dist.fill(Infinity);dist[start]=0;
+ // Skip rows outside the scan radius before computing squared distances.
+ const radius=Math.sqrt(limit);
+ function covered(x,y){
+  for(let j=0;j<remaining.length;j++){
+   const p=remaining[j],dy=y-p.cy;
+   if(dy>=-radius&&dy<=radius&&(x-p.cx)**2+dy*dy<=limit)return true;
+  }
+  return false;
+ }
  const heap=[[0,start]];
  prev[start]=-1;
  for(const j of jumps)if(open[j]&&dist[j]>penalty){
@@ -1474,7 +1505,7 @@ function nearestScan(grid,start,remaining,limit,jumps=[],penalty=0){
   }
   if(cost>dist[i])continue;
   const [x,y]=xy(i);
-  if(remaining.some(p=>(x-p.cx)**2+(y-p.cy)**2<=limit)){
+  if(covered(x,y)){
    const path=[i];
    while(prev[path.at(-1)]!==-1)path.push(prev[path.at(-1)]);
    // Keep each scan endpoint while skipping unnecessary bends inside this leg.
@@ -1505,12 +1536,16 @@ function nearestScan(grid,start,remaining,limit,jumps=[],penalty=0){
 const zoneOf=p=>p.zone||p.record?.id;
 const walkLength=pts=>pts.slice(1).reduce((d,[x,y],i)=>d+Math.hypot(x-pts[i][0],y-pts[i][1])/2,0);
 const stationName=index=>String.fromCharCode(65+index);
-let targetStyle=0;
-function targetWalk(id,rad,style=0,cap=0,penalty=0){
+let targetStyle=2;
+const patrolCache=new Map();
+function targetWalk(id,rad,style=0,cap=0,penalty=0,origin=customStart){
  const targets=mapLootPoints.filter(p=>zoneOf(p)===id);
  if(!targets.length)return null;
+ // Routes depend on native coordinates, not card selection order, images or zoom.
+ const cacheKey=JSON.stringify([id,rad,style,cap,penalty,origin,targets.map(p=>[p.cx,p.cy])]);
+ if(patrolCache.has(cacheKey))return patrolCache.get(cacheKey);
  const grid=walkGrid(id),{open,key,xy}=grid,limit=(2*rad)**2;
- const stations=window.warps[id]?.starts||[],starts=customStart?[customStart]:stations;
+ const stations=window.warps[id]?.starts||[],starts=origin?[origin]:stations;
  const jumps=stations.map(p=>key(...p));
  let best=null,bestCost=Infinity;
  // Always compare the jump heuristic against the same trip made entirely on foot.
@@ -1535,30 +1570,227 @@ function targetWalk(id,rad,style=0,cap=0,penalty=0){
    const count=targets.length-remaining.length;
    const distance=paths.reduce((d,p)=>d+walkLength(p),0),cost=distance+(paths.length-1)*penalty;
    if(!best||count>best[1]||count===best[1]&&cost<bestCost){
-    best=[distance,count,targets.length,paths[0],customStart?'自選':stationName(index),paths];
+    best=[distance,count,targets.length,paths[0],origin?'自選':stationName(index),paths];
     bestCost=cost;
    }
   }
  }
- return best?.[1]?best:null;
+ if(!best?.[1])return null;
+ if(patrolCache.size>=64)patrolCache.delete(patrolCache.keys().next().value);
+ patrolCache.set(cacheKey,best);
+ return best;
 }
 // Keep the existing full-coverage traversal intact and connect its entrance to a road or station.
 const stationLinks=new Map();
-function approach(id,points,loop){
- const grid=walkGrid(id),p=points[0],starts=customStart?[customStart]:window.warps[id]?.starts;
+function approach(id,points,loop,origin=customStart){
+ const grid=walkGrid(id),p=points[0],starts=origin?[origin]:window.warps[id]?.starts;
  if(!starts?.length)return null;
  const linkKey=id+'|'+p;
- let line=!customStart&&stationLinks.get(linkKey);
+ let line=!origin&&stationLinks.get(linkKey);
  if(!line){
   const nearest=nearestScan(grid,grid.key(...p),starts.map(([cx,cy])=>({cx,cy})),0);
   if(!nearest)return null;
   line=[p,...nearest.leg].reverse();
-  if(!customStart)stationLinks.set(linkKey,line);
+  if(!origin)stationLinks.set(linkKey,line);
  }
  const letter=stationName(starts.findIndex(([x,y])=>x===line[0][0]&&y===line[0][1]));
  const walk=[...line.slice(0,-1),...points];
  if(loop)walk.push(...line.slice(0,-1).reverse());
  return {walk,letter,extra:walkLength(line)*(loop?2:1)};
+}
+// The first raw link bypasses Flame and is not confirmed. Use only displayed crossings.
+const crossings=[
+ ['landing','edge'],['interior','edge'],['ruins','interior'],['garden','idols'],
+ ['idols','cave'],['ruins','corrupt'],['corrupt','tunnels'],['tunnels','flame'],
+ ['flame','garden'],['cave','vapor']
+];
+let gates,firstZone='',crossStart=null;
+const excludedZones=new Set();
+function roadPoint(id,[x,y]){
+ const g=walkGrid(id),center=g.key(x,y);
+ let pt=null,min=3;
+ for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
+  const k=center+dy*g.w+dx;
+  if(!g.open[k])continue;
+  const [u,v]=g.xy(k),d=Math.hypot(x-u,y-v);
+  if(d<min){min=d;pt=[u,v]}
+ }
+ return pt;
+}
+function connectionsFrom(start){
+ if(!gates){
+  gates=new Map(native.map(r=>[r.id,[]]));
+  crossings.forEach(([a,b],i)=>{
+   const [x,y]=window.campaign.links[i+1];
+   const from=roadPoint(a,x),to=roadPoint(b,y);
+   if(!from||!to)return;
+   gates.get(a).push({id:b,from,to});gates.get(b).push({id:a,from:to,to:from});
+  });
+ }
+ const paths=new Map([[start,[]]]);
+ for(const [id,path] of paths)for(const exit of gates.get(id)){
+  if(!paths.has(exit.id))paths.set(exit.id,[...path,exit]);
+ }
+ return paths;
+}
+function campaignPlan(ids,{targeted,style,reach,cap,penalty,rad,goal}){
+ const warp=style===2,pending=new Set(ids),legs=[];
+ if(!pending.size)return null;
+ // Without a preferred start, begin at an end of the selected subtree.
+ const maxRange=id=>{const paths=connectionsFrom(id);return Math.max(...ids.map(z=>paths.get(z)?.length||0))};
+ const candidates=ids.filter(id=>window.warps[id]);
+ const preferred=pending.has(firstZone)&&window.warps[firstZone]?firstZone:null;
+ const first=crossStart?.id||preferred||candidates.sort((a,b)=>maxRange(b)-maxRange(a))[0]||'garden';
+ let here=first,point=crossStart?.pt,partial=false;
+ const add=(id,pts,jump=false,bridge=false)=>{
+  const last=legs.at(-1);
+  if(!jump&&!bridge&&last&&!last.bridge&&last.id===id)last.pts.push(...pts.slice(1));
+  else legs.push({id,pts:[...pts],jump,bridge});
+  here=id;point=pts.at(-1);
+ };
+ function connect(end){
+  const grid=walkGrid(here),s=grid.key(...point);
+  const path=nearestScan(grid,s,[{cx:end[0],cy:end[1]}],0);
+  if(!path)return false;
+  add(here,[point,...path.leg]);return true;
+ }
+ function travel(to){
+  const path=connectionsFrom(here).get(to);
+  if(!path)return false;
+  for(const gate of path){
+   if(!connect(gate.from))return false;
+   add(gate.id,[gate.from,gate.to],false,true);
+  }
+  return true;
+ }
+ if(!pending.has(first)&&point)add(first,[point]);
+ if(!pending.has(first)&&!point){
+  // When Flame is the only destination, approach it on foot from a real station.
+  const door=connectionsFrom(first).get('flame')[0].from;
+  const grid=walkGrid(first),stations=window.warps[first].starts;
+  const near=nearestScan(grid,grid.key(...door),stations.map(([cx,cy])=>({cx,cy})),0);
+  if(!near)return null;
+  point=grid.xy(near.i);
+ }
+ while(pending.size){
+  const routes=connectionsFrom(here);
+  const id=[...routes.keys()].find(z=>pending.has(z));
+  if(!id)return null;
+  pending.delete(id);
+  const info=window.warps[id],jump=warp&&!!info&&id!==here;
+  if(!jump&&id!==here&&!travel(id))return null;
+  const start=jump?null:point;
+  let paths;
+  if(targeted){
+   const plan=targetWalk(id,reach,warp?2:0,cap,penalty,start||null);
+   if(!plan)return null;
+   partial ||= plan[1]<plan[2];paths=plan[5];
+  }else if(warp&&info&&!start){
+   const cost=a=>a[0]+penalty*(a[3].length-1);
+   paths=info.db[rad+'-'+goal].filter(a=>a[3].length<=cap+1).reduce((a,b)=>cost(a)<=cost(b)?a:b)[3];
+  }else{
+   const path=window.sweeps[id][rad+'-0-'+goal][3];
+   const entry=approach(id,path,false,start||null);
+   if(!entry)return null;
+   paths=[entry.walk];
+  }
+  paths.forEach((pts,i)=>add(id,pts,jump||i>0));
+ }
+ if(style===1&&(!travel(first)||!connect(legs[0].pts[0])))return null;
+ return {legs,partial};
+}
+function crossControls(zones,targeted,style){
+ const ids=targeted?zones:native.map(r=>r.id);
+ if(ids.length&&ids.every(id=>excludedZones.has(id)))excludedZones.clear();
+ $('crossZones').replaceChildren();
+ for(const r of native.filter(r=>ids.includes(r.id))){
+  const b=html('button','',r.name);
+  b.setAttribute('aria-pressed',String(!excludedZones.has(r.id)));
+  b.onclick=()=>{
+   if(excludedZones.has(r.id))excludedZones.delete(r.id);
+   else if(ids.some(id=>id!==r.id&&!excludedZones.has(id)))excludedZones.add(r.id);
+   else return;
+   paintSweep();centerSweep();
+  };
+  $('crossZones').append(b);
+ }
+ $('warpBox').hidden=style!==2;
+ $('reverseSweep').hidden=$('loopTip').hidden=true;
+ $('autoStart').disabled=$('warpOption').disabled=$('startTools').hidden=false;
+ $('autoStart').setAttribute('aria-pressed',String(!crossStart&&!pickStart));
+ $('pickStart').setAttribute('aria-pressed',String(!!crossStart||pickStart));
+ $('targetTrip').disabled=!targeted&&!zones.length;
+ $('targets').hidden=targeted;$('outcome').hidden=false;
+ $('targets').replaceChildren();$('stepList').replaceChildren();
+ $('warpStats').textContent=$('outcome').textContent='';
+ if(!targeted)for(const g of [100,98,95]){
+  const b=html('button','',g===100?'全覆蓋':'≥ '+g+'%');
+  b.setAttribute('aria-pressed',String(+$('targets').dataset.goal===g));
+  b.onclick=()=>{$('targets').dataset.goal=g;paintSweep()};
+  $('targets').append(b);
+ }
+ return ids.filter(id=>!excludedZones.has(id));
+}
+function paintCampaign(){
+ const targeted=$('trip').value==='3',style=targeted?targetStyle:+$('trip').value;
+ const rad=+$('radius').value,reach=targeted?rad-+$('marginTiles').value:rad;
+ const speed=clamp(+$('walkSpeed').value||1,.1,100),delay=clamp(+$('jumpTime').value,0,120);
+ const cap=+$('jumpCap').value,goal=+$('targets').dataset.goal;
+ reflectMode();
+ const ids=crossControls([...new Set(mapLootPoints.map(zoneOf))],targeted,style);
+ const plan=campaignPlan(ids,{targeted,style,rad,reach,goal,cap,penalty:delay*speed});
+ const region={id:'cross',bounds:[0,0,W,H]};
+ sweep={region,legs:[],len:0,rad,reach,cross:true};
+ $('playSweep').hidden=$('sweepSlider').hidden=$('sweepPosition').hidden=!plan;
+ if(!plan){$('sweepTitle').textContent=ids.length?'無法連接區域':'請選擇目標或區域';return}
+ $('prevLeg').hidden=$('nextLeg').hidden=plan.legs.length<2;
+ const {legs}=plan,bg=$('sweepFootprint'),fg=$('sweepPath');
+ const areas=new Map(),colors=['#ffe085','#8fe4ff','#ff9bc8','#c6aeff','#b3f68a'];
+ let len=0,walk=0,jumps=0;
+ for(const leg of legs){
+  const {id,pts,jump,bridge}=leg,r=native.find(r=>r.id===id);
+  if(!areas.has(id)){
+   const clip=node('clipPath',{id:'clip-'+id,clipPathUnits:'userSpaceOnUse'});
+   clip.append(node('path',{d:r.display,'clip-rule':'evenodd'}));
+   const layer=node('g',{'clip-path':'url(#clip-'+id+')'});
+   bg.append(clip);
+   if(!targeted&&ids.includes(id))bg.append(node('path',{d:r.display,fill:'#dc784e','fill-rule':'evenodd'}));
+   bg.append(layer);areas.set(id,{layer,r});
+  }
+  const {layer}=areas.get(id),[x,y]=pts[0],d=walkLength(pts)*2,path='M'+pts.join('L');
+  if(jump){len+=Math.max(8,speed*delay*2);jumps++}
+  const color=bridge?'#a2ffff':colors[jumps%colors.length];
+  if(!bridge)layer.append(d?node('path',{d:path,fill:'none',stroke:'#357a78','stroke-width':4*reach,'stroke-linejoin':'round','stroke-linecap':'round'}):node('circle',{cx:x,cy:y,r:2*reach,fill:'#357a78'}));
+  const stroke=(c,w)=>node('path',{d:path,fill:'none',stroke:c,'stroke-width':w,'stroke-linecap':'round','stroke-linejoin':'round','vector-effect':'non-scaling-stroke'});
+  const done=stroke('#85ffdb',3),line=stroke(color,3);
+  if(bridge)line.setAttribute('stroke-dasharray','4 4');
+  if(d)fg.append(stroke('#142637',5),line,done);
+  const j=window.warps[id]?.starts.findIndex(([a,b])=>a===x&&b===y)??-1;
+  const origin=bridge?'通道':j>=0?'站 '+stationName(j):leg===legs[0]?'自選起點':'步行';
+  Object.assign(leg,{offset:len,d,done,title:r.name+' · '+origin});
+  len+=d;walk+=d/2;
+  if(bridge)continue;
+  if(jump||leg===legs[0]){
+   fg.append(node('circle',{cx:x,cy:y,r:3.5,fill:color,stroke:'#112434','stroke-width':1.4}),
+    node('text',{x,y:y-6,fill:color,stroke:'#102337','stroke-width':2,'paint-order':'stroke','text-anchor':'middle','font-size':8,'font-weight':800},(jumps+1)+(j>=0?'·'+stationName(j):'')));
+  }
+  const b=html('button','',(jump||leg===legs[0]?(jumps+1)+' · ':'')+leg.title);
+  b.style.color=color;
+  b.onclick=()=>{
+   stopSweep();showProgress(len?Math.min(1,(leg.offset+1e-7)/len):0);
+   if(matchMedia('(max-width:720px)').matches)panel(false);
+   centerSweep(r);sweep.follow=true;
+  };
+  leg.button=b;$('stepList').append(b);
+ }
+ const bounds=[...areas.values()].map(a=>a.r.bounds);
+ region.bounds=[0,1,2,3].map(i=>(i<2?Math.min:Math.max)(...bounds.map(b=>b[i])));
+ $('outcome').textContent='步行 '+walk.toFixed(1)+' 格 · 約 '+(walk/speed+delay*jumps).toFixed(1)+' 秒';
+ $('playSweep').disabled=$('sweepSlider').disabled=!len;
+ $('playSweep').hidden=$('sweepSlider').hidden=$('sweepPosition').hidden=!len;
+ const traveller=radarMarker(rad,reach);
+ Object.assign(sweep,{legs,len,traveller,partial:plan.partial});
+ showProgress(0);
 }
 function reflectMode(){
  const targeted=$('trip').value==='3',style=targeted?targetStyle:+$('trip').value;
@@ -1575,6 +1807,7 @@ function chooseRegion(){
  const zones=new Set(mapLootPoints.map(zoneOf)),targeted=$('trip').value==='3';
  $('targetTrip').disabled=!zones.size;
  $('areaButtons').replaceChildren();
+ $('crossRoute').hidden=targeted&&zones.size<2;
  for(const r of native){
   if(targeted&&!zones.has(r.id))continue;
   const b=html('button','',r.name);
@@ -1585,8 +1818,8 @@ function chooseRegion(){
 function startPatrol(){
  if(sweep){openPane('route');return}
  const zones=new Set(mapLootPoints.map(zoneOf));
- $('trip').value=zones.size?'3':'0';
- targetStyle=0;
+ $('trip').value=zones.size?'3':'2';
+ targetStyle=2;
  const zone=scope||(zones.size===1?[...zones][0]:'');
  if(zone)switchSweep(zone);
  else{chooseRegion();openPane('route')}
@@ -1602,7 +1835,13 @@ function paintSweep(){
  const bg=$('sweepFootprint'),fg=$('sweepPath');
  bg.replaceChildren();fg.replaceChildren();$('radarOverlay').replaceChildren();
  const id=$('sweepRegion').value;
+ const cross=id==='cross';
+ $('prevLeg').hidden=$('nextLeg').hidden=true;
+ $('zoneFilter').hidden=!cross;
+ $('jumpLabel').textContent=cross?'每區額外傳送上限':'途中傳送上限';
+ $('zeroJumps').textContent=cross?'區內步行':'全程步行';
  if(!id){sweep=null;return}
+ if(cross){paintCampaign();return}
  const reg=native.find(a=>a.id===id),db=window.sweeps[id],info=window.warps[id];
  $('warpOption').disabled=!info;
  if(!info&&$('trip').value==='2')$('trip').value='0';
@@ -1703,14 +1942,29 @@ function paintSweep(){
   fg.append(node('text',{x,y:y-4,fill:nums.length?colors[nums[0]-1]:'#becbd6',stroke:'#102234','stroke-width':2,'paint-order':'stroke','text-anchor':'middle','font-size':6,'font-weight':800},label),node('circle',{cx:x,cy:y,r:2.5,fill:nums.length?'#69caff':'#9baec0',stroke:'#142637'}));
  });
  $('playSweep').disabled=$('sweepSlider').disabled=$('reverseSweep').disabled=!len;
+ const traveller=radarMarker(rad,reach);
+ sweep={legs,len,traveller,region:reg,reach,rad};showProgress(0);
+}
+function radarMarker(rad,reach){
  const traveller=node('g');
  traveller.append(node('circle',{r:2*rad,fill:'#7beede','fill-opacity':.11,stroke:'#abfff1','stroke-width':1.7,'vector-effect':'non-scaling-stroke'}),node('circle',{r:1.5,fill:'#fff',stroke:'#16344e','stroke-width':.4}));
  if(reach<rad)traveller.append(node('circle',{class:'marginRing',r:2*reach,fill:'none',stroke:'#baffd3','stroke-dasharray':'3 2','stroke-width':.7}));
- $('radarOverlay').append(traveller);sweep={legs,len,traveller,region:reg,reach,rad};showProgress(0);
+ $('radarOverlay').append(traveller);return traveller;
 }
+let restoreWarp=false;
 function switchSweep(id){
  closeFog();
- customStart=null;setPicking(false);
+ if(sweep?.region.id==='flame'&&id&&id!=='flame'&&restoreWarp){
+  if($('trip').value==='3')targetStyle=2;
+  else $('trip').value='2';
+ }
+ restoreWarp=id==='flame'&&($('trip').value==='2'||$('trip').value==='3'&&targetStyle===2);
+ if(id==='cross'){
+  firstZone=sweep&&!sweep.cross?sweep.region.id:scope;
+  excludedZones.clear();
+  if(quest)openQuest(null);
+ }
+ customStart=crossStart=null;setPicking(false);
  loopAnchor=null;const was=!!sweep;
  $('sweepRegion').value=id;reversed=false;
  $('sweepSettings').hidden=$('sweepPanel').hidden=!id;
@@ -1724,25 +1978,35 @@ function switchSweep(id){
  if(!!id!==was){
   swapMap();render();
  }
- if(id&&scope&&scope!==id&&!quest){
+ if(id==='cross'&&scope){
+  scope=$('zonePick').value='';updateHuntScope();
+ }else if(id&&scope&&scope!==id&&!quest){
   scope=$('zonePick').value=id;
   updateHuntScope();
  }
  paintSweep();
  if(!id&&huntPane==='route')openPane('hunt');
- if(id&&!window.warps[id]&&!customStart)setPicking(true);
+ if(id&&id!=='cross'&&!window.warps[id]&&!customStart)setPicking(true);
  if(id&&matchMedia('(max-width:720px)').matches)panel(false);
  requestAnimationFrame(()=>id?centerSweep():fit());
 }
 function bindSweep(){
  $('pickStart').onclick=()=>{setPicking(!pickStart);if(pickStart)toast('點選道路作為起點');if(pickStart&&matchMedia('(max-width:720px)').matches)panel(false)};
- $('autoStart').onclick=()=>{customStart=null;setPicking(false);paintSweep()};
+ for(const [key,dir] of [['prevLeg',-1],['nextLeg',1]])$(key).onclick=()=>{
+  if(!sweep?.cross)return;
+  for(let i=sweep.active+dir;sweep.legs[i];i+=dir){
+   const button=sweep.legs[i].button;
+   if(button){button.onclick();break}
+  }
+ };
+ $('crossRoute').onclick=()=>{openPane('hunt');switchSweep('cross')};
+ $('autoStart').onclick=()=>{customStart=crossStart=null;firstZone='';setPicking(false);paintSweep()};
  for(const r of native)$('sweepRegion').add(new Option(r.name,r.id));
  $('targets').dataset.goal='100';
  $('sweepRegion').onchange=()=>{
   const id=$('sweepRegion').value;
   switchSweep(id);
-  if(!id){if(!mapLootPoints.length)$('trip').value='0';chooseRegion();openPane('route')}
+  if(!id){if(!mapLootPoints.length)$('trip').value='2';chooseRegion();openPane('route')}
  };
  $('quickRoute').onclick=startPatrol;
  $('routeBack').onclick=()=>openPane('hunt');
@@ -1758,9 +2022,10 @@ function bindSweep(){
  ['fastScan','normalScan','safeScan'].forEach((k,i)=>$(k).onclick=()=>applyMargin(i*6));
  $('radius').onchange=()=>{prefs.radar=+$('radius').value;store();paintSweep()};
  $('trip').onchange=()=>{if(sweep)paintSweep();else chooseRegion()};
- $('targetTrip').onclick=()=>{$('trip').value='3';$('trip').onchange()};
- $('areaTrip').onclick=()=>{$('trip').value='0';$('trip').onchange()};
+ $('targetTrip').onclick=()=>{if($('trip').value!=='3')targetStyle=+$('trip').value;$('trip').value='3';$('trip').onchange()};
+ $('areaTrip').onclick=()=>{if($('trip').value==='3')$('trip').value=String(targetStyle);$('trip').onchange()};
  ['singleTrip','loopTrip','warpOption'].forEach((k,i)=>$(k).onclick=()=>{
+  restoreWarp=false;
   if($('trip').value==='3')targetStyle=i;
   else $('trip').value=String(i);
   paintSweep();

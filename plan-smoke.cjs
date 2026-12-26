@@ -335,12 +335,68 @@ eval(src.replace('init();\n})();',`init().then(()=>{
  $('routeBack').onclick();$('exitSweep').onclick();assert(!sweep);
  const desktop=global.matchMedia;global.matchMedia=()=>({matches:true});
  $('huntTab').onclick();assert.equal($('panelToggle')['aria-expanded'],'true');
- $('huntNone').onclick();$('quickRoute').onclick();assert.equal($('trip').value,'0');
+ $('huntNone').onclick();$('quickRoute').onclick();assert.equal($('trip').value,'2');
  $('areaButtons').children[0].onclick();assert.equal($('panelToggle')['aria-expanded'],'false');
  $('routeTab').onclick();assert.equal($('panelToggle')['aria-expanded'],'true');
  $('closeSweep').onclick();assert.equal(huntPane,'hunt');
  global.matchMedia=desktop;selectGroup('首領');
- $('marginTiles').value='0';
+ $('walkSpeed').value='5';$('jumpTime').value='3';$('jumpCap').value='4';
+ function checkCampaign(loop=false){
+  assert(sweep.cross&&sweep.legs.length);
+  const legs=sweep.legs;
+  for(const [i,l] of legs.entries()){
+   if(l.bridge){
+    assert(!l.jump);
+    const from=legs[i-1].id;
+    assert(connectionsFrom(from).get(l.id).length===1);
+    assert.deepEqual(l.pts,[connectionsFrom(from).get(l.id)[0].from,connectionsFrom(from).get(l.id)[0].to]);
+   }else if($('trip').value==='3')checkRoute(l.id,[l.pts]);
+   if(!i||l.jump)assert(warps[l.id]?.starts.some(p=>p.join()===l.pts[0].join())||(!i&&crossStart));
+   else assert.deepEqual(legs[i-1].pts.at(-1),l.pts[0]);
+   assert(Number.isFinite(l.offset+l.d));assert(!loop||!l.jump);
+   if(l.button){l.button.onclick();assert($('sweepTitle').textContent.includes(l.title))}
+  }
+  if(loop)assert.deepEqual(legs.at(-1).pts.at(-1),legs[0].pts[0]);
+  showProgress(0);showProgress(.5);showProgress(1);
+  assert(!JSON.stringify($('sweepPath').children).includes('NaN'));
+  console.log('Campaign',legs.map(l=>(l.bridge?'→':l.jump?'⚡':' ')+l.id).join(''));
+ }
+ multi=new Set(['Heavy Boomer']);wholeKind=false;chooseHunt(null);
+ $('quickRoute').onclick();assert(!$('crossRoute').hidden);
+ $('crossRoute').onclick();assert.equal(targetStyle,2);
+ checkCampaign();assert.deepEqual(new Set(sweep.legs.map(l=>l.id)),new Set(['ruins','tunnels','cave']));
+ assert(sweep.legs.some(l=>l.jump));
+ showProgress(0);$('nextLeg').onclick();assert.equal(sweep.active,1);
+ $('prevLeg').onclick();assert.equal(sweep.active,0);
+ crossStart={id:'ruins',pt:warps.ruins.starts[2]};paintSweep();checkCampaign();
+ assert.deepEqual(sweep.legs[0].pts[0],crossStart.pt);
+ $('autoStart').onclick();
+ $('jumpCap').value='0';$('jumpCap').onchange();
+ assert.equal(sweep.legs.filter(l=>l.jump).length,2);
+ $('jumpCap').value='4';$('jumpCap').onchange();
+ for(const p of mapLootPoints)assert(sweep.legs.some(l=>l.id===zoneOf(p)&&l.pts.some(([x,y])=>Math.hypot(x-p.cx,y-p.cy)<=2*sweep.reach)));
+ $('singleTrip').onclick();checkCampaign();assert(!sweep.legs.some(l=>l.jump));assert(sweep.legs.some(l=>l.id==='corrupt'));
+ $('loopTrip').onclick();checkCampaign(true);
+ $('warpOption').onclick();$('crossZones').children[0].onclick();assert.equal(new Set(sweep.legs.map(l=>l.id)).size,2);
+ $('crossZones').children[0].onclick();checkCampaign();
+ $('huntNone').onclick();assert.equal(sweep.legs.length,0);
+ selectGroup('首領');checkCampaign();
+ $('areaTrip').onclick();assert.equal($('trip').value,'2');checkCampaign();
+ assert.equal(new Set(sweep.legs.map(l=>l.id)).size,11);
+ for(const id of Object.keys(warps))assert.equal(connectionsFrom(id).size,11);
+ for(const rad of [30,32])for(const goal of [95,98,100])for(const style of [0,1,2]){
+  const plan=campaignPlan(native.map(r=>r.id),{rad,goal,cap:4,penalty:15,style,targeted:false});
+  assert(plan);assert.equal(new Set(plan.legs.map(l=>l.id)).size,11);
+  assert(plan.legs.every(l=>!l.jump||style===2&&l.id!=='flame'));
+ }
+ console.log('18 full campaign settings OK');
+ $('singleTrip').onclick();checkCampaign();$('loopTrip').onclick();checkCampaign(true);
+ $('warpOption').onclick();$('exitSweep').onclick();
+ $('quickRoute').onclick();$('areaButtons').children.find(b=>b.textContent==='青翠廢墟').onclick();
+ assert.equal(targetStyle,2);$('sweepRegion').value='cross';$('sweepRegion').onchange();
+ assert.equal(sweep.legs[0].id,'ruins');checkCampaign();
+ $('exitSweep').onclick();selectGroup('首領');
+ targetStyle=0;$('marginTiles').value='0';
  $('trip').value='3';switchSweep('garden');
  prefs.showFogSites=true;toggleLayers();
  assert.equal($('fogOutlines').children.length,146);

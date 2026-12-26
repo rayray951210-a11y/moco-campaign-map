@@ -49,6 +49,7 @@ eval(src.replace('init();\n})();',`init().then(()=>{
  chooseHunt(findRow('Spirit'));assert.deepEqual(picked.spots.ruins,[[832,750],[824,734],[916,718],[890,716]]);
  $('huntAreas').children[0].onclick();assert.equal(picked.en,'Gardener');assert.equal(picked.count,25);
  selectGroup('');assert.equal(screenPoints.length,2208);assert.equal(pointCount(),2208);assert.equal(screenPoints.filter(p=>!p.name.startsWith('編年史篇章 · ')).length,2207);
+ for(const s of [.6,1.5,4,12,24]){const boss={record:{},kind:"boss",cx:1,cy:1,en:"Boss",drop:["A"]},mob={kind:"normal",cx:1,cy:1,en:"Mob",drop:["B"]};assert(badgeRadius(boss,s)>badgeRadius({...mob,cluster:true},s));assert.deepEqual(badgeLayout([mob,boss],s).map(p=>p.kind),["boss"])}
  const wide=badgeLayout(mapLootPoints,.8),detail=badgeLayout(mapLootPoints,4);
  assert(wide.some(p=>p.cluster));assert(detail.length>wide.length);
  const overlap=(left,top)=>chooseLootBadges(mapLootPoints,left,top,1,600,500).filter(p=>p.cx>300&&p.cx<580&&p.cy>200&&p.cy<480).map(p=>[p.cx,p.cy,p.en,p.kind]);

@@ -665,12 +665,17 @@ function listLoot(){
 let mapLootPoints=[],lootBadges=[],lootPaintQueued=false;
 const mapArtNeeded=new Set(),LOOT_BADGE_GAP=35;
 let layoutCache=null;
+function badgeRadius(p,s){
+ if(p.record)return clamp(19+s,20,24);
+ return p.cluster?(s<1.3?16:s<2.6?15:14):lootFirst?12:14;
+}
 function badgeLayout(points,s){
  // Pick representatives on the whole map. Neither the viewport nor pan enters this cache.
  const level=Math.floor(Math.log2(s)*3),base=2**(level/3);
  if(layoutCache?.points===points&&layoutCache.level===level&&layoutCache.loot===lootFirst)return layoutCache.layout;
  const overview=base<1.3,mid=base<2.6;
  const gap=(overview?59:mid?46:LOOT_BADGE_GAP)/base;
+ const bucket=Math.max(gap,52/base);
  const span=(overview?104:mid?66:base<5?39:0)/base;
  const cells=new Map(),groups=new Map(),layout=[],occupied=new Map();
  for(const p of points){
@@ -689,19 +694,20 @@ function badgeLayout(points,s){
  }
  const queues=[...groups.values()].map(arr=>({arr:arr.sort((a,b)=>b.weight-a.weight||a.cy-b.cy||a.cx-b.cx),i:0}));
  function fits(p){
-  const a=Math.floor(p.cx/gap),b=Math.floor(p.cy/gap);
+  const a=Math.floor(p.cx/bucket),b=Math.floor(p.cy/bucket);
   for(let i=a-1;i<=a+1;i++)for(let j=b-1;j<=b+1;j++){
-   for(const q of occupied.get(i+','+j)||[])if((q.cx-p.cx)**2+(q.cy-p.cy)**2<gap*gap)return false;
+   for(const q of occupied.get(i+','+j)||[])if((q.cx-p.cx)**2+(q.cy-p.cy)**2<Math.max(gap,(badgeRadius(p,base*1.26)+badgeRadius(q,base*1.26)+4)/base)**2)return false;
   }
   const key=a+','+b;
   if(!occupied.has(key))occupied.set(key,[]);
   occupied.get(key).push(p);return true;
  }
+ for(const group of groups.values())for(const p of group)if(p.record&&fits(p))layout.push(p);
  let more=true;
  while(more){
   more=false;
   for(const q of queues)while(q.i<q.arr.length){
-   const p=q.arr[q.i++];if(!fits(p))continue;
+   const p=q.arr[q.i++];if(p.record||!fits(p))continue;
    layout.push(p);more=true;break;
   }
  }
@@ -722,7 +728,7 @@ function queueLootPaint(){
 function paintLootMap(){
  const canvas=$('lootCanvas');
  const on=lootMapIcons&&mapLootPoints.length>0;
- $('huntLayer').style.setProperty?.('--dotOpacity',on?String(clamp((scale-.55)/2,.18,1)):'1');
+ $('huntLayer').style.setProperty?.('--dotOpacity',on?scale>=2.5?"0":String(clamp((scale-.55)/2,.18,1)):'1');
  canvas.hidden=!on;mapArtNeeded.clear();lootBadges=[];canvas.dataset.badges='0';
  if(!on)return;
  const w=Math.round(box.w*scale),h=Math.round(box.h*scale);
@@ -733,10 +739,24 @@ function paintLootMap(){
  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
  lootBadges=chooseLootBadges(mapLootPoints,box.left,box.top,scale,w,h);
  ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='16px system-ui,sans-serif';
+ if(scale>=2.5){
+  ctx.lineWidth=2;ctx.strokeStyle='#101d34';
+  for(const p of screenPoints){
+   const x=(p.cx-box.left)*scale,y=(p.cy-box.top)*scale;
+   if(x<-9||y<-9||x>w+9||y>h+9)continue;
+   ctx.fillStyle=lootFirst&&p.drop?lootColor(p.drop):colors[p.en]||'#f6d365';
+   ctx.beginPath();
+   if(p.kind==='ambush'){ctx.moveTo(x,y-7);ctx.lineTo(x+7,y+5);ctx.lineTo(x-7,y+5);ctx.closePath()}
+   else if(p.kind==='fog')ctx.rect(x-5,y-5,10,10);
+   else if(p.kind==='special'){for(let i=0;i<8;i++){const t=i*Math.PI/4,d=i%2?3:8;ctx[i?'lineTo':'moveTo'](x+d*Math.cos(t),y+d*Math.sin(t))}ctx.closePath()}
+   else ctx.arc(x,y,5,0,Math.PI*2);
+   ctx.fill();ctx.stroke();
+  }
+ }
  for(const p of lootBadges){
   const {x,y,drop,kind}=p,c=lootFirst?lootColor(drop):colors[p.en]||'#f6d365';
   const model=!lootFirst&&(p.en==='Annals Excavation'?[window.huntData.excavationArt.detectorModel,1,0,0]:window.huntData.modelArt[p.en]);
-  const r=p.cluster?(scale<1.3?19:scale<2.6?17:15):lootFirst?12:14;
+  const r=badgeRadius(p,scale);
   const a=kind==='ambush'?Math.min(p.cluster?1.32:1.05,r/12):r/12;
   p.hit=kind==='ambush'?16*a:r;
 
@@ -745,7 +765,7 @@ function paintLootMap(){
    ctx.moveTo(x,y-16*a);ctx.lineTo(x+15*a,y+11*a);ctx.lineTo(x-15*a,y+11*a);ctx.closePath();
    ctx.strokeStyle='#0b172a';ctx.lineWidth=5;ctx.lineJoin='round';ctx.stroke();
   }else ctx.arc(x,y,r,0,Math.PI*2);
-  ctx.fillStyle='#122237';ctx.fill();ctx.lineWidth=p.cluster?3:2;ctx.strokeStyle=c;ctx.stroke();
+  ctx.fillStyle='#122237';ctx.fill();ctx.lineWidth=p.cluster||p.record?3:2;ctx.strokeStyle=c;ctx.stroke();
   const src=$('artMode').checked?(lootFirst?lootArt(drop[0]):model?.[0]):null;
   let entry=src?artCache.get(artKey(src)):null;
   if(src){mapArtNeeded.add(artKey(src));if(entry?.state!=='ready')requestArt(src,null,'auto');entry=artCache.get(artKey(src))}
@@ -761,7 +781,7 @@ function paintLootMap(){
   // Tiny shape on the badge preserves source meaning: triangle=ambush,
   // square=fog, diamond=boss, star=excavation. All unbadged exact dots remain.
   if(kind!=='normal'&&kind!=='ambush'){
-   const xx=x+8,yy=y+8;ctx.beginPath();
+   const xx=x+r*.68,yy=y+r*.68;ctx.beginPath();
    if(kind==='fog'||kind==='room'||kind==='bossFog'){ctx.rect(xx-4,yy-4,8,8)}
    else if(kind==='boss'){ctx.moveTo(xx,yy-5);ctx.lineTo(xx+5,yy);ctx.lineTo(xx,yy+5);ctx.lineTo(xx-5,yy);ctx.closePath()}
    else{ctx.moveTo(xx,yy-6);ctx.lineTo(xx+2,yy-2);ctx.lineTo(xx+6,yy);ctx.lineTo(xx+2,yy+2);ctx.lineTo(xx,yy+6);ctx.lineTo(xx-2,yy+2);ctx.lineTo(xx-6,yy);ctx.lineTo(xx-2,yy-2);ctx.closePath()}

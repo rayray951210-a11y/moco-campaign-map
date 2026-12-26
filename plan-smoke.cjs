@@ -10,7 +10,7 @@ class Elem{
  cloneNode(){return Object.assign(new Elem(),{src:this.src,alt:this.alt,width:this.width,height:this.height})}
  addEventListener(){}getComputedTextLength(){return 36}
  getBoundingClientRect(){return {width:1100,height:800,left:0,top:0}}
- getContext(){const noop=()=>{};return {clip:noop,save:noop,restore:noop,clearRect:noop,setTransform:noop,beginPath:noop,arc:noop,fill:noop,stroke:noop,fillText:noop,drawImage:noop,moveTo:noop,lineTo:noop,closePath:noop,rect:noop,isPointInPath:(p,x,y)=>p.r.reduce((z,r)=>r.reduce((a,[u,v],i)=>{let [l,b]=r[(i+1)%r.length];return a^((v>y)!=(b>y)&&x<(l-u)*(y-v)/(b-v)+u)},z),0)}}
+ getContext(){const noop=()=>{};return {clip:noop,save:noop,restore:noop,clearRect:noop,setTransform:noop,beginPath:noop,arc:noop,fill:noop,stroke:noop,strokeText:noop,fillText:noop,drawImage:noop,moveTo:noop,lineTo:noop,closePath:noop,rect:noop,isPointInPath:(p,x,y)=>p.r.reduce((z,r)=>r.reduce((a,[u,v],i)=>{let [l,b]=r[(i+1)%r.length];return a^((v>y)!=(b>y)&&x<(l-u)*(y-v)/(b-v)+u)},z),0)}}
 }
 global.Path2D=class{constructor(s){this.r=s.split('M').slice(1).map(t=>t.slice(0,-1).split('L').map(a=>a.split(',').map(Number)))}}
 const els={};for(const m of fs.readFileSync('index.html','utf8').matchAll(/id="([^"]+)"/g))els[m[1]]=new Elem();
@@ -26,6 +26,25 @@ let src=fs.readFileSync('app.js','utf8');
 eval(src.replace('init();\n})();',`init().then(()=>{
  assert(ready);
  assert.equal($('bossLayer').children.length,29);assert(!lootFirst&&lootBadges.length&&lootBadges.every(p=>p.en));assert(!els.rates&&!els.boomerStats);
+ const checkOverview=(n,s=1020/1100)=>{
+  const old=lootBadges;
+  const a=lootBadges=chooseLootBadges(mapLootPoints,-300,-20,s,1620,1020);
+  assert.equal(a.length,n);assert.equal(new Set(a.map(p=>p.record)).size,n);
+  for(const p of a){
+   assert.equal(p.label?.name,p.record.name,p.name);
+   assert.equal(hitBadge(p.x,p.y)?.record,p.record);
+   assert.equal(hitBadge(p.label.x,p.label.y)?.record,p.record);
+   for(const q of a)if(p!==q){
+    assert(Math.hypot(p.x-q.x,p.y-q.y)>p.r+q.r);
+    assert(Math.abs(p.label.x-q.label.x)>p.label.half+q.label.half||Math.abs(p.label.y-q.label.y)>=19);
+   }
+  }
+  lootBadges=old;
+ };
+ checkOverview(29);checkOverview(29,.8);
+ prefs.bossLabels=false;paintLootMap();assert(lootBadges.every(p=>!p.label));
+ prefs.bossLabels=true;paintLootMap();
+ console.log('Boss icons, labels, separation and hit targets OK');
  assert.equal(colors.Spirit,colors.Gardener);assert.equal(new Set(Object.values(colors)).size,36);
  for(const r of catalogRows.filter(r=>!r.special)){
   assert(colors[r.en]);
@@ -293,8 +312,8 @@ for(const id of Object.keys(window.warps)){
  }}
  switchSweep('flame');assert.equal($('trip').value,'0');console.log('900 warp OK');switchSweep('');assert(regions===legacy);assert.equal(backup(),data0);console.log('132 OK');assert.equal($('portals').children.length,31);assert.equal($('passages').children.length,10);
  assert(prefs.hybrid);assert.equal(legacy.reduce((n,r)=>n+r.hybrid.split('M').length-r.path.split('M').length,0),9);assert.equal($('passages').children.length,10);$('baseMap').value='new';$('baseMap').onchange();const smoothPath=$('terrain').children[0].d;$('baseMap').value='grid';$('baseMap').onchange();assert.notEqual($('terrain').children[0].d,smoothPath);$('baseMap').value='new';$('baseMap').onchange();assert.equal($('terrain').children[0].d,smoothPath);const test=n=>assert.equal($('bossLayer').children.length,n);
- selectGroup('首領');test(29);fog(true);test(67);prefs.suspect=true;render();test(68);$('bossDialog').showModal=()=>{};for(const g of $('bossLayer').children){assert(g.querySelector('text'));details(g.record);assert(g.record.zone);assert.equal($('zoneInfo').children[1].children.length,bossRows.filter(t=>t.zone===g.record.zone&&t.id===g.record.id).length);assert(!els.bossStats)}
- prefs.suspect=false;fog(false);chooseHunt(findRow('Big Red'));test(5);
+ selectGroup('首領');test(29);fog(true);test(67);checkOverview(67);prefs.suspect=true;render();test(68);$('lootMapToggle').onclick();assert(!lootMapIcons);$('bossDialog').showModal=()=>{};for(const g of $('bossLayer').children){assert(g.querySelector('text'));details(g.record);assert(g.record.zone);assert.equal($('zoneInfo').children[1].children.length,bossRows.filter(t=>t.zone===g.record.zone&&t.id===g.record.id).length);assert(!els.bossStats)}
+ $('lootMapToggle').onclick();assert(lootMapIcons);prefs.suspect=false;fog(false);chooseHunt(findRow('Big Red'));test(5);
  let max=0,n=0;
  for(const r of native)for(const [u,v,name,k,id,x,y] of r.bosses)if(k===1){
  const p=project({x,y},native,legacy),q=showPoint(p);

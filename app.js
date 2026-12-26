@@ -103,7 +103,7 @@ function drawMap(){const routing=!!$('sweepRegion').value;const old=prefs.classi
   $('passages').append(link);
  }toggleLayers()}
 function toggleLayers(){for(const [k,id] of [['showPortals','portals'],['showPassages','passages'],['showRegions','regionLabels']])$(id).style.display=prefs[k]?'':'none'}
-function sizeSymbols(moving=false){paintedScale=scale;$('bossLayer').classList.toggle('compactModels',lootMapIcons&&scale<1.4);const s=Math.max(scale,.0001), r=clamp(Number(prefs.dotSize)||6,3,11);layoutSites(s,r,moving);
+function sizeSymbols(moving=false){paintedScale=scale;const s=Math.max(scale,.0001), r=clamp(Number(prefs.dotSize)||6,3,11);layoutSites(s,r,moving);
  for(const g of $('portals').children)g.setAttribute('transform','translate('+g.dataset.x+' '+g.dataset.y+') scale('+clamp(0.82/s,0.35,3.2)+')');
  for(const t of $('regionLabels').children){t.setAttribute('font-size',clamp(12/s,7,23));t.setAttribute('stroke-width',clamp(2/s,1,4))}
  paintLootMap();
@@ -119,10 +119,13 @@ function render(){drawBosses();const gs=groups(),vs=visible();$('groups').replac
 function openEdit(id){const p=markers.find(x=>x.id===id);if(!p)return;editingId=id;shareOptions(p);selectedId=id;$('editName').value=p.name;$('editColor').value=p.color;$('editNote').value=p.note;$('editCoord').textContent='備份座標（v1）：'+p.x+', '+p.y;$('editDialog').showModal();render()}
 function addAt(p){if(!ready||p.x<0||p.x>W||p.y<0||p.y>H){toast('請在地圖範圍內標記');return}snapshot();const name=$('quickName').value.trim()||'未命名';const m=normalize({id:freshId(),x:p.x,y:p.y,name,color:$('quickColor').value,note:''});markers.push(m);hidden.delete(m.name);selectedId=m.id;changed();if(!$('quickName').value.trim())openEdit(m.id);else toast('已新增 '+m.name)}
 function tap(ev,target){
- if(mode==='browse'&&(screenPoints.length||lootBadges.length)&&!target?.closest?.('[data-id],[data-boss],[data-portal]')){
-  const p=world(ev.clientX,ev.clientY);
-  const badge=lootBadges.find(b=>Math.hypot(b.cx-p.x,b.cy-p.y)*scale<=(b.hit||12));
+ if(mode==='browse'&&lootBadges.length&&!target?.closest?.('[data-id]')){
+  const rect=map.getBoundingClientRect();
+  const badge=hitBadge(ev.clientX-rect.left,ev.clientY-rect.top);
   if(badge){if(badge.cluster&&camera.z<24){focus(badge.cx,badge.cy,camera.z*2);return}if(badge.record)details(badge.record);else toast(lootFirst&&badge.drop&&badge.kind!=='special'?badge.drop[1]+' · '+badge.name:badge.name);return}
+ }
+ if(mode==='browse'&&screenPoints.length&&!target?.closest?.('[data-id],[data-boss],[data-portal]')){
+  const p=world(ev.clientX,ev.clientY);
   const near=screenPoints.filter(t=>Math.hypot(t.cx-p.x,t.cy-p.y)<=Math.max(2.5,8/scale));
   if(near.length){toast([...new Set(near.map(t=>lootFirst&&t.drop?t.drop[1]+' · '+t.name:t.name))].join('、'));return}
  }
@@ -666,7 +669,7 @@ let mapLootPoints=[],lootBadges=[],lootPaintQueued=false;
 const mapArtNeeded=new Set(),LOOT_BADGE_GAP=35;
 let layoutCache=null;
 function badgeRadius(p,s){
- if(p.record)return clamp(19+s,20,24);
+ if(p.record)return clamp(13+8*s,16,20)+clamp(s-1,0,4);
  return p.cluster?(s<1.3?16:s<2.6?15:14):lootFirst?12:14;
 }
 function badgeLayout(points,s){
@@ -679,6 +682,7 @@ function badgeLayout(points,s){
  const span=(overview?104:mid?66:base<5?39:0)/base;
  const cells=new Map(),groups=new Map(),layout=[],occupied=new Map();
  for(const p of points){
+  if(p.record){layout.push(p);continue}
   if(lootFirst&&!p.drop)continue;
   const type=lootFirst?p.drop[0]:p.en;
   const merge=span&&!p.record&&['normal','ambush','fog'].includes(p.kind);
@@ -702,24 +706,88 @@ function badgeLayout(points,s){
   if(!occupied.has(key))occupied.set(key,[]);
   occupied.get(key).push(p);return true;
  }
- for(const group of groups.values())for(const p of group)if(p.record&&fits(p))layout.push(p);
+ for(const p of layout)fits(p);
  let more=true;
  while(more){
   more=false;
   for(const q of queues)while(q.i<q.arr.length){
-   const p=q.arr[q.i++];if(p.record||!fits(p))continue;
+   const p=q.arr[q.i++];if(!fits(p))continue;
    layout.push(p);more=true;break;
   }
  }
  layoutCache={points,level,loot:lootFirst,layout};return layout;
 }
+// Pixel offsets depend on zoom, never the viewport. Keep original coordinates for navigation.
+let bossCache=null;
+function bossPlacements(layout,s){
+ if(bossCache?.layout===layout&&bossCache.s===s&&bossCache.labels===prefs.bossLabels)return bossCache.items;
+ const records=layout.filter(p=>p.record);
+ const items=records.map(p=>({...p,x:p.cx*s,y:p.cy*s,r:records.length>40?Math.min(17+Math.max(0,s-1)*3,badgeRadius(p,s)):badgeRadius(p,s)}));
+ // Separate close pairs symmetrically, including distinct spawns at the same coordinate.
+ for(let k=0;k<20;k++){
+  let moved=false;
+  for(let i=0;i<items.length;i++)for(let j=0;j<i;j++){
+   const a=items[i],b=items[j],dx=a.x-b.x,dy=a.y-b.y,min=a.r+b.r+6;
+   if(dx*dx+dy*dy>=(min-.05)**2)continue;
+   const d=Math.hypot(dx,dy),push=(min-d)/2;
+   const u=d?dx/d:1,v=d?dy/d:0;
+   a.x+=u*push;a.y+=v*push;b.x-=u*push;b.y-=v*push;moved=true;
+  }
+  if(!moved)break;
+ }
+ const labels=[];
+ if(prefs.bossLabels){
+  const candidates=items.map(p=>{
+   const name=p.record.name||p.name||p.en,half=name.length*6+4;
+   const side=half+p.r+5,dy=p.r+13;
+   const choices=[[0,-dy],[0,dy],[side,0],[-side,0]];
+   for(const sign of [1,-1])for(const dir of [-1,1]){
+    choices.push([sign*half*.6,dir*dy],[sign*side,dir*14],[sign*side,dir*dy],[sign*half,dir*dy]);
+   }
+   const free=(x,y)=>!items.some(q=>Math.max(0,Math.abs(x-q.x)-half)**2+Math.max(0,Math.abs(y-q.y)-8)**2<(q.r+3)**2);
+   const spots=choices.filter(([dx,dy])=>free(p.x+dx,p.y+dy));
+   return {p,name,half,free,spots};
+  });
+  // Give tightly surrounded sites first choice.
+  for(const {p,name,half,free,spots} of candidates.sort((a,b)=>a.spots.length-b.spots.length)){
+   const place=(dx,dy,leader=false)=>{
+    const x=p.x+dx,y=p.y+dy;
+    if(labels.some(l=>Math.abs(l.x-x)<half+l.half+2&&Math.abs(l.y-y)<19))return false;
+    p.label={name,x,y,half,leader};labels.push(p.label);return true;
+   };
+   if(spots.some(([dx,dy])=>place(dx,dy)))continue;
+   search:for(let d=p.r+14;d<=p.r+(s<.6?32:95);d+=6)for(let j=0;j<32;j++){
+    const dx=d*Math.sin(j*Math.PI/16),dy=d*Math.cos(j*Math.PI/16);
+    if(free(p.x+dx,p.y+dy)&&place(dx,dy,true))break search;
+   }
+  }
+ }
+ bossCache={layout,s,labels:prefs.bossLabels,items};
+ return items;
+}
 function chooseLootBadges(points,left,top,s,w,h){
- const visible=[];
- for(const p of badgeLayout(points,s)){
+ const layout=badgeLayout(points,s),visible=[],ox=left*s,oy=top*s;
+ const bosses=bossPlacements(layout,s);
+ for(const p of bosses){
+  const x=p.x-ox,y=p.y-oy,ax=(p.cx-left)*s,ay=(p.cy-top)*s;
+  if((x<-180||y<-130||x>w+180||y>h+130)&&(ax<0||ay<0||ax>w||ay>h))continue;
+  const label=p.label&&{...p.label,x:p.label.x-ox,y:p.label.y-oy};
+  visible.push({...p,x,y,ax,ay,label});
+ }
+ for(const p of layout){
+  if(p.record)continue;
   const x=(p.cx-left)*s,y=(p.cy-top)*s;
-  if(x>=-26&&y>=-26&&x<=w+26&&y<=h+26)visible.push({...p,x,y});
+  if(x<-26||y<-26||x>w+26||y>h+26)continue;
+  const r=p.kind==='ambush'?22:badgeRadius(p,s)+2;
+  if(bosses.some(b=>((x+ox-b.x)**2+(y+oy-b.y)**2<(r+b.r+3)**2)||
+   (b.label&&Math.abs(x+ox-b.label.x)<b.label.half+r&&Math.abs(y+oy-b.label.y)<9+r)))continue;
+  visible.push({...p,x,y});
  }
  return visible;
+}
+function hitBadge(x,y){
+ return lootBadges.find(b=>(b.x-x)**2+(b.y-y)**2<=(b.hit||12)**2||
+  (b.label&&Math.abs(x-b.label.x)<=b.label.half&&Math.abs(y-b.label.y)<=9));
 }
 function queueLootPaint(){
  if(lootPaintQueued)return;lootPaintQueued=true;
@@ -754,9 +822,18 @@ function paintLootMap(){
   }
  }
  for(const p of lootBadges){
-  const {x,y,drop,kind}=p,c=lootFirst?lootColor(drop):colors[p.en]||'#f6d365';
-  const model=!lootFirst&&(p.en==='Annals Excavation'?[window.huntData.excavationArt.detectorModel,1,0,0]:window.huntData.modelArt[p.en]);
-  const r=badgeRadius(p,scale);
+  if(p.label?.leader){
+   ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.label.x,p.label.y);
+   ctx.strokeStyle='#ecfaff';ctx.lineWidth=1;ctx.stroke();
+  }
+  if(!p.record||Math.hypot(p.x-p.ax,p.y-p.ay)<=p.r)continue;
+  ctx.beginPath();ctx.moveTo(p.ax,p.ay);ctx.lineTo(p.x,p.y);
+  ctx.strokeStyle='#102337';ctx.lineWidth=4;ctx.stroke();ctx.strokeStyle='#ecfaff';ctx.lineWidth=1.5;ctx.stroke();
+ }
+ for(const p of lootBadges){
+  const {x,y,drop,kind}=p,useLoot=lootFirst&&drop,c=useLoot?lootColor(drop):colors[p.en]||'#f6d365';
+  const model=!useLoot&&(p.en==='Annals Excavation'?[window.huntData.excavationArt.detectorModel,1,0,0]:window.huntData.modelArt[p.en]);
+  const r=p.r||badgeRadius(p,scale);
   const a=kind==='ambush'?Math.min(p.cluster?1.32:1.05,r/12):r/12;
   p.hit=kind==='ambush'?16*a:r;
 
@@ -766,7 +843,7 @@ function paintLootMap(){
    ctx.strokeStyle='#0b172a';ctx.lineWidth=5;ctx.lineJoin='round';ctx.stroke();
   }else ctx.arc(x,y,r,0,Math.PI*2);
   ctx.fillStyle='#122237';ctx.fill();ctx.lineWidth=p.cluster||p.record?3:2;ctx.strokeStyle=c;ctx.stroke();
-  const src=$('artMode').checked?(lootFirst?lootArt(drop[0]):model?.[0]):null;
+  const src=$('artMode').checked?(useLoot?lootArt(drop[0]):model?.[0]):null;
   let entry=src?artCache.get(artKey(src)):null;
   if(src){mapArtNeeded.add(artKey(src));if(entry?.state!=='ready')requestArt(src,null,'auto');entry=artCache.get(artKey(src))}
   if(entry?.state==='ready'&&entry.img.naturalWidth){
@@ -777,7 +854,7 @@ function paintLootMap(){
     const [,zoom,dx,dy]=model,w=size*zoom;
     ctx.save();ctx.clip();ctx.drawImage(img,x-w/2+dx*size/100,y-w/2+dy*size/100+(kind==='ambush'?2:0),w,w);ctx.restore();
    }else ctx.drawImage(img,x-iw/2,y-ih/2+(kind==='ambush'?2:0),iw,ih);
-  }else{ctx.fillStyle='#f0f8ff';ctx.fillText(lootFirst?iconFor(drop):p.name[0],x,y+(kind==='ambush'?2:0),a*(kind==='ambush'?14:20))}
+  }else{ctx.fillStyle='#f0f8ff';ctx.fillText(useLoot?iconFor(drop):p.name[0],x,y+(kind==='ambush'?2:0),a*(kind==='ambush'?14:20))}
   // Tiny shape on the badge preserves source meaning: triangle=ambush,
   // square=fog, diamond=boss, star=excavation. All unbadged exact dots remain.
   if(kind!=='normal'&&kind!=='ambush'){
@@ -787,6 +864,12 @@ function paintLootMap(){
    else{ctx.moveTo(xx,yy-6);ctx.lineTo(xx+2,yy-2);ctx.lineTo(xx+6,yy);ctx.lineTo(xx+2,yy+2);ctx.lineTo(xx,yy+6);ctx.lineTo(xx-2,yy+2);ctx.lineTo(xx-6,yy);ctx.lineTo(xx-2,yy-2);ctx.closePath()}
    ctx.fillStyle=c;ctx.fill();ctx.strokeStyle='#101d34';ctx.lineWidth=1;ctx.stroke();
   }
+ }
+ ctx.font='bold 12px system-ui,sans-serif';ctx.lineJoin='round';ctx.lineWidth=4;
+ ctx.strokeStyle='#0c1c32';ctx.fillStyle='#fff';
+ for(const p of lootBadges)if(p.label){
+  const {name,x,y}=p.label;
+  ctx.strokeText(name,x,y);ctx.fillText(name,x,y);
  }
  ctx.globalAlpha=1;canvas.dataset.badges=String(lootBadges.length);
 }
@@ -1132,7 +1215,7 @@ function drawBosses(){
   return (!scope||p.id===scope)&&row&&(p.kind===1?row.showWild:p.kind===0?row.showFog:prefs.suspect);
  });
  $('sourceLayer').hidden=!rows.length;
- const labelsOn=prefs.bossLabels&&(!lootFirst||!lootMapIcons);
+ const labelsOn=prefs.bossLabels&&!lootMapIcons;
  const key=JSON.stringify([regions===native,labelsOn,lootFirst,rows.map(p=>[p.id,p.key,p.en,p.x,p.y])]);
  if(key===bossPaintKey)return;
  bossPaintKey=key;layer.replaceChildren();list.replaceChildren();

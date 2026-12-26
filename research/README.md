@@ -2,6 +2,10 @@
 
 2026-12-26 · [網站](https://rayray951210-a11y.github.io/moco-campaign-map/) · [地圖程式基準 v0.8.2](https://github.com/rayray951210-a11y/moco-campaign-map/tree/54357700e255526e41b4874673bdad21f7cb819f) · [上游程式基準](https://github.com/jiaweing/megacharged/tree/a7d377867797de97ab03231d21009e3dcc75dbf2)。本次查詢實體回傳 gameVersion 14.4.0，舊底圖註記 14.4.0.1，兩者分開追蹤。上游 HEAD 不保證等同線上 API 部署版。
 
+## 2026-12-26 特殊戰利品補查
+
+[編年史篇章、金屬探測儀與任務圈](annals.md) · `node research/annals-audit.mjs`。查到任務需求 20、挖寶來源；背包上限 30 為玩家回報，尚未獨立確認。材料 API 遺漏不代表遊戲沒有這項戰利品。
+
 ## 2026-12-26 補查（v0.8.3）
 
 [迷霧區域名單、zone 交叉比對及數量限制假設](fog.md) · `node research/fog-audit.cjs`。37 種快照中的 15/17 小怪有遭遇配置；未找到與已定位迷霧首領共用 zone 的小怪，仍不得由配置數量推算座標。網站找怪加入區域級資訊、修正複選方塊抖動原因及三個混沌首領預覽。原有 v0.8.2 是本研究的地圖基準，v0.8.3 不變更圖資及備份格式。

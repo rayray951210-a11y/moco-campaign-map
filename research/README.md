@@ -1,5 +1,7 @@
 # 五大支柱研究交接
 
+v0.8.9 [花園與廢墟爆爆獸對照](garden-boomer.md) 更新玩家觀察、廢墟 37 點與三組生成欄位，沿用同一核對腳本。
+
 2026-12-26 · [網站](https://rayray951210-a11y.github.io/moco-campaign-map/) · [地圖程式基準 v0.8.2](https://github.com/rayray951210-a11y/moco-campaign-map/tree/54357700e255526e41b4874673bdad21f7cb819f) · [上游程式基準](https://github.com/jiaweing/megacharged/tree/a7d377867797de97ab03231d21009e3dcc75dbf2)。本次查詢實體回傳 gameVersion 14.4.0，舊底圖註記 14.4.0.1，兩者分開追蹤。上游 HEAD 不保證等同線上 API 部署版。
 
 [神聖花園爆爆獸野外／伏擊點核對](garden-boomer.md) · `node research/garden-boomer-audit.cjs`。API 14.4.0：30 個既有座標完全吻合，13 一般野外＋17 野外伏擊；11 筆迷霧配置未定位，未混進野外點。v0.8.8 增設伏擊選項、戰利品圖示避讓並修正詳情篩選。

@@ -17,3 +17,11 @@ assert.equal(fog.reduce((n,p)=>n+p[3],0),11);
 assert.equal(huntData.fogAreas.Boomer.garden,11);
 assert(local.every(p=>p.length===3));
 console.log('PASS: garden Boomer 13 normal + 17 ambush, exact transformed coordinates; 11 unlocated encounter configs');
+const ruins=require('./ruins-boomer.json').markers;
+assert.deepEqual(sort(ruins.map(p=>[641+2*p.x,1047-2*p.y,Number(p.ambush)])),sort(huntData.spots.Boomer.ruins.map(p=>[p[0],p[1],Number(!!p[2])])));
+for(const [suffix,n,chance,block,count] of [['strong_Boomer',8,100,30,60],['strong_Boomer_Quest_Spiritmask',16,100,10,20],['ambush_strong_Boomer_Quest_Spiritmask',13,5,10,20]]){
+ const a=ruins.filter(p=>p.zone==='c01_m03_openarea_'+suffix);
+ assert.equal(a.length,n);
+ for(const p of a)assert.deepEqual(['SpawnChancePercent','MinimumBlockedSeconds','NPCCountPercent','NPCSpawnFrequencySec'].map(k=>p.stats['zones.'+k]),[chance,block,count,10]);
+}
+console.log('PASS: 37 Ruins Boomer coordinates, ambush flags and all 3 profiles');

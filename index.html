@@ -116,7 +116,7 @@
 <body>
 <div class="app">
 <header class="header">
-<div class="brand">mo.co 戰役地圖<small>非官方 · v0.8.8</small></div><div class="spacer"></div>
+<div class="brand">mo.co 戰役地圖<small>非官方 · v0.8.9</small></div><div class="spacer"></div>
 <div class="toolbar"><button id="browse" aria-pressed="true">瀏覽</button><button id="add" aria-pressed="false">＋標記</button><button id="undo" title="復原上次編輯" disabled>↶ 復原</button><button id="panelToggle" class="mobile-only" aria-expanded="false">工具</button></div>
 </header>
 <div class="workspace" id="workspace">
@@ -126,9 +126,10 @@
 <div id="huntHead">
 <select id="zonePick" aria-label="狩獵地圖"><option value="">全部地圖</option></select><label class="field"><input id="huntQuery" type="search" placeholder="搜尋怪物、友方或戰利品" autocomplete="off"></label>
 <div class="routeGrid"><button id="byMob" aria-pressed="true">怪物優先</button><button id="byLoot" aria-pressed="false">戰利品優先</button></div><div id="huntKinds"></div>
-<div class="line"><label class="toggleline"><input type="checkbox" id="wild" checked>野外</label><label class="toggleline" title="包含野外伏擊點（非迷霧）"><input type="checkbox" id="includeAmbush" checked>伏擊 △</label><label class="toggleline"><input type="checkbox" id="includeFog">迷霧遭遇戰 □</label></div>
+<div class="line"><label class="toggleline"><input type="checkbox" id="wild" checked>一般野外 ○</label><label class="toggleline" title="單獨顯示或隱藏野外伏擊點"><input type="checkbox" id="includeAmbush" checked>伏擊 △</label><label class="toggleline"><input type="checkbox" id="includeFog">迷霧 □</label></div>
 <div class="line" id="multiTools"><span class="hint" id="huntCount" aria-live="polite"></span><span class="spacer"></span><button id="huntAll">全選</button><button id="huntNone">清空</button></div>
 </div>
+<details id="boomerStats" hidden><summary>爆爆獸生成設定</summary><div class="hint" id="boomerValues" style="white-space:pre-line;line-height:1.65"></div></details>
 <div class="storyBox"><details id="storyPanel"><summary>任務攻略 <span id="storyCount"></span></summary>
 <select id="storyPick" aria-label="選擇任務"><option value="">選擇地圖與任務…</option></select>
 <div id="storyHint" class="hint"></div>
@@ -170,7 +171,7 @@
 <div id="catalogTools2" class="line"><button id="pin">儲存種類</button><button id="suggest">套用推薦色</button></div><button id="quickAdd" class="primary">開始連續標記</button>
 </section><section class="section stack"><div class="line"><h2 style="margin:0">怪物分類</h2><span class="spacer"></span><span id="total" class="count">0 個位置</span></div><div class="line"><button id="allGroups">全選</button><button id="noGroups">全隱藏</button></div><div class="hint">點名稱只看該種，勾選可混合顯示。</div><div id="groups"></div>
 <label class="field">搜尋名稱或備註<input id="search" type="text" placeholder="搜尋標記"></label>
-</section><section class="section stack" id="listSection"><div class="line"><h2 style="margin:0">標記列表</h2><span class="spacer"></span><span id="visibleCount" class="count"></span></div><div id="markerList"></div></section><section class="section stack"><h2>資料備份</h2><div class="line"><button id="export">匯出 JSON</button><button id="import">匯入 JSON</button></div><button id="copyData">複製備份文字</button><input type="file" id="file" accept=".json,application/json" hidden><span class="hint" id="storage">標記僅保存在目前瀏覽器，不會上傳至 GitHub。</span><span class="notice">地形由截圖向量化，遮擋處及傳送門座標為初版估計，尚未逐點驗證。</span><span class="version">非官方個人地圖工具 · v0.8.8</span></section></div><div id="morePane" hidden><section class="section stack"><h2>地圖顯示</h2>
+</section><section class="section stack" id="listSection"><div class="line"><h2 style="margin:0">標記列表</h2><span class="spacer"></span><span id="visibleCount" class="count"></span></div><div id="markerList"></div></section><section class="section stack"><h2>資料備份</h2><div class="line"><button id="export">匯出 JSON</button><button id="import">匯入 JSON</button></div><button id="copyData">複製備份文字</button><input type="file" id="file" accept=".json,application/json" hidden><span class="hint" id="storage">標記僅保存在目前瀏覽器，不會上傳至 GitHub。</span><span class="notice">地形由截圖向量化，遮擋處及傳送門座標為初版估計，尚未逐點驗證。</span><span class="version">非官方個人地圖工具 · v0.8.9</span></section></div><div id="morePane" hidden><section class="section stack"><h2>地圖顯示</h2>
 <label class="field">標籤顯示<select id="labelMode"><option value="name">圓點＋自動避讓名稱</option><option value="dot">僅圓點</option><option value="list">圓點編號＋獨立列表</option></select></label>
 <label class="toggleline"><input id="showPortals" type="checkbox" checked>傳送門</label><label class="toggleline"><input id="showPassages" type="checkbox" checked>區域通道</label><label class="toggleline"><input id="showRegions" type="checkbox" checked>區域名稱</label>
 <label class="field">圓點大小<input id="dotSize" type="range" min="3" max="11" value="6"></label>
@@ -195,5 +196,5 @@
 <label class="field">將這筆對齊附近的標記（儲存後生效）<select id="snap"></select></label></div><div class="actions"><button type="button" id="delete" class="danger">刪除</button><button type="button" id="move">移動</button><button type="button" id="cancelEdit">取消</button><button type="submit" class="primary">儲存</button></div></form></dialog>
 <dialog id="groupDialog" class="dialog"><form id="groupForm"><h2>批次修改同名標記</h2><div class="stack"><label class="field">名稱<input id="groupName" maxlength="80" required></label><label class="field">統一顏色<input id="groupColor" type="color"></label><div class="hint">將更新此名稱下的所有圓點。</div></div><div class="actions"><button type="button" id="cancelGroup">取消</button><button class="primary">儲存</button></div></form></dialog>
 <dialog id="importDialog" class="dialog"><form id="importForm"><h2>匯入備份</h2><div class="stack"><button type="button" id="chooseFile">選擇 JSON 檔案</button><label class="field">或貼上備份文字<textarea id="importText" rows="6" required></textarea></label><label class="field">匯入方式<select id="importMode"><option value="merge">合併（保留已有標記，依 ID 去重）</option><option value="replace">取代全部標記</option></select></label></div><div class="actions"><button type="button" id="cancelImport">取消</button><button class="primary">匯入</button></div></form></dialog>
-<script src="map-data.js?v=088"></script><script src="campaign.js?v=088"></script><script src="hunt.js?v=088"></script><script src="warp.js?v=088"></script><script src="routes.js?v=088"></script><script src="app.js?v=088"></script>
+<script src="map-data.js?v=089"></script><script src="campaign.js?v=089"></script><script src="hunt.js?v=089"></script><script src="warp.js?v=089"></script><script src="routes.js?v=089"></script><script src="app.js?v=089"></script>
 </body></html>

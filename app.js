@@ -719,6 +719,26 @@ function badgeLayout(points,s){
 }
 // Pixel offsets depend on zoom, never the viewport. Keep original coordinates for navigation.
 let bossCache=null;
+function placeRegionLabels(items,s){
+ const taken=[],font=clamp(12/s,7,23)*s;
+ for(const [i,t] of [...$('regionLabels').children].entries()){
+  const region=regions[i],half=region.name.length*font/2+3,h=font*.65+2;
+  const x=region.lx*s,y=region.ly*s-font*.35;
+  const free=(a,b)=>!items.some(p=>
+   (Math.abs(a-p.x)<half+p.r+3&&Math.abs(b-p.y)<h+p.r+3)||
+   (p.label&&Math.abs(a-p.label.x)<half+p.label.half+3&&Math.abs(b-p.label.y)<h+10)
+  )&&!taken.some(q=>Math.abs(a-q.a)<half+q.half&&Math.abs(b-q.b)<2*h);
+  let pos=null;
+  for(let d=0;d<=54&&!pos;d+=6){
+   for(const [dx,dy] of [[0,-d],[0,d],[-d,0],[d,0],[-d,-d],[d,-d],[-d,d],[d,d]]){
+    if(free(x+dx,y+dy)){pos={a:x+dx,b:y+dy,half};break}
+   }
+  }
+  if(pos)taken.push(pos);
+  t.style.visibility=pos?'':'hidden';
+  t.setAttribute('transform',pos?'translate('+((pos.a-x)/s)+' '+((pos.b-y)/s)+')':'');
+ }
+}
 function bossPlacements(layout,s){
  if(bossCache?.layout===layout&&bossCache.s===s&&bossCache.labels===prefs.bossLabels)return bossCache.items;
  const records=layout.filter(p=>p.record);
@@ -762,6 +782,7 @@ function bossPlacements(layout,s){
    }
   }
  }
+ placeRegionLabels(items,s);
  bossCache={layout,s,labels:prefs.bossLabels,items};
  return items;
 }
@@ -798,7 +819,13 @@ function paintLootMap(){
  const on=lootMapIcons&&mapLootPoints.length>0;
  $('huntLayer').style.setProperty?.('--dotOpacity',on?scale>=2.5?"0":String(clamp((scale-.55)/2,.18,1)):'1');
  canvas.hidden=!on;mapArtNeeded.clear();lootBadges=[];canvas.dataset.badges='0';
- if(!on)return;
+ if(!on){
+  if(bossCache){
+   for(const t of $('regionLabels').children){t.style.visibility='';t.setAttribute('transform','')}
+   bossCache=null;
+  }
+  return;
+ }
  const w=Math.round(box.w*scale),h=Math.round(box.h*scale);
  if(w<1||h<1)return;
  const dpr=Math.min(2,globalThis.devicePixelRatio||1),W=Math.round(w*dpr),H=Math.round(h*dpr);
@@ -1199,6 +1226,7 @@ function project(p,from,to){
 }
 function showPoint(p){return project(p,legacy,regions)}
 function swapMap(){
+ bossCache=null;
  regions=prefs.classic&&!$('sweepRegion').value?legacy:native;
  for(const id of ['terrain','regionLabels','passages','portals'])$(id).replaceChildren();
  $('regionJump').options.length=1;

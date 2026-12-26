@@ -27,7 +27,9 @@ function currentFit(r=$('map').getBoundingClientRect()){return Math.min(Math.max
 // Update input coordinates immediately. Paint at most once per animation frame during gestures.
 let queuedView=false,settleView=0,paintedScale=0;
 function paintView(moving){
- $('map').setAttribute('viewBox',[box.left,box.top,box.w,box.h].join(' '));
+ const bounds=[box.left,box.top,box.w,box.h].join(' ');
+ $('map').setAttribute('viewBox',bounds);
+ $('radarOverlay').setAttribute('viewBox',bounds);
  if(!moving||paintedScale!==scale)sizeSymbols(moving);else paintLootMap();
 }
 function view(moving=false){
@@ -47,7 +49,7 @@ function world(clientX,clientY){const r=$('map').getBoundingClientRect();return 
 function setZoom(f,cx,cy){const r=$('map').getBoundingClientRect();cx=cx??(r.left+r.width/2);cy=cy??(r.top+r.height/2);const old=world(cx,cy);camera.z=clamp(camera.z*f,.65,24);const newScale=currentFit()*camera.z;camera.x=old.x-(cx-r.left-r.width/2)/newScale;camera.y=old.y-(cy-r.top-r.height/2)/newScale;view(true)}
 function fit(){camera.x=W/2;camera.y=H/2;camera.z=1;view()}
 function focus(x,y,z=5){camera.x=x;camera.y=y;camera.z=clamp(z,.65,24);view()}
-function jump(id){if(sweep){switchSweep(id);return}if(!id){fit();return}const r=regions.find(r=>r.id===id);if(!r)return;const [x,y,X,Y]=r.bounds;const rect=$('map').getBoundingClientRect();const target=Math.min(rect.width/(X-x+100),rect.height/(Y-y+100));focus((x+X)/2,(y+Y)/2,target/currentFit())}
+function jump(id){if(sweep){if(!id||id===sweep.region.id)centerSweep();else switchSweep(id);return}if(!id){fit();return}const r=regions.find(r=>r.id===id);if(!r)return;const [x,y,X,Y]=r.bounds;const rect=$('map').getBoundingClientRect();const target=Math.min(rect.width/(X-x+100),rect.height/(Y-y+100));focus((x+X)/2,(y+Y)/2,target/currentFit())}
 async function decode(){if(!window.MAP_PACKED)throw Error('缺少地圖資料');const bytes=Uint8Array.from(atob(window.MAP_PACKED),c=>c.charCodeAt(0));const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));const raw=new Uint8Array(await new Response(stream).arrayBuffer());const data=JSON.parse(new TextDecoder().decode(raw));
  const result=regionsInfo.map(([id,name,en,lx,ly])=>{
  const {path,ports}=data.find(r=>r.id===id);
@@ -367,7 +369,7 @@ let picked=null,catalogRows=[];
 let huntKind='首領',multi=new Set(),huntPane='hunt',wholeKind=true,screenPoints=[];
 const colors=window.huntData.colors;
 function currentHunts(){
- if(huntPane==='own'||huntPane==='route')return [];
+ if(huntPane==='own')return [];
  return picked?(picked.count?[picked]:[]):catalogRows.filter(r=>multi.has(r.en)&&r.count);
 }
 function openPane(key){
@@ -377,7 +379,7 @@ function openPane(key){
   $(k+'Tab').setAttribute('aria-pressed',String(k===key));
  }
  $('panel').scrollTop=0;
- if(key!=='route'&&sweep)switchSweep('');
+ if(key==='own'&&sweep)switchSweep('');
  if(key!=='own'&&mode!=='browse')setMode('browse');
  drawBosses();sizeSymbols();
 }
@@ -461,7 +463,7 @@ function mobArt(row){
 }
 let questPaint,questRegions;
 function drawQuest(){
- const active=quest&&huntPane!=='own'&&huntPane!=='route'?quest:null;
+ const active=quest&&huntPane!=='own'?quest:null;
  if(questPaint===active&&questRegions===regions)return;
  questPaint=active;questRegions=regions;
  const layer=$('questLayer');layer.replaceChildren();
@@ -911,7 +913,7 @@ function drawHunt(){
  if(geometryKey!==huntGeometryKey){huntGeometryKey=geometryKey;huntGeometryCache.clear()}
  screenPoints=[];mapLootPoints=[];layer.replaceChildren();
  $('huntBadge').hidden=!active.length;
- $('lootMapToggle').hidden=!active.length;
+ $('mapModes').hidden=!active.length;
  $('legend').hidden=!!active.length;
  $('workspace').classList.toggle('hunting',!!active.length);
  if(!active.length){return}
@@ -1031,7 +1033,7 @@ function chooseHunt(row){
   $('huntAreas').append(link);
  }
  $('panel').scrollTop=0;
- if(scope||row.filteredDetail)return;
+ if(sweep||scope||row.filteredDetail)return;
  if(row.areas.length===1)jump(row.areas[0][0]);else if(!row.areas.length&&Object.keys(row.fogAreas).length===1)jump(Object.keys(row.fogAreas)[0]);else fit();
 }
 function cleanQuery(s){return s.normalize('NFKC').toLowerCase().replace(/[\s!·-]/g,'')}
@@ -1138,6 +1140,17 @@ function selectGroup(kind){
  multi=new Set(catalogRows.filter(r=>!kind||r.kind===kind).map(r=>r.en));
  chooseHunt(null);
 }
+function updateHuntScope(){
+ catalogRows=makeCatalog();
+ if(lootFirst){syncLoot();return}
+ if(wholeKind)multi=new Set(catalogRows.filter(r=>!huntKind||r.kind===huntKind).map(r=>r.en));
+ chooseHunt(picked?detailRow(picked.en):null);
+}
+function displayKey(){return lootFirst?'loot':huntKind||'all'}
+function setBadgeMode(on){
+ prefs.badgeModes={...prefs.badgeModes,[displayKey()]:on};
+ store();drawBosses();sizeSymbols();
+}
 function bindHunt(){
  bindQuest();
  catalogRows=makeCatalog();
@@ -1145,7 +1158,9 @@ function bindHunt(){
  $('wild').checked=true;$('includeFog').checked=false;$('includeAmbush').checked=true;
  for(const r of native)$('zonePick').add(new Option(r.name,r.id));
  $('zonePick').onchange=()=>{const zone=$('zonePick').value;openQuest(null);$('zonePick').value=zone;
-  scope=$('zonePick').value;catalogRows=makeCatalog();$('huntQuery').value='';
+  scope=$('zonePick').value;$('huntQuery').value='';
+  if(sweep){updateHuntScope();jump(scope);return}
+  catalogRows=makeCatalog();
   if(lootFirst){lootSet.clear();syncLoot()}else selectGroup('');
   jump(scope);
  };
@@ -1160,11 +1175,7 @@ function bindHunt(){
  $('wild').onchange=$('includeFog').onchange=$('includeAmbush').onchange=e=>{
 
   includeWild=$('wild').checked;includeFog=$('includeFog').checked;includeAmbush=$('includeAmbush').checked;
-  catalogRows=makeCatalog();
-  if(lootFirst){syncLoot();return}
-  if(wholeKind)multi=new Set(catalogRows.filter(r=>!huntKind||r.kind===huntKind).map(r=>r.en));
-  const next=picked?detailRow(picked.en):null;
-  chooseHunt(next||null);
+  updateHuntScope();
  };
  for(const k of ['hunt','route','own','more'])$(k+'Tab').onclick=()=>openPane(k);
  for(const kind of ['首領','小怪','友方','挖掘','']){
@@ -1176,7 +1187,8 @@ function bindHunt(){
   multi=new Set(results().filter(r=>r.count).map(r=>r.en));wholeKind=false;chooseHunt(null);
  };
 
- $('lootMapToggle').onclick=()=>{lootMapIcons=!lootMapIcons;$('lootMapToggle').setAttribute('aria-pressed',String(lootMapIcons));$('lootMapToggle').textContent=lootMapIcons?'圖示':'色點';drawBosses();sizeSymbols()};
+ $('lootMapToggle').onclick=()=>setBadgeMode(true);
+ $('mapDots').onclick=()=>setBadgeMode(false);
  $('huntNone').onclick=$('huntBadge').onclick=()=>{if(quest)return openQuest(null);lootSet.clear();multi.clear();wholeKind=false;chooseHunt(null)};
  $('huntQuery').oninput=()=>{if(picked)chooseHunt(null);else listHunt()};
  $('huntQuery').onfocus=()=>$('huntQuery').select();
@@ -1235,6 +1247,9 @@ function swapMap(){
 }
 let bossPaintKey='';
 function drawBosses(){
+ lootMapIcons=prefs.badgeModes?.[displayKey()]!==false;
+ $('lootMapToggle').setAttribute('aria-pressed',String(lootMapIcons));
+ $('mapDots').setAttribute('aria-pressed',String(!lootMapIcons));
  const layer=$('bossLayer'),list=$('bossList');
  drawHunt();
  const shown=new Map(currentHunts().map(r=>[r.en,r]));
@@ -1325,7 +1340,7 @@ function rotateLoop(pts){
 function paintSweep(){
  stopSweep();
  const bg=$('sweepFootprint'),fg=$('sweepPath');
- bg.replaceChildren();fg.replaceChildren();
+ bg.replaceChildren();fg.replaceChildren();$('radarOverlay').replaceChildren();
  const id=$('sweepRegion').value;
  if(!id){sweep=null;return}
  const reg=native.find(a=>a.id===id),db=window.sweeps[id],info=window.warps[id];
@@ -1395,7 +1410,7 @@ function paintSweep(){
  $('playSweep').disabled=$('sweepSlider').disabled=$('reverseSweep').disabled=!len;
  const traveller=node('g');
  traveller.append(node('circle',{r:2*rad,fill:'#7beede','fill-opacity':.11,stroke:'#abfff1','stroke-width':1.7,'vector-effect':'non-scaling-stroke'}),node('circle',{r:1.5,fill:'#fff',stroke:'#16344e','stroke-width':.4}));
- fg.append(traveller);sweep={legs,len,traveller,region:reg};showProgress(0);
+ $('radarOverlay').append(traveller);sweep={legs,len,traveller,region:reg};showProgress(0);
 }
 function switchSweep(id){
  loopAnchor=null;const was=!!sweep;
@@ -1405,10 +1420,15 @@ function switchSweep(id){
  $('baseMap').disabled=!!id;
  $('baseMap').value=id?'new':prefs.hybrid?'hybrid':prefs.classic?'old':prefs.grid?'grid':'new';
  $('sweepPanel').parentElement.classList.toggle('sweeping',!!id);
+ $('routeTab').classList.toggle('running',!!id);
  if(id)setMode('browse');
  if(!id)sweep=null;
  if(!!id!==was){
   swapMap();render();
+ }
+ if(id&&scope&&scope!==id&&!quest){
+  scope=$('zonePick').value=id;
+  updateHuntScope();
  }
  paintSweep();
  if(id&&matchMedia('(max-width:720px)').matches)panel(false);

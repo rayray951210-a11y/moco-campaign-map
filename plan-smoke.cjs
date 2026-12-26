@@ -277,7 +277,7 @@ eval(src.replace('init();\n})();',`init().then(()=>{
  assert.equal(new Set(chooseLootBadges(mapLootPoints,box.left,box.top,scale,1100,800).map(p=>p.drop[0])).size,4);
  assert(lootBadges.length>0);
  for(const [i,p] of lootBadges.entries())for(const q of lootBadges.slice(i+1))assert(Math.hypot(q.x-p.x,q.y-p.y)>=LOOT_BADGE_GAP-1e-8);
- const beforeToggle=screenPoints.length;$('lootMapToggle').onclick();
+ const beforeToggle=screenPoints.length;$('mapDots').onclick();
  assert($('lootCanvas').hidden);assert.equal(lootBadges.length,0);assert.equal(screenPoints.length,beforeToggle);
  $('lootMapToggle').onclick();assert(!$('lootCanvas').hidden);
  const gardenCam={...camera};$('includeAmbush').checked=false;$('includeAmbush').onchange();
@@ -295,9 +295,17 @@ eval(src.replace('init();\n})();',`init().then(()=>{
  $('zonePick').value='';$('zonePick').onchange();$('huntNone').onclick();
  console.log('Garden loot badges, 4 shared colors, collision spacing, dot view, independent ambush/fog filters OK');
  console.log('loot points OK');fog(false);$('byMob').onclick();selectGroup('首領');
- $('routeTab').onclick();assert.equal(currentHunts().length,0);assert(!$('routePane').hidden);assert.equal(backup(),snapshotHunt);
+ $('routeTab').onclick();assert(currentHunts().length);assert(!$('routePane').hidden);assert.equal(backup(),snapshotHunt);
  $('huntTab').onclick();query('',catalogRows.filter(r=>r.kind==='首領'&&!r.fogOnly).length);console.log('hunt OK',catalogRows.length);
  const data0=backup();$('sweepPanel').parentElement=new Elem();$('radius').value='32';$('trip').value='0';
+$('routeTab').onclick();switchSweep('garden');showProgress(.4);
+ const patrol=sweep,progress=$('sweepSlider').value;
+ $('huntTab').onclick();selectGroup('小怪');$('mapDots').onclick();
+ assert(!lootMapIcons&&screenPoints.length);selectGroup('首領');assert(lootMapIcons&&lootBadges.length);
+ selectGroup('小怪');assert(!lootMapIcons);$('lootMapToggle').onclick();
+ $('routeTab').onclick();assert.equal(sweep,patrol);assert.equal($('sweepSlider').value,progress);
+ assert(screenPoints.length);assert.equal($('radarOverlay').children[0],sweep.traveller);
+ switchSweep('');$('huntTab').onclick();selectGroup('首領');
 for(const id of Object.keys(window.sweeps)){switchSweep(id);assert(regions===native);for(const key of Object.keys(window.sweeps[id])){const [rr,ll,gg]=key.split('-');$('trip').value=ll;$('radius').value=rr;$('targets').dataset.goal=gg;paintSweep();showProgress(.5);showProgress(1);assert(!JSON.stringify($('sweepPath').children).includes('NaN'));}}
 for(const id of Object.keys(window.warps)){
  switchSweep(id);$('trip').value='2';$('walkSpeed').value='5';
@@ -312,7 +320,7 @@ for(const id of Object.keys(window.warps)){
  }}
  switchSweep('flame');assert.equal($('trip').value,'0');console.log('900 warp OK');switchSweep('');assert(regions===legacy);assert.equal(backup(),data0);console.log('132 OK');assert.equal($('portals').children.length,31);assert.equal($('passages').children.length,10);
  assert(prefs.hybrid);assert.equal(legacy.reduce((n,r)=>n+r.hybrid.split('M').length-r.path.split('M').length,0),9);assert.equal($('passages').children.length,10);$('baseMap').value='new';$('baseMap').onchange();const smoothPath=$('terrain').children[0].d;$('baseMap').value='grid';$('baseMap').onchange();assert.notEqual($('terrain').children[0].d,smoothPath);$('baseMap').value='new';$('baseMap').onchange();assert.equal($('terrain').children[0].d,smoothPath);const test=n=>assert.equal($('bossLayer').children.length,n);
- selectGroup('首領');test(29);fog(true);test(67);checkOverview(67);prefs.suspect=true;render();test(68);$('lootMapToggle').onclick();assert(!lootMapIcons);$('bossDialog').showModal=()=>{};for(const g of $('bossLayer').children){assert(g.querySelector('text'));details(g.record);assert(g.record.zone);assert.equal($('zoneInfo').children[1].children.length,bossRows.filter(t=>t.zone===g.record.zone&&t.id===g.record.id).length);assert(!els.bossStats)}
+ selectGroup('首領');test(29);fog(true);test(67);checkOverview(67);prefs.suspect=true;render();test(68);$('mapDots').onclick();assert(!lootMapIcons);$('bossDialog').showModal=()=>{};for(const g of $('bossLayer').children){assert(g.querySelector('text'));details(g.record);assert(g.record.zone);assert.equal($('zoneInfo').children[1].children.length,bossRows.filter(t=>t.zone===g.record.zone&&t.id===g.record.id).length);assert(!els.bossStats)}
  $('lootMapToggle').onclick();assert(lootMapIcons);prefs.suspect=false;fog(false);chooseHunt(findRow('Big Red'));test(5);
  let max=0,n=0;
  for(const r of native)for(const [u,v,name,k,id,x,y] of r.bosses)if(k===1){

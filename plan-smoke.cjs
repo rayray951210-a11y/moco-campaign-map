@@ -49,6 +49,13 @@ eval(src.replace('init();\n})();',`init().then(()=>{
  chooseHunt(findRow('Spirit'));assert.deepEqual(picked.spots.ruins,[[832,750],[824,734],[916,718],[890,716]]);
  $('huntAreas').children[0].onclick();assert.equal(picked.en,'Gardener');assert.equal(picked.count,25);
  selectGroup('');assert.equal(screenPoints.length,2208);assert.equal(pointCount(),2208);assert.equal(screenPoints.filter(p=>!p.name.startsWith('編年史篇章 · ')).length,2207);
+ const wide=badgeLayout(mapLootPoints,.8),detail=badgeLayout(mapLootPoints,4);
+ assert(wide.some(p=>p.cluster));assert(detail.length>wide.length);
+ const overlap=(left,top)=>chooseLootBadges(mapLootPoints,left,top,1,600,500).filter(p=>p.cx>300&&p.cx<580&&p.cy>200&&p.cy<480).map(p=>[p.cx,p.cy,p.en,p.kind]);
+ const stable=overlap(0,0),cached=layoutCache;assert(stable.length);
+ for(let dx=0;dx<=280;dx+=7){assert.deepEqual(overlap(dx,dx/2),stable);assert.strictEqual(layoutCache,cached)}
+ assert(chooseLootBadges([{cx:0,cy:5,en:'Drog',kind:'normal'}],5,0,1,100,100).length);
+ console.log('Pan stable, overview/detail',wide.length,detail.length);
  const grouped=results();
  for(const drop of window.huntData.drops){
   const indices=grouped.map((r,i)=>r.drops.includes(drop)?i:-1).filter(i=>i>=0);
@@ -248,7 +255,7 @@ eval(src.replace('init();\n})();',`init().then(()=>{
  assert.equal(new Set(currentHunts().filter(r=>r.drops[0]?.[0]==='Toxic Seed').map(huntColor)).size,1);
  assert.equal(mapLootPoints.filter(p=>p.kind==='boss').length,3);
  assert.equal(new Set(chooseLootBadges(mapLootPoints,box.left,box.top,scale,1100,800).map(p=>p.drop[0])).size,4);
- assert(lootBadges.length>0&&lootBadges.length<=LOOT_BADGE_LIMIT);
+ assert(lootBadges.length>0);
  for(const [i,p] of lootBadges.entries())for(const q of lootBadges.slice(i+1))assert(Math.hypot(q.x-p.x,q.y-p.y)>=LOOT_BADGE_GAP-1e-8);
  const beforeToggle=screenPoints.length;$('lootMapToggle').onclick();
  assert($('lootCanvas').hidden);assert.equal(lootBadges.length,0);assert.equal(screenPoints.length,beforeToggle);

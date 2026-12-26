@@ -122,7 +122,7 @@ function tap(ev,target){
  if(mode==='browse'&&(screenPoints.length||lootBadges.length)&&!target?.closest?.('[data-id],[data-boss],[data-portal]')){
   const p=world(ev.clientX,ev.clientY);
   const badge=lootBadges.find(b=>Math.hypot(b.cx-p.x,b.cy-p.y)*scale<=(b.hit||12));
-  if(badge){if(badge.record)details(badge.record);else toast(lootFirst&&badge.drop&&badge.kind!=='special'?badge.drop[1]+' · '+badge.name:badge.name);return}
+  if(badge){if(badge.cluster&&camera.z<24){focus(badge.cx,badge.cy,camera.z*2);return}if(badge.record)details(badge.record);else toast(lootFirst&&badge.drop&&badge.kind!=='special'?badge.drop[1]+' · '+badge.name:badge.name);return}
   const near=screenPoints.filter(t=>Math.hypot(t.cx-p.x,t.cy-p.y)<=Math.max(2.5,8/scale));
   if(near.length){toast([...new Set(near.map(t=>lootFirst&&t.drop?t.drop[1]+' · '+t.name:t.name))].join('、'));return}
  }
@@ -663,40 +663,57 @@ function listLoot(){
 
 
 let mapLootPoints=[],lootBadges=[],lootPaintQueued=false;
-const mapArtNeeded=new Set(),LOOT_BADGE_LIMIT=112,LOOT_BADGE_GAP=35;
-function chooseLootBadges(points,left,top,s,w,h,limit=LOOT_BADGE_LIMIT){
- const byDrop=new Map(),cell=LOOT_BADGE_GAP;
+const mapArtNeeded=new Set(),LOOT_BADGE_GAP=35;
+let layoutCache=null;
+function badgeLayout(points,s){
+ // Pick representatives on the whole map. Neither the viewport nor pan enters this cache.
+ const level=Math.floor(Math.log2(s)*3),base=2**(level/3);
+ if(layoutCache?.points===points&&layoutCache.level===level&&layoutCache.loot===lootFirst)return layoutCache.layout;
+ const overview=base<1.3,mid=base<2.6;
+ const gap=(overview?59:mid?46:LOOT_BADGE_GAP)/base;
+ const span=(overview?104:mid?66:base<5?39:0)/base;
+ const cells=new Map(),groups=new Map(),layout=[],occupied=new Map();
  for(const p of points){
   if(lootFirst&&!p.drop)continue;
-  const x=(p.cx-left)*s,y=(p.cy-top)*s;
-  if(x<18||y<18||x>w-18||y>h-18)continue;
-  const k=lootFirst?p.drop[0]:p.en;if(!byDrop.has(k))byDrop.set(k,[]);
-  byDrop.get(k).push({...p,x,y});
+  const type=lootFirst?p.drop[0]:p.en;
+  const merge=span&&!p.record&&['normal','ambush','fog'].includes(p.kind);
+  const key=merge?[type,p.zone,p.kind,Math.floor(p.cx/span),Math.floor(p.cy/span)].join('|'):p;
+  if(!cells.has(key))cells.set(key,{type,items:[],x:0,y:0});
+  const cell=cells.get(key);cell.items.push(p);cell.x+=p.cx;cell.y+=p.cy;
  }
- // Round-robin by loot so a dense species cannot monopolize all visible icons.
- // First prefer bosses/ordinary points, then ambush; dots remain visible below.
- const priority=p=>p.record?0:p.kind==='ambush'?2:1;
- const groups=[...byDrop.values()].map(arr=>({arr:arr.sort((a,b)=>priority(a)-priority(b)||a.cy-b.cy||a.cx-b.cx),i:0}));
- const chosen=[],grid=new Map();
- const fits=p=>{
-  const a=Math.floor(p.x/cell),b=Math.floor(p.y/cell);
+ for(const {items,x,y,type} of cells.values()){
+  const n=items.length,dist=p=>(p.cx-x/n)**2+(p.cy-y/n)**2;
+  const anchor=items.reduce((a,b)=>dist(a)<=dist(b)?a:b);
+  if(!groups.has(type))groups.set(type,[]);
+  groups.get(type).push({...anchor,cluster:n>1,weight:n});
+ }
+ const queues=[...groups.values()].map(arr=>({arr:arr.sort((a,b)=>b.weight-a.weight||a.cy-b.cy||a.cx-b.cx),i:0}));
+ function fits(p){
+  const a=Math.floor(p.cx/gap),b=Math.floor(p.cy/gap);
   for(let i=a-1;i<=a+1;i++)for(let j=b-1;j<=b+1;j++){
-   for(const q of grid.get(i+','+j)||[])if(Math.hypot(q.x-p.x,q.y-p.y)<cell)return false;
+   for(const q of occupied.get(i+','+j)||[])if((q.cx-p.cx)**2+(q.cy-p.cy)**2<gap*gap)return false;
   }
-  const k=a+','+b;if(!grid.has(k))grid.set(k,[]);grid.get(k).push(p);return true;
- };
+  const key=a+','+b;
+  if(!occupied.has(key))occupied.set(key,[]);
+  occupied.get(key).push(p);return true;
+ }
  let more=true;
- while(more&&chosen.length<limit){
+ while(more){
   more=false;
-  for(const g of groups){
-   while(g.i<g.arr.length){
-    more=true;const p=g.arr[g.i++];if(!fits(p))continue;
-    chosen.push(p);break;
-   }
-   if(chosen.length>=limit)break;
+  for(const q of queues)while(q.i<q.arr.length){
+   const p=q.arr[q.i++];if(!fits(p))continue;
+   layout.push(p);more=true;break;
   }
  }
- return chosen;
+ layoutCache={points,level,loot:lootFirst,layout};return layout;
+}
+function chooseLootBadges(points,left,top,s,w,h){
+ const visible=[];
+ for(const p of badgeLayout(points,s)){
+  const x=(p.cx-left)*s,y=(p.cy-top)*s;
+  if(x>=-26&&y>=-26&&x<=w+26&&y<=h+26)visible.push({...p,x,y});
+ }
+ return visible;
 }
 function queueLootPaint(){
  if(lootPaintQueued)return;lootPaintQueued=true;
@@ -705,6 +722,7 @@ function queueLootPaint(){
 function paintLootMap(){
  const canvas=$('lootCanvas');
  const on=lootMapIcons&&mapLootPoints.length>0;
+ $('huntLayer').style.setProperty?.('--dotOpacity',on?String(clamp((scale-.55)/2,.18,1)):'1');
  canvas.hidden=!on;mapArtNeeded.clear();lootBadges=[];canvas.dataset.badges='0';
  if(!on)return;
  const w=Math.round(box.w*scale),h=Math.round(box.h*scale);
@@ -718,8 +736,8 @@ function paintLootMap(){
  for(const p of lootBadges){
   const {x,y,drop,kind}=p,c=lootFirst?lootColor(drop):colors[p.en]||'#f6d365';
   const model=!lootFirst&&(p.en==='Annals Excavation'?[window.huntData.excavationArt.detectorModel,1,0,0]:window.huntData.modelArt[p.en]);
-  const r=lootFirst?12:14;
-  const a=kind==='ambush'?Math.min(1.05,r/12):r/12;
+  const r=p.cluster?(scale<1.3?19:scale<2.6?17:15):lootFirst?12:14;
+  const a=kind==='ambush'?Math.min(p.cluster?1.32:1.05,r/12):r/12;
   p.hit=kind==='ambush'?16*a:r;
 
   ctx.beginPath();
@@ -727,13 +745,13 @@ function paintLootMap(){
    ctx.moveTo(x,y-16*a);ctx.lineTo(x+15*a,y+11*a);ctx.lineTo(x-15*a,y+11*a);ctx.closePath();
    ctx.strokeStyle='#0b172a';ctx.lineWidth=5;ctx.lineJoin='round';ctx.stroke();
   }else ctx.arc(x,y,r,0,Math.PI*2);
-  ctx.fillStyle='#122237';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=c;ctx.stroke();
+  ctx.fillStyle='#122237';ctx.fill();ctx.lineWidth=p.cluster?3:2;ctx.strokeStyle=c;ctx.stroke();
   const src=$('artMode').checked?(lootFirst?lootArt(drop[0]):model?.[0]):null;
   let entry=src?artCache.get(artKey(src)):null;
   if(src){mapArtNeeded.add(artKey(src));if(entry?.state!=='ready')requestArt(src,null,'auto');entry=artCache.get(artKey(src))}
   if(entry?.state==='ready'&&entry.img.naturalWidth){
    const img=entry.img,k=a*(kind==='ambush'?15:20)/Math.max(img.naturalWidth,img.naturalHeight);
-   const size=kind==='ambush'?18:26;
+   const size=kind==='ambush'?18*a:2*r-2;
    const iw=img.naturalWidth*k,ih=img.naturalHeight*k;
    if(model){
     const [,zoom,dx,dy]=model,w=size*zoom;

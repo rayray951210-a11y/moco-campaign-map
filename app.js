@@ -99,13 +99,25 @@ let activeFog=null;
 function closeFog(){
  activeFog=null;$('fogCard').hidden=true;$('fogArea').replaceChildren();
 }
+function fogOutline(g){
+ const {src,dst,key}=g.site;
+ const [x,y,X,Y]=src.bounds,[a,b,A,B]=dst.bounds;
+ const rings=window.fogRings[src.id][key];
+ return rings.map(r=>'M'+r.map((v,i)=>i%2?b+(v-y)*(B-b)/(Y-y):a+(v-x)*(A-a)/(X-x)).join(' ')+'Z').join('');
+}
+function showFogOutlines(){
+ const layer=$('fogOutlines');
+ layer.style.display=prefs.showFogSites?'':'none';
+ if(!prefs.showFogSites||layer.children.length)return;
+ for(const g of $('fogSites').children){
+  const d=g.site.d=fogOutline(g);
+  layer.append(node('path',{d,'fill-rule':'evenodd','vector-effect':'non-scaling-stroke'}));
+ }
+}
 function inspectFog(g){
  if(activeFog===g){closeFog();return}
  activeFog=g;
- const {src,dst,key,entries}=g.site;
- const [x,y,X,Y]=src.bounds,[a,b,A,B]=dst.bounds;
- const rings=window.fogRings[src.id][key];
- const d=rings.map(r=>'M'+r.map((v,i)=>i%2?b+(v-y)*(B-b)/(Y-y):a+(v-x)*(A-a)/(X-x)).join(' ')+'Z').join('');
+ const {src,entries}=g.site,d=g.site.d||fogOutline(g);
  $('fogArea').replaceChildren(node('path',{d,fill:'#c57eff','fill-opacity':.46,'fill-rule':'evenodd',stroke:'#ffdbff','stroke-width':2,'vector-effect':'non-scaling-stroke'}));
  $('fogArea').append(node('circle',{cx:g.dataset.x,cy:g.dataset.y,r:12*clamp(1/scale,.1,1.3),fill:'none',stroke:'#fff','stroke-width':2,'vector-effect':'non-scaling-stroke'}));
  $('fogTitle').textContent=src.name+' · 迷霧';
@@ -123,6 +135,7 @@ function inspectFog(g){
 }
 function drawFogSites(){
  closeFog();
+ $('fogOutlines').replaceChildren();
  const layer=$('fogSites');layer.replaceChildren();
  for(const src of native){
   const dst=regions.find(r=>r.id===src.id);
@@ -149,7 +162,7 @@ function drawMap(){drawFogSites();const routing=!!$('sweepRegion').value;const o
   if(!old&&i===0)continue;
   $('passages').append(link);
  }toggleLayers()}
-function toggleLayers(){if(!prefs.showFogSites)closeFog();for(const [k,id] of [['showPortals','portals'],['showPassages','passages'],['showRegions','regionLabels'],['showFogSites','fogSites']])$(id).style.display=prefs[k]?'':'none'}
+function toggleLayers(){showFogOutlines();if(!prefs.showFogSites)closeFog();for(const [k,id] of [['showPortals','portals'],['showPassages','passages'],['showRegions','regionLabels'],['showFogSites','fogSites']])$(id).style.display=prefs[k]?'':'none'}
 function sizeSymbols(moving=false){paintedScale=scale;const s=Math.max(scale,.0001), r=clamp(Number(prefs.dotSize)||6,3,11);layoutSites(s,r,moving);
  for(const g of $('fogSites').children)g.setAttribute('transform','translate('+g.dataset.x+' '+g.dataset.y+') scale('+clamp(1/s,.1,1.3)+')');
  for(const g of $('portals').children)g.setAttribute('transform','translate('+g.dataset.x+' '+g.dataset.y+') scale('+clamp(0.82/s,0.35,3.2)+')');

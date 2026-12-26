@@ -301,12 +301,20 @@ eval(src.replace('init();\n})();',`init().then(()=>{
  const data0=backup();$('sweepPanel').parentElement=new Elem();$('radius').value='32';$('trip').value='0';
  assert.equal($('fogSites').children.length,146);
  $('trip').value='3';switchSweep('garden');
+ prefs.showFogSites=true;toggleLayers();
+ assert.equal($('fogOutlines').children.length,146);
+ const outlines=[...$('fogOutlines').children];
  let knownFog=0;
  for(const g of $('fogSites').children){
   inspectFog(g);assert(!$('fogCard').hidden);assert(!$('fogArea').children[0].d.includes('NaN'));
+  assert.equal($('fogArea').children[0].d,outlines[$('fogSites').children.indexOf(g)].d);
   if(g.site.entries.size)knownFog++;
  }
- closeFog();console.log('fog profiles',knownFog);
+ closeFog();assert.equal($('fogOutlines').style.display,'');
+ inspectFog($('fogSites').children[0]);prefs.showFogSites=false;toggleLayers();
+ assert($('fogCard').hidden);assert.equal($('fogArea').children.length,0);assert.equal($('fogOutlines').style.display,'none');
+ prefs.showFogSites=true;toggleLayers();assert.deepEqual($('fogOutlines').children,outlines);
+ prefs.showFogSites=false;toggleLayers();console.log('fog profiles',knownFog);
  for(const en of ['Slayer','Heavy Boomer']){
   multi=new Set([en]);wholeKind=false;chooseHunt(null);switchSweep('ruins');
   const [dist,n,total,pts,station]=targetWalk('ruins',32);

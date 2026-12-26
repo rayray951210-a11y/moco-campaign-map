@@ -121,10 +121,10 @@ function addAt(p){if(!ready||p.x<0||p.x>W||p.y<0||p.y>H){toast('請在地圖範�
 function tap(ev,target){
  if(mode==='browse'&&(screenPoints.length||lootBadges.length)&&!target?.closest?.('[data-id],[data-boss],[data-portal]')){
   const p=world(ev.clientX,ev.clientY);
-  const badge=lootBadges.find(b=>Math.hypot(b.cx-p.x,b.cy-p.y)*scale<=12);
-  if(badge){if(badge.record)details(badge.record);else toast(badge.drop[1]+' · '+badge.name);return}
+  const badge=lootBadges.find(b=>Math.hypot(b.cx-p.x,b.cy-p.y)*scale<=(b.hit||12));
+  if(badge){if(badge.record)details(badge.record);else toast(badge.drop[1]+' · '+badge.name+rateText(badge));return}
   const near=screenPoints.filter(t=>Math.hypot(t.cx-p.x,t.cy-p.y)<=Math.max(2.5,8/scale));
-  if(near.length){toast([...new Set(near.map(t=>lootFirst&&t.drop?t.drop[1]+' · '+t.name:t.name))].join('、'));return}
+  if(near.length){toast([...new Set(near.map(t=>lootFirst&&t.drop?t.drop[1]+' · '+t.name+rateText(t):t.name))].join('、'));return}
  }
 
  if(sweep&&$('trip').value==='1'&&mode==='browse'&&!target?.closest?.('[data-id],[data-boss],[data-portal]')){
@@ -639,6 +639,30 @@ function listLoot(){
 // Retain exact SVG paths for every spawn. A non-interactive canvas overlays
 // bounded, screen-sized, collision-avoiding loot badges, using the same decoded
 // art cache as the sidebar. No network request or DOM node per spawn.
+let ratesOn=true;
+function rateText(t){
+ const p=t.profile;
+ return ratesOn&&lootMapIcons&&lootFirst&&p?' · 數量參數 '+(p[1]??'—')+' · 生成 '+(p[0]==null?'—':p[0]+'%')+' · 最低阻擋 '+(p[2]??'—')+'s · 頻率 '+(p[3]??'—')+'s':'';
+}
+function updateRates(){
+ const available=lootFirst&&lootMapIcons&&mapLootPoints.some(t=>t.profile);
+ $('rates').hidden=!available;$('rateKey').hidden=!available||!ratesOn;
+ const panel=$('ratePanel');panel.hidden=!available||!ratesOn||lootSet.size!==1;
+ if(panel.hidden)return;
+ const groups=new Map(),list=$('rateList');list.replaceChildren();
+ for(const p of mapLootPoints){
+  if(!p.profile)continue;
+  const key=[p.zone,p.kind,...p.profile].join('|');
+  if(!groups.has(key))groups.set(key,{p,n:0});
+  groups.get(key).n++;
+ }
+ for(const {p,n} of groups.values()){
+  const [chance,count]=p.profile;
+  const btn=html('button','');
+  btn.append(html('span','',native.find(t=>t.id===p.zone).name+(p.kind==='ambush'?' △':' ○')),html('span','',n+' 點 · '+(count??'—')+' · '+(chance==null?'—':chance+'%')));
+  btn.onclick=()=>{jump(p.zone);toast(p.name+rateText(p))};list.append(btn);
+ }
+}
 let mapLootPoints=[],lootBadges=[],lootPaintQueued=false;
 const mapArtNeeded=new Set(),LOOT_BADGE_LIMIT=112,LOOT_BADGE_GAP=35;
 function chooseLootBadges(points,left,top,s,w,h,limit=LOOT_BADGE_LIMIT){
@@ -693,10 +717,15 @@ function paintLootMap(){
  lootBadges=chooseLootBadges(mapLootPoints,box.left,box.top,scale,w,h);
  ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='16px system-ui,sans-serif';
  for(const p of lootBadges){
-  const {x,y,drop,kind}=p,c=lootColor(drop),r=12;
+  const {x,y,drop,kind}=p,c=lootColor(drop);
+  const [chance,count]=ratesOn&&p.profile?p.profile:[null,null];
+  const r=count==null?12:count<=5?8:count<=10?10:count<=25?12:count<=50?14:16;
+  const a=kind==='ambush'?Math.min(1.05,r/12):r/12;
+  p.hit=kind==='ambush'?16*a:r;
+  ctx.globalAlpha=chance==null?1:0.42+0.58*clamp(chance/100,0,1);
   ctx.beginPath();
   if(kind==='ambush'){
-   ctx.moveTo(x,y-16);ctx.lineTo(x+15,y+11);ctx.lineTo(x-15,y+11);ctx.closePath();
+   ctx.moveTo(x,y-16*a);ctx.lineTo(x+15*a,y+11*a);ctx.lineTo(x-15*a,y+11*a);ctx.closePath();
    ctx.strokeStyle='#0b172a';ctx.lineWidth=5;ctx.lineJoin='round';ctx.stroke();
   }else ctx.arc(x,y,r,0,Math.PI*2);
   ctx.fillStyle='#122237';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=c;ctx.stroke();
@@ -704,9 +733,9 @@ function paintLootMap(){
   let entry=src?artCache.get(artKey(src)):null;
   if(src){mapArtNeeded.add(artKey(src));if(entry?.state!=='ready')requestArt(src,null,'auto');entry=artCache.get(artKey(src))}
   if(entry?.state==='ready'&&entry.img.naturalWidth){
-   const img=entry.img,k=(kind==='ambush'?15:20)/Math.max(img.naturalWidth,img.naturalHeight);
+   const img=entry.img,k=a*(kind==='ambush'?15:20)/Math.max(img.naturalWidth,img.naturalHeight);
    const iw=img.naturalWidth*k,ih=img.naturalHeight*k;ctx.drawImage(img,x-iw/2,y-ih/2+(kind==='ambush'?2:0),iw,ih);
-  }else{ctx.fillStyle='#f0f8ff';ctx.fillText(iconFor(drop),x,y+(kind==='ambush'?2:0),kind==='ambush'?14:20)}
+  }else{ctx.fillStyle='#f0f8ff';ctx.fillText(iconFor(drop),x,y+(kind==='ambush'?2:0),a*(kind==='ambush'?14:20))}
   // Tiny shape on the badge preserves source meaning: triangle=ambush,
   // square=fog, diamond=boss, star=excavation. All unbadged exact dots remain.
   if(kind!=='normal'&&kind!=='ambush'){
@@ -717,7 +746,7 @@ function paintLootMap(){
    ctx.fillStyle=c;ctx.fill();ctx.strokeStyle='#101d34';ctx.lineWidth=1;ctx.stroke();
   }
  }
- canvas.dataset.badges=String(lootBadges.length);
+ ctx.globalAlpha=1;canvas.dataset.badges=String(lootBadges.length);
 }
 let huntKey='',huntGeometryKey='';const huntGeometryCache=new Map();
 function drawHunt(){
@@ -733,7 +762,7 @@ function drawHunt(){
  $('lootMapToggle').hidden=!lootFirst||!active.length;
  $('legend').hidden=!!active.length;
  $('workspace').classList.toggle('hunting',!!active.length);
- if(!active.length)return;
+ if(!active.length){updateRates();return}
  $('huntBadge').textContent=(lootFirst?new Set(active.flatMap(r=>r.drops.map(d=>d[0]))).size+' 種戰利品':picked?picked.name:wholeKind?'全部'+(huntKind||'種類'):active.length+' 種')+'　×';
  const layers=new Map();
  for(const row of active){
@@ -769,7 +798,9 @@ function drawHunt(){
     else if(ambush)parts.push('M'+x+','+(y-r-1)+'l'+(r+1)+','+(r*2+1)+'h-'+(r*2+2)+'Z');
     else parts.push('M'+x+','+y+'m-'+r+',0a'+r+','+r+' 0 1 1 '+2*r+',0a'+r+','+r+' 0 1 1 -'+2*r+',0Z');
     const label=row.special?.sources.find(s=>s.zone===id&&s.point[0]===u&&s.point[1]===v)?.label;
-    points.push({cx,cy,drop,kind:row.special?'special':fog?'fog':ambush?'ambush':'normal',name:label?row.drops[0][1]+' · '+label:row.name+(fog?'（迷霧）':ambush?'（野外伏擊）':'')});
+    const profiles=window.spawnProfiles;
+    const profile=!fog&&!row.special?profiles?.profiles[profiles.data[row.en]?.[id]?.[[u,v]]]:null;
+    points.push({cx,cy,drop,profile,zone:id,kind:row.special?'special':fog?'fog':ambush?'ambush':'normal',name:label?row.drops[0][1]+' · '+label:row.name+(fog?'（迷霧）':ambush?'（野外伏擊）':'')});
    }
    geometry={d:parts.join(''),points};huntGeometryCache.set(cacheKey,geometry);
    }
@@ -792,6 +823,7 @@ function drawHunt(){
    }
   }
  }
+ updateRates();
 }
 function showExcavationArt(row){
  const panel=$('huntArt');
@@ -991,7 +1023,8 @@ function bindHunt(){
   if(lootFirst){lootSet.clear();for(const b of $('huntResults').children)if(catalogRows.some(r=>r.count&&r.drops.some(d=>d[0]===b.dataset.loot)))lootSet.add(b.dataset.loot);syncLoot();return}
   multi=new Set(results().filter(r=>r.count).map(r=>r.en));wholeKind=false;chooseHunt(null);
  };
- $('lootMapToggle').onclick=()=>{lootMapIcons=!lootMapIcons;$('lootMapToggle').setAttribute('aria-pressed',String(lootMapIcons));$('lootMapToggle').textContent=lootMapIcons?'圖示':'色點';drawBosses();sizeSymbols()};
+ $('rates').onclick=()=>{ratesOn=!ratesOn;$('rates').setAttribute('aria-pressed',String(ratesOn));updateRates();paintLootMap()};
+ $('lootMapToggle').onclick=()=>{lootMapIcons=!lootMapIcons;$('lootMapToggle').setAttribute('aria-pressed',String(lootMapIcons));$('lootMapToggle').textContent=lootMapIcons?'圖示':'色點';updateRates();drawBosses();sizeSymbols()};
  $('huntNone').onclick=$('huntBadge').onclick=()=>{if(quest)return openQuest(null);lootSet.clear();multi.clear();wholeKind=false;chooseHunt(null)};
  $('huntQuery').oninput=()=>{if(picked)chooseHunt(null);else listHunt()};
  $('huntQuery').onfocus=()=>$('huntQuery').select();
@@ -1245,6 +1278,11 @@ function bindSweep(){
  $('locateSweep').onclick=()=>{if(matchMedia('(max-width:720px)').matches)panel(false);requestAnimationFrame(centerSweep)};
 }
 
-async function init(){warmInitialArt();load();bind();try{legacy=await decode();prepare();bindSweep();bindHunt();ready=true;render();fit();if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});}catch(e){$('status').textContent='地圖載入失敗：'+e.message;$('add').disabled=true;$('quickAdd').disabled=true;console.error(e)}}
+async function init(){warmInitialArt();load();bind();try{legacy=await decode();prepare();bindSweep();bindHunt();ready=true;render();fit();
+ if(globalThis.location?.search==='?loot=boomer'){
+  $('byLoot').onclick();lootSet.add('Boomer Tail');syncLoot();$('ratePanel').open=true;
+  if(matchMedia('(max-width:720px)').matches)panel(false);
+ }
+ if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});}catch(e){$('status').textContent='地圖載入失敗：'+e.message;$('add').disabled=true;$('quickAdd').disabled=true;console.error(e)}}
 init();
 })();

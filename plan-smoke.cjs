@@ -1,5 +1,5 @@
 const fs=require('fs'),assert=require('assert');
-global.window=global;require('./routes.js');require('./warp.js');require('./hunt.js');global.requestAnimationFrame=f=>{f();return 1};global.cancelAnimationFrame=()=>{};require('./map-data.js');require('./campaign.js');
+global.window=global;require('./routes.js');require('./warp.js');require('./hunt.js');require('./spawn-profiles.js');global.requestAnimationFrame=f=>{f();return 1};global.cancelAnimationFrame=()=>{};require('./map-data.js');require('./campaign.js');
 class Elem{
  constructor(){this.children=[];this.dataset={};this.classList={add(){},remove(){},toggle(){},contains(){return false}};this.style={};this.value='';this.options=this.children}
  append(...a){this.children.push(...a)}add(a){this.append(a)}prepend(a){this.children.unshift(a)}
@@ -240,6 +240,9 @@ eval(src.replace('init();\n})();',`init().then(()=>{
  fog(false);$('zonePick').value='garden';$('zonePick').onchange();
  const selectDrop=k=>$('huntResults').children.find(b=>b.dataset.loot===k).onclick();
  for(const k of ['Boomer Tail','Broken Mask','Bud Husk','Toxic Seed'])selectDrop(k);
+ assert(!$('rates').hidden);assert.equal(boomerProfiles(),30);
+ function boomerProfiles(){return mapLootPoints.filter(t=>t.drop[0]==='Boomer Tail'&&t.profile).length}
+ $('rates').onclick();assert(!ratesOn);assert($('rateKey').hidden);$('rates').onclick();assert(ratesOn);
  assert.equal(lootSet.size,4);assert.equal(currentHunts().length,5);assert.equal(new Set(currentHunts().map(huntColor)).size,4);
  assert($('huntBadge').textContent.includes('4 種戰利品'));
  const boomer=()=>screenPoints.filter(p=>p.drop?.[0]==='Boomer Tail');

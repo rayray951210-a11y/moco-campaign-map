@@ -1,5 +1,7 @@
 # 五大支柱研究交接
 
+v0.9.0 spawn-profiles.js 依 mo.co DB campaign/campaign-1 的 11 個區域 API（14.4.0），比對怪物鍵及原生座標，保留 2140 組怪物／區域／座標。陣列順序為 SpawnChancePercent、NPCCountPercent、MinimumBlockedSeconds、NPCSpawnFrequencySec。缺值為 null，衝突或缺資料維持原圖示。數量參數可達 1000，無法當作遇怪率。爆爆獸 104 點全部對應。
+
 v0.8.9 [花園與廢墟爆爆獸對照](garden-boomer.md) 更新玩家觀察、廢墟 37 點與三組生成欄位，沿用同一核對腳本。
 
 2026-12-26 · [網站](https://rayray951210-a11y.github.io/moco-campaign-map/) · [地圖程式基準 v0.8.2](https://github.com/rayray951210-a11y/moco-campaign-map/tree/54357700e255526e41b4874673bdad21f7cb819f) · [上游程式基準](https://github.com/jiaweing/megacharged/tree/a7d377867797de97ab03231d21009e3dcc75dbf2)。本次查詢實體回傳 gameVersion 14.4.0，舊底圖註記 14.4.0.1，兩者分開追蹤。上游 HEAD 不保證等同線上 API 部署版。

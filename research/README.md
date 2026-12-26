@@ -60,3 +60,11 @@ v0.8.9 [花園與廢墟爆爆獸對照](garden-boomer.md) 更新玩家觀察、�
 
 - 單區找怪、方塊複選、怪物或戰利品優先，預設野外首領。避免重新加回密集圈線、常駐小字或多個任務下拉。攻略收合保留覆蓋，結束還原清單與視角。圖示開關在圖層，失敗退回符號。保留 [Supercell 非官方聲明](https://supercell.com/en/fan-content-policy/) 和來源，外連及網域授權未獨立確認。
 - 改動後跑 node plan-smoke.cjs。特別檢查手機窄屏、觸控平移、圖示失敗、任務切換後結束、個人備份、全顯示效能。手機版尚待實機確認。前端發版要同步 index.html 引用與 sw.js 快取版本。本次只補研究文件，未改網站。
+
+## v0.9.8 迷霧位置、巡邏與指定目標
+
+[fog-patrol.csv](fog-patrol.csv) 來自 mo.co DB API 14.4.0，依 campaign/campaign-1 的 linked 區域及 key 核對 11 張圖。逐區讀取 https://mocodb-api.titan.tf/api/entities/area/{area} 的 entity.data.map.markers，保留 146 筆 chaosFog 和 477 筆 monster/campaignBoss 帶 zones.PatrolChance 的標記。缺欄不當成 0。三種原值 250、500、1000，無單位佐證。花園三處大紅怪為 500、隧道一處 250。不可推算巡邏半徑或遇怪率。
+
+依 [markers.ts](https://github.com/jiaweing/megacharged/blob/a7d377867797de97ab03231d21009e3dcc75dbf2/tools/extract/src/import/markers.ts#L245-L317)，迷霧標記取 nexus 或 lobby[0]，無法僅從標記分辨入口。各區 campaignBoss 的 68 筆 ID 和原始座標與 campaign.js 一致。以同區任一首領 [u,v,...,bx,by] 對應 X=bx+2*(x-u)，Y=by-2*(y-v)，製成 fog-sites.js。迷霧 eN 對應同區 eNb 開頭的首領。未據此猜測小怪位置。
+
+指定目標沿同區既有路線每隔最多一格取樣，保留轉角，以滑動視窗先最大化覆蓋點數、再最小化連續路段長度。只納入已定位目標，迷霧房間使用中心。未計前往起點的路程，不保證全域最短。node plan-smoke.cjs 可重跑花園、廢墟、隧道爆爆獸案例。

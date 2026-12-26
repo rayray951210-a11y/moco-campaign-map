@@ -1,5 +1,6 @@
 const fs=require('fs'),assert=require('assert');
 global.window=global;require('./routes.js');require('./warp.js');require('./hunt.js');global.requestAnimationFrame=f=>{f();return 1};global.cancelAnimationFrame=()=>{};require('./map-data.js');require('./campaign.js');
+require('./fog-sites.js');
 class Elem{
  constructor(){this.children=[];this.dataset={};this.classList={add(){},remove(){},toggle(){},contains(){return false}};this.style={};this.value='';this.options=this.children}
  append(...a){this.children.push(...a)}add(a){this.append(a)}prepend(a){this.children.unshift(a)}
@@ -298,6 +299,18 @@ eval(src.replace('init();\n})();',`init().then(()=>{
  $('routeTab').onclick();assert(currentHunts().length);assert(!$('routePane').hidden);assert.equal(backup(),snapshotHunt);
  $('huntTab').onclick();query('',catalogRows.filter(r=>r.kind==='首領'&&!r.fogOnly).length);console.log('hunt OK',catalogRows.length);
  const data0=backup();$('sweepPanel').parentElement=new Elem();$('radius').value='32';$('trip').value='0';
+ assert.equal($('fogSites').children.length,146);
+ $('trip').value='3';switchSweep('garden');
+ multi=new Set(['Boomer']);wholeKind=false;chooseHunt(null);
+ for(const id of ['garden','ruins','tunnels']){
+  switchSweep(id);
+  const [dist,count,total,pts]=targetWalk(id,32);
+  console.log('Boomer',id,dist,count,total,window.sweeps[id]['32-0-100'][0]);
+  assert.equal(mapLootPoints.filter(p=>p.zone===id&&pts.some(([x,y])=>Math.hypot(x-p.cx,y-p.cy)<=64)).length,count);
+  assert(Math.abs(sweep.len/2-dist)<1e-6);showProgress(.5);
+ }
+ $('huntNone').onclick();assert.equal(sweep.legs.length,0);
+ selectGroup('首領');assert(sweep.legs.length);$('trip').value='0';switchSweep('');
 $('routeTab').onclick();switchSweep('garden');showProgress(.4);
  const patrol=sweep,progress=$('sweepSlider').value;
  $('huntTab').onclick();selectGroup('小怪');$('mapDots').onclick();

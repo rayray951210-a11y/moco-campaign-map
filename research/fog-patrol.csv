@@ -1,0 +1,624 @@
+area,marker,x,y,layer,PatrolChance,name
+landing-zone,e1,39.5,34.5,chaosFog,,Chaos Fog 1
+landing-zone,e2,42.5,48.5,chaosFog,,Chaos Fog 2
+landing-zone,e3,68.5,46.5,chaosFog,,Chaos Fog 3
+landing-zone,e4,72.5,71.5,chaosFog,,Chaos Fog 4
+landing-zone,e5,90.5,68.5,chaosFog,,Chaos Fog 5
+landing-zone,e6,122.5,62.5,chaosFog,,Chaos Fog 6
+landing-zone,e8,141.5,61.5,chaosFog,,Chaos Fog 8
+landing-zone,e9,160.5,58.5,chaosFog,,Chaos Fog 9
+temples-edge,e1,24.5,60.5,chaosFog,,Chaos Fog 1
+temples-edge,e3,25.5,93.5,chaosFog,,Chaos Fog 3
+temples-edge,e4,35.5,76.5,chaosFog,,Chaos Fog 4
+temples-edge,e5,33.5,59.5,chaosFog,,Chaos Fog 5
+temples-edge,e6,33.5,43.5,chaosFog,,Chaos Fog 6
+temples-edge,e7,60.5,43.5,chaosFog,,Chaos Fog 7
+temples-edge,e8,93.5,53.5,chaosFog,,Chaos Fog 8
+temples-edge,e9,106.5,57.5,chaosFog,,Chaos Fog 9
+temples-edge,e10,97.5,76.5,chaosFog,,Chaos Fog 10
+temples-edge,e11,79.5,76.5,chaosFog,,Chaos Fog 11
+temples-edge,e12,65.5,96.5,chaosFog,,Chaos Fog 12
+temples-edge,e13,37.5,120.5,chaosFog,,Chaos Fog 13
+temples-edge,e14,100.5,97.5,chaosFog,,Chaos Fog 14
+temples-edge,e15,63.5,108.5,chaosFog,,Chaos Fog 15
+temples-edge,e16,49.5,137.5,chaosFog,,Chaos Fog 16
+temples-edge,e17,104.5,147.5,chaosFog,,Chaos Fog 17
+temples-edge,e20,82.5,118.5,chaosFog,,Chaos Fog 20
+temples-edge,e21,97.5,131.5,chaosFog,,Chaos Fog 21
+temples-edge,e22,124.5,112.5,chaosFog,,Chaos Fog 22
+temples-edge,e23,119.5,129.5,chaosFog,,Chaos Fog 23
+temples-edge,e24,123.5,146.5,chaosFog,,Chaos Fog 24
+overgrown-ruins-campaign-1,e1,31.5,104.5,chaosFog,,Chaos Fog 1
+overgrown-ruins-campaign-1,e2,37.5,95.5,chaosFog,,Chaos Fog 2
+overgrown-ruins-campaign-1,e3,25.5,57.5,chaosFog,,Chaos Fog 3
+overgrown-ruins-campaign-1,e5,16.5,83.5,chaosFog,,Chaos Fog 5
+overgrown-ruins-campaign-1,e7,32.5,166.5,chaosFog,,Chaos Fog 7
+overgrown-ruins-campaign-1,e8,50.5,161.5,chaosFog,,Chaos Fog 8
+overgrown-ruins-campaign-1,e9,77.5,148.5,chaosFog,,Chaos Fog 9
+overgrown-ruins-campaign-1,e10,75.5,120.5,chaosFog,,Chaos Fog 10
+overgrown-ruins-campaign-1,e11,46.5,111.5,chaosFog,,Chaos Fog 11
+overgrown-ruins-campaign-1,e12,74.5,64.5,chaosFog,,Chaos Fog 12
+overgrown-ruins-campaign-1,e13,62.5,71.5,chaosFog,,Chaos Fog 13
+overgrown-ruins-campaign-1,e14,65.5,46.5,chaosFog,,Chaos Fog 14
+overgrown-ruins-campaign-1,e15,53.5,56.5,chaosFog,,Chaos Fog 15
+overgrown-ruins-campaign-1,e16,113.5,69.5,chaosFog,,Chaos Fog 16
+overgrown-ruins-campaign-1,e17,120.5,89.5,chaosFog,,Chaos Fog 17
+overgrown-ruins-campaign-1,e18,119.5,103.5,chaosFog,,Chaos Fog 18
+overgrown-ruins-campaign-1,e19,102.5,111.5,chaosFog,,Chaos Fog 19
+overgrown-ruins-campaign-1,e20,125.5,139.5,chaosFog,,Chaos Fog 20
+overgrown-ruins-campaign-1,e21,88.5,160.5,chaosFog,,Chaos Fog 21
+overgrown-ruins-campaign-1,e22,136.5,169.5,chaosFog,,Chaos Fog 22
+overgrown-ruins-campaign-1,e23,107.5,99.5,chaosFog,,Chaos Fog 23
+tangled-tunnels,e1,129.5,58.5,chaosFog,,Chaos Fog 1
+tangled-tunnels,e2,122.5,40.5,chaosFog,,Chaos Fog 2
+tangled-tunnels,e3,92.5,29.5,chaosFog,,Chaos Fog 3
+tangled-tunnels,e4,64.5,26.5,chaosFog,,Chaos Fog 4
+tangled-tunnels,e5,44.5,31.5,chaosFog,,Chaos Fog 5
+tangled-tunnels,e6,39.5,46.5,chaosFog,,Chaos Fog 6
+tangled-tunnels,e7,56.5,49.5,chaosFog,,Chaos Fog 7
+tangled-tunnels,e8,118.5,62.5,chaosFog,,Chaos Fog 8
+tangled-tunnels,e9,55.5,66.5,chaosFog,,Chaos Fog 9
+tangled-tunnels,e10,75.5,106.5,chaosFog,,Chaos Fog 10
+tangled-tunnels,e11,94.5,87.5,chaosFog,,Chaos Fog 11
+tangled-tunnels,e12,34.5,124.5,chaosFog,,Chaos Fog 12
+tangled-tunnels,e13,100.5,111.5,chaosFog,,Chaos Fog 13
+tangled-tunnels,e14,22.5,56.5,chaosFog,,Chaos Fog 14
+tangled-tunnels,e16,109.5,113.5,chaosFog,,Chaos Fog 16
+tangled-tunnels,e17,117.5,113.5,chaosFog,,Chaos Fog 17
+tangled-tunnels,e18,122.5,89.5,chaosFog,,Chaos Fog 18
+tangled-tunnels,e19,137.5,71.5,chaosFog,,Chaos Fog 19
+tangled-tunnels,e20,61.5,70.5,chaosFog,,Chaos Fog 20
+tangled-tunnels,e21,88.5,70.5,chaosFog,,Chaos Fog 21
+tangled-tunnels,e22,38.5,88.5,chaosFog,,Chaos Fog 22
+tangled-tunnels,e24,20.5,107.5,chaosFog,,Chaos Fog 24
+tangled-tunnels,e23,44.5,31.5,chaosFog,,Chaos Fog 23
+tangled-tunnels,z4,0.5,6.5,monster,1000,Spear Jumper
+tangled-tunnels,z5,0.5,7.5,monster,1000,Scorcher
+tangled-tunnels,z39,95.5,27.5,monster,250,Slasher
+tangled-tunnels,z161,22.5,78.5,campaignBoss,250,Big Red
+tangled-tunnels,z176,135.5,81.5,campaignBoss,250,Heavy Boomer
+tangled-tunnels,z312,75.5,130.5,campaignBoss,250,Heavy Charger
+sanctum-gardens-campaign-1,e1,175.5,102.5,chaosFog,,Chaos Fog 1
+sanctum-gardens-campaign-1,e2,155.5,88.5,chaosFog,,Chaos Fog 2
+sanctum-gardens-campaign-1,e3,139.5,80.5,chaosFog,,Chaos Fog 3
+sanctum-gardens-campaign-1,e4,116.5,64.5,chaosFog,,Chaos Fog 4
+sanctum-gardens-campaign-1,e5,135.5,54.5,chaosFog,,Chaos Fog 5
+sanctum-gardens-campaign-1,e6,135.5,73.5,chaosFog,,Chaos Fog 6
+sanctum-gardens-campaign-1,e7,116.5,43.5,chaosFog,,Chaos Fog 7
+sanctum-gardens-campaign-1,e8,103.5,75.5,chaosFog,,Chaos Fog 8
+sanctum-gardens-campaign-1,e9,88.5,58.5,chaosFog,,Chaos Fog 9
+sanctum-gardens-campaign-1,e10,96.5,40.5,chaosFog,,Chaos Fog 10
+sanctum-gardens-campaign-1,e11,84.5,88.5,chaosFog,,Chaos Fog 11
+sanctum-gardens-campaign-1,e12,110.5,71.5,chaosFog,,Chaos Fog 12
+sanctum-gardens-campaign-1,e13,112.5,56.5,chaosFog,,Chaos Fog 13
+sanctum-gardens-campaign-1,e14,63.5,90.5,chaosFog,,Chaos Fog 14
+sanctum-gardens-campaign-1,e15,59.5,76.5,chaosFog,,Chaos Fog 15
+sanctum-gardens-campaign-1,e16,52.5,55.5,chaosFog,,Chaos Fog 16
+sanctum-gardens-campaign-1,e17,46.5,103.5,chaosFog,,Chaos Fog 17
+sanctum-gardens-campaign-1,e18,72.5,130.5,chaosFog,,Chaos Fog 18
+sanctum-gardens-campaign-1,e19,61.5,97.5,chaosFog,,Chaos Fog 19
+sanctum-gardens-campaign-1,e20,46.5,122.5,chaosFog,,Chaos Fog 20
+sanctum-gardens-campaign-1,e21,67.5,113.5,chaosFog,,Chaos Fog 21
+sanctum-gardens-campaign-1,e22,168.5,115.5,chaosFog,,Chaos Fog 22
+sanctum-gardens-campaign-1,e23,120.5,131.5,chaosFog,,Chaos Fog 23
+sanctum-gardens-campaign-1,e24,140.5,127.5,chaosFog,,Chaos Fog 24
+sanctum-gardens-campaign-1,e25,151.5,153.5,chaosFog,,Chaos Fog 25
+sanctum-gardens-campaign-1,e26,132.5,166.5,chaosFog,,Chaos Fog 26
+sanctum-gardens-campaign-1,z2,105.5,36.5,monster,250,Charger
+sanctum-gardens-campaign-1,z5,95.5,37.5,monster,250,Charger
+sanctum-gardens-campaign-1,z8,86.5,38.5,monster,250,Charger
+sanctum-gardens-campaign-1,z12,109.5,39.5,monster,250,Charger
+sanctum-gardens-campaign-1,z20,81.5,42.5,monster,250,Charger
+sanctum-gardens-campaign-1,z21,90.5,42.5,monster,250,Charger
+sanctum-gardens-campaign-1,z25,78.5,43.5,monster,250,Boomer
+sanctum-gardens-campaign-1,z27,110.5,43.5,monster,250,Charger
+sanctum-gardens-campaign-1,z35,116.5,44.5,monster,250,Charger
+sanctum-gardens-campaign-1,z36,136.5,44.5,monster,250,Charger
+sanctum-gardens-campaign-1,z45,126.5,45.5,monster,250,Charger
+sanctum-gardens-campaign-1,z46,84.5,46.5,monster,250,Charger
+sanctum-gardens-campaign-1,z49,89.5,46.5,monster,250,Charger
+sanctum-gardens-campaign-1,z51,133.5,47.5,monster,250,Charger
+sanctum-gardens-campaign-1,z55,131.5,48.5,campaignBoss,500,Corrupt Spirit
+sanctum-gardens-campaign-1,z58,65.5,49.5,monster,250,Charger
+sanctum-gardens-campaign-1,z59,74.5,49.5,monster,250,Boomer
+sanctum-gardens-campaign-1,z67,124.5,50.5,monster,250,Charger
+sanctum-gardens-campaign-1,z72,70.5,51.5,monster,250,Charger
+sanctum-gardens-campaign-1,z77,132.5,52.5,monster,250,Charger
+sanctum-gardens-campaign-1,z78,138.5,52.5,monster,250,Charger
+sanctum-gardens-campaign-1,z80,76.5,53.5,monster,250,Charger
+sanctum-gardens-campaign-1,z83,102.5,53.5,monster,250,Charger
+sanctum-gardens-campaign-1,z84,109.5,53.5,monster,250,Charger
+sanctum-gardens-campaign-1,z86,121.5,54.5,monster,250,Charger
+sanctum-gardens-campaign-1,z87,65.5,55.5,campaignBoss,500,Big Red
+sanctum-gardens-campaign-1,z88,68.5,56.5,monster,250,Boomer
+sanctum-gardens-campaign-1,z89,72.5,56.5,monster,250,Charger
+sanctum-gardens-campaign-1,z95,101.5,57.5,monster,250,Charger
+sanctum-gardens-campaign-1,z96,124.5,57.5,monster,250,Charger
+sanctum-gardens-campaign-1,z98,113.5,58.5,monster,250,Charger
+sanctum-gardens-campaign-1,z99,117.5,58.5,monster,250,Plant Bud
+sanctum-gardens-campaign-1,z109,65.5,61.5,monster,250,Boomer
+sanctum-gardens-campaign-1,z110,89.5,61.5,monster,250,Charger
+sanctum-gardens-campaign-1,z114,115.5,61.5,monster,250,Charger
+sanctum-gardens-campaign-1,z115,119.5,61.5,monster,250,Charger
+sanctum-gardens-campaign-1,z119,69.5,62.5,monster,250,Charger
+sanctum-gardens-campaign-1,z124,94.5,63.5,monster,250,Charger
+sanctum-gardens-campaign-1,z131,45.5,64.5,monster,250,Boomer
+sanctum-gardens-campaign-1,z132,63.5,64.5,monster,250,Charger
+sanctum-gardens-campaign-1,z136,136.5,64.5,monster,250,Charger
+sanctum-gardens-campaign-1,z139,52.5,65.5,monster,250,Charger
+sanctum-gardens-campaign-1,z143,134.5,65.5,monster,250,Charger
+sanctum-gardens-campaign-1,z149,98.5,66.5,monster,250,Charger
+sanctum-gardens-campaign-1,z150,113.5,66.5,monster,250,Charger
+sanctum-gardens-campaign-1,z155,103.5,67.5,monster,250,Charger
+sanctum-gardens-campaign-1,z156,117.5,67.5,monster,250,Charger
+sanctum-gardens-campaign-1,z158,44.5,68.5,monster,250,Charger
+sanctum-gardens-campaign-1,z159,55.5,68.5,monster,250,Boomer
+sanctum-gardens-campaign-1,z161,92.5,68.5,monster,250,Charger
+sanctum-gardens-campaign-1,z164,136.5,68.5,monster,250,Charger
+sanctum-gardens-campaign-1,z165,40.5,69.5,monster,250,Boomer
+sanctum-gardens-campaign-1,z166,69.5,69.5,monster,250,Charger
+sanctum-gardens-campaign-1,z169,88.5,70.5,monster,250,Plant Bud
+sanctum-gardens-campaign-1,z170,110.5,70.5,monster,250,Charger
+sanctum-gardens-campaign-1,z174,106.5,71.5,monster,250,Charger
+sanctum-gardens-campaign-1,z177,35.5,73.5,monster,250,Charger
+sanctum-gardens-campaign-1,z186,38.5,75.5,monster,250,Boomer
+sanctum-gardens-campaign-1,z193,139.5,76.5,monster,250,Plant Bud
+sanctum-gardens-campaign-1,z197,142.5,77.5,monster,250,Charger
+sanctum-gardens-campaign-1,z210,142.5,80.5,monster,250,Plant Bud
+sanctum-gardens-campaign-1,z211,154.5,80.5,monster,250,Plant Bud
+sanctum-gardens-campaign-1,z212,57.5,81.5,monster,250,Charger
+sanctum-gardens-campaign-1,z213,84.5,81.5,monster,250,Charger
+sanctum-gardens-campaign-1,z222,38.5,83.5,monster,250,Charger
+sanctum-gardens-campaign-1,z225,119.5,83.5,monster,250,Plant Bud
+sanctum-gardens-campaign-1,z228,130.5,83.5,monster,250,Plant Bud
+sanctum-gardens-campaign-1,z229,143.5,83.5,monster,250,Charger
+sanctum-gardens-campaign-1,z230,35.5,84.5,monster,250,Boomer
+sanctum-gardens-campaign-1,z247,60.5,86.5,monster,250,Charger
+sanctum-gardens-campaign-1,z252,121.5,86.5,monster,250,Charger
+sanctum-gardens-campaign-1,z256,98.5,87.5,monster,250,Plant Bud
+sanctum-gardens-campaign-1,z262,84.5,88.5,monster,250,Charger
+sanctum-gardens-campaign-1,z264,114.5,88.5,monster,250,Charger
+sanctum-gardens-campaign-1,z265,67.5,89.5,monster,250,Charger
+sanctum-gardens-campaign-1,z266,75.5,89.5,monster,250,Boomer
+sanctum-gardens-campaign-1,z267,93.5,89.5,monster,250,Charger
+sanctum-gardens-campaign-1,z268,102.5,89.5,monster,250,Charger
+sanctum-gardens-campaign-1,z269,108.5,89.5,monster,250,Charger
+sanctum-gardens-campaign-1,z271,156.5,89.5,monster,250,Plant Bud
+sanctum-gardens-campaign-1,z274,42.5,90.5,monster,250,Charger
+sanctum-gardens-campaign-1,z275,51.5,90.5,monster,250,Boomer
+sanctum-gardens-campaign-1,z277,113.5,90.5,campaignBoss,500,Big Red
+sanctum-gardens-campaign-1,z279,121.5,90.5,monster,250,Charger
+sanctum-gardens-campaign-1,z282,166.5,90.5,monster,250,Charger
+sanctum-gardens-campaign-1,z286,68.5,91.5,monster,250,Boomer
+sanctum-gardens-campaign-1,z288,78.5,91.5,monster,250,Charger
+sanctum-gardens-campaign-1,z292,169.5,91.5,monster,250,Plant Bud
+sanctum-gardens-campaign-1,z297,94.5,92.5,monster,250,Charger
+sanctum-gardens-campaign-1,z298,112.5,92.5,monster,250,Charger
+sanctum-gardens-campaign-1,z299,158.5,92.5,monster,250,Charger
+sanctum-gardens-campaign-1,z302,42.5,93.5,monster,250,Boomer
+sanctum-gardens-campaign-1,z310,169.5,93.5,monster,250,Charger
+sanctum-gardens-campaign-1,z311,50.5,94.5,monster,250,Charger
+sanctum-gardens-campaign-1,z312,82.5,94.5,monster,250,Charger
+sanctum-gardens-campaign-1,z313,114.5,94.5,monster,250,Plant Bud
+sanctum-gardens-campaign-1,z314,116.5,95.5,monster,250,Charger
+sanctum-gardens-campaign-1,z316,159.5,96.5,monster,250,Plant Bud
+sanctum-gardens-campaign-1,z318,46.5,97.5,monster,250,Charger
+sanctum-gardens-campaign-1,z320,100.5,97.5,monster,250,Charger
+sanctum-gardens-campaign-1,z321,103.5,97.5,monster,250,Charger
+sanctum-gardens-campaign-1,z322,119.5,97.5,monster,250,Charger
+sanctum-gardens-campaign-1,z323,47.5,100.5,monster,250,Shaman
+sanctum-gardens-campaign-1,z326,119.5,100.5,monster,250,Plant Bud
+sanctum-gardens-campaign-1,z328,161.5,100.5,monster,250,Charger
+sanctum-gardens-campaign-1,z338,132.5,102.5,monster,250,Plant Bud
+sanctum-gardens-campaign-1,z342,134.5,104.5,monster,250,Plant Bud
+sanctum-gardens-campaign-1,z343,102.5,105.5,monster,250,Plant Bud
+sanctum-gardens-campaign-1,z344,112.5,105.5,monster,250,Plant Bud
+sanctum-gardens-campaign-1,z345,118.5,105.5,monster,250,Charger
+sanctum-gardens-campaign-1,z348,161.5,105.5,monster,250,Charger
+sanctum-gardens-campaign-1,z351,123.5,106.5,monster,250,Charger
+sanctum-gardens-campaign-1,z356,117.5,107.5,monster,250,Toxic Bloom
+sanctum-gardens-campaign-1,z358,137.5,107.5,monster,250,Toxic Bloom
+sanctum-gardens-campaign-1,z362,128.5,108.5,monster,250,Plant Bud
+sanctum-gardens-campaign-1,z367,121.5,109.5,monster,250,Plant Bud
+sanctum-gardens-campaign-1,z377,137.5,111.5,monster,250,Charger
+sanctum-gardens-campaign-1,z382,103.5,112.5,monster,250,Charger
+sanctum-gardens-campaign-1,z385,138.5,113.5,monster,250,Charger
+sanctum-gardens-campaign-1,z388,156.5,115.5,monster,250,Charger
+sanctum-gardens-campaign-1,z389,163.5,115.5,monster,250,Charger
+sanctum-gardens-campaign-1,z390,47.5,116.5,monster,250,Charger
+sanctum-gardens-campaign-1,z391,81.5,117.5,monster,250,Charger
+sanctum-gardens-campaign-1,z392,90.5,117.5,monster,250,Charger
+sanctum-gardens-campaign-1,z393,137.5,117.5,monster,250,Charger
+sanctum-gardens-campaign-1,z395,158.5,118.5,monster,250,Charger
+sanctum-gardens-campaign-1,z396,162.5,118.5,monster,250,Charger
+sanctum-gardens-campaign-1,z400,91.5,120.5,monster,250,Plant Bud
+sanctum-gardens-campaign-1,z401,100.5,120.5,monster,250,Plant Bud
+sanctum-gardens-campaign-1,z402,46.5,121.5,monster,250,Shaman
+sanctum-gardens-campaign-1,z405,93.5,121.5,monster,250,Shaman
+sanctum-gardens-campaign-1,z406,97.5,121.5,monster,250,Charger
+sanctum-gardens-campaign-1,z407,103.5,121.5,monster,250,Charger
+sanctum-gardens-campaign-1,z408,129.5,121.5,monster,250,Charger
+sanctum-gardens-campaign-1,z409,133.5,121.5,monster,250,Charger
+sanctum-gardens-campaign-1,z412,139.5,121.5,monster,250,Charger
+sanctum-gardens-campaign-1,z414,125.5,122.5,monster,250,Charger
+sanctum-gardens-campaign-1,z416,159.5,122.5,monster,250,Charger
+sanctum-gardens-campaign-1,z417,36.5,123.5,monster,250,Charger
+sanctum-gardens-campaign-1,z420,85.5,123.5,monster,250,Charger
+sanctum-gardens-campaign-1,z425,110.5,124.5,monster,250,Shaman
+sanctum-gardens-campaign-1,z427,81.5,125.5,monster,250,Shaman
+sanctum-gardens-campaign-1,z433,131.5,125.5,monster,250,Charger
+sanctum-gardens-campaign-1,z434,142.5,125.5,monster,250,Charger
+sanctum-gardens-campaign-1,z435,43.5,126.5,monster,250,Charger
+sanctum-gardens-campaign-1,z437,123.5,126.5,monster,250,Charger
+sanctum-gardens-campaign-1,z438,127.5,126.5,monster,250,Charger
+sanctum-gardens-campaign-1,z439,139.5,126.5,monster,250,Charger
+sanctum-gardens-campaign-1,z444,41.5,128.5,campaignBoss,500,Corrupt Spirit
+sanctum-gardens-campaign-1,z445,48.5,128.5,monster,250,Charger
+sanctum-gardens-campaign-1,z446,78.5,128.5,monster,250,Charger
+sanctum-gardens-campaign-1,z447,159.5,128.5,monster,250,Charger
+sanctum-gardens-campaign-1,z453,115.5,129.5,monster,250,Charger
+sanctum-gardens-campaign-1,z456,44.5,130.5,campaignBoss,500,Big Red
+sanctum-gardens-campaign-1,z459,62.5,130.5,monster,250,Charger
+sanctum-gardens-campaign-1,z460,66.5,130.5,monster,250,Plant Bud
+sanctum-gardens-campaign-1,z463,81.5,130.5,monster,250,Charger
+sanctum-gardens-campaign-1,z465,31.5,131.5,monster,250,Charger
+sanctum-gardens-campaign-1,z473,139.5,131.5,monster,250,Charger
+sanctum-gardens-campaign-1,z475,34.5,132.5,monster,250,Shaman
+sanctum-gardens-campaign-1,z476,39.5,132.5,monster,250,Charger
+sanctum-gardens-campaign-1,z477,67.5,132.5,monster,250,Shaman
+sanctum-gardens-campaign-1,z483,47.5,133.5,monster,250,Shaman
+sanctum-gardens-campaign-1,z484,77.5,133.5,monster,250,Charger
+sanctum-gardens-campaign-1,z491,124.5,134.5,monster,250,Charger
+sanctum-gardens-campaign-1,z495,159.5,134.5,monster,250,Charger
+sanctum-gardens-campaign-1,z496,31.5,135.5,monster,250,Charger
+sanctum-gardens-campaign-1,z497,68.5,135.5,monster,250,Charger
+sanctum-gardens-campaign-1,z498,117.5,135.5,monster,250,Charger
+sanctum-gardens-campaign-1,z499,142.5,135.5,monster,250,Charger
+sanctum-gardens-campaign-1,z506,84.5,136.5,monster,250,Charger
+sanctum-gardens-campaign-1,z507,121.5,136.5,monster,250,Plant Bud
+sanctum-gardens-campaign-1,z513,138.5,137.5,monster,250,Charger
+sanctum-gardens-campaign-1,z514,160.5,137.5,monster,250,Charger
+sanctum-gardens-campaign-1,z518,49.5,138.5,monster,250,Charger
+sanctum-gardens-campaign-1,z521,65.5,138.5,monster,250,Charger
+sanctum-gardens-campaign-1,z523,94.5,138.5,monster,250,Shaman
+sanctum-gardens-campaign-1,z524,100.5,138.5,monster,250,Charger
+sanctum-gardens-campaign-1,z525,109.5,138.5,monster,250,Charger
+sanctum-gardens-campaign-1,z526,120.5,138.5,monster,250,Shaman
+sanctum-gardens-campaign-1,z527,151.5,138.5,monster,250,Charger
+sanctum-gardens-campaign-1,z529,112.5,139.5,monster,250,Plant Bud
+sanctum-gardens-campaign-1,z533,37.5,140.5,monster,250,Charger
+sanctum-gardens-campaign-1,z534,62.5,140.5,monster,250,Shaman
+sanctum-gardens-campaign-1,z537,89.5,140.5,monster,250,Charger
+sanctum-gardens-campaign-1,z540,123.5,140.5,monster,250,Charger
+sanctum-gardens-campaign-1,z542,142.5,140.5,monster,250,Shaman
+sanctum-gardens-campaign-1,z544,95.5,141.5,monster,250,Charger
+sanctum-gardens-campaign-1,z547,104.5,141.5,monster,250,Charger
+sanctum-gardens-campaign-1,z551,151.5,141.5,monster,250,Plant Bud
+sanctum-gardens-campaign-1,z556,31.5,142.5,monster,250,Charger
+sanctum-gardens-campaign-1,z560,116.5,142.5,monster,250,Charger
+sanctum-gardens-campaign-1,z561,145.5,142.5,monster,250,Charger
+sanctum-gardens-campaign-1,z564,50.5,143.5,monster,250,Charger
+sanctum-gardens-campaign-1,z565,64.5,143.5,monster,250,Charger
+sanctum-gardens-campaign-1,z566,138.5,143.5,monster,250,Charger
+sanctum-gardens-campaign-1,z575,34.5,145.5,monster,250,Charger
+sanctum-gardens-campaign-1,z576,47.5,145.5,monster,250,Charger
+sanctum-gardens-campaign-1,z577,153.5,145.5,monster,250,Charger
+sanctum-gardens-campaign-1,z578,43.5,146.5,monster,250,Charger
+sanctum-gardens-campaign-1,z579,55.5,146.5,monster,250,Charger
+sanctum-gardens-campaign-1,z580,61.5,146.5,monster,250,Plant Bud
+sanctum-gardens-campaign-1,z583,58.5,147.5,monster,250,Shaman
+sanctum-gardens-campaign-1,z584,64.5,147.5,monster,250,Charger
+sanctum-gardens-campaign-1,z585,157.5,147.5,monster,250,Plant Bud
+sanctum-gardens-campaign-1,z588,36.5,148.5,monster,250,Shaman
+sanctum-gardens-campaign-1,z594,152.5,149.5,monster,250,Charger
+sanctum-gardens-campaign-1,z596,157.5,149.5,monster,250,Shaman
+sanctum-gardens-campaign-1,z601,157.5,151.5,monster,250,Charger
+sanctum-gardens-campaign-1,z602,28.5,152.5,monster,250,Charger
+sanctum-gardens-campaign-1,z603,37.5,152.5,monster,250,Charger
+sanctum-gardens-campaign-1,z607,123.5,156.5,monster,250,Shaman
+sanctum-gardens-campaign-1,z608,128.5,157.5,monster,250,Charger
+sanctum-gardens-campaign-1,z609,137.5,157.5,monster,250,Charger
+sanctum-gardens-campaign-1,z610,124.5,160.5,monster,250,Charger
+sanctum-gardens-campaign-1,z612,128.5,161.5,campaignBoss,500,Corrupt Spirit
+sanctum-gardens-campaign-1,z614,132.5,161.5,monster,250,Plant Bud
+sanctum-gardens-campaign-1,z624,125.5,165.5,monster,250,Plant Bud
+sanctum-gardens-campaign-1,z625,132.5,165.5,monster,250,Charger
+sanctum-gardens-campaign-1,z628,135.5,170.5,monster,250,Charger
+sanctum-gardens-campaign-1,e5b0,131.5,48.5,campaignBoss,500,Overgrown Vine
+sanctum-gardens-campaign-1,e10b3,88.5,40.5,campaignBoss,500,Overgrown Vine
+sanctum-gardens-campaign-1,e16b12,69.5,53.5,campaignBoss,500,Overgrown Vine
+sanctum-gardens-campaign-1,e20b2,45.5,129.5,campaignBoss,500,Overgrown Vine
+sanctum-gardens-campaign-1,e26b0,135.5,161.5,campaignBoss,500,Heavy Charger
+sanctum-gardens-campaign-1,e26b1,128.5,162.5,campaignBoss,500,Overgrown Vine
+hall-of-idols,e1,69.5,63.5,chaosFog,,Chaos Fog 1
+hall-of-idols,e2,44.5,82.5,chaosFog,,Chaos Fog 2
+hall-of-idols,e3,26.5,77.5,chaosFog,,Chaos Fog 3
+hall-of-idols,e4,36.5,43.5,chaosFog,,Chaos Fog 4
+hall-of-idols,e5,62.5,45.5,chaosFog,,Chaos Fog 5
+hall-of-idols,e6,82.5,46.5,chaosFog,,Chaos Fog 6
+hall-of-idols,e7,108.5,73.5,chaosFog,,Chaos Fog 7
+hall-of-idols,e8,86.5,79.5,chaosFog,,Chaos Fog 8
+hall-of-idols,e9,68.5,113.5,chaosFog,,Chaos Fog 9
+hall-of-idols,e10,36.5,114.5,chaosFog,,Chaos Fog 10
+hall-of-idols,e12,25.5,97.5,chaosFog,,Chaos Fog 12
+hall-of-idols,e13,28.5,142.5,chaosFog,,Chaos Fog 13
+hall-of-idols,e14,36.5,158.5,chaosFog,,Chaos Fog 14
+hall-of-idols,e16,57.5,145.5,chaosFog,,Chaos Fog 16
+hall-of-idols,e17,114.5,147.5,chaosFog,,Chaos Fog 17
+hall-of-idols,e18,83.5,146.5,chaosFog,,Chaos Fog 18
+hall-of-idols,e19,69.5,156.5,chaosFog,,Chaos Fog 19
+hall-of-idols,e21,113.5,101.5,chaosFog,,Chaos Fog 21
+hall-of-idols,e22,73.5,133.5,chaosFog,,Chaos Fog 22
+hall-of-idols,e23,89.5,47.5,chaosFog,,Chaos Fog 23
+hall-of-idols,e24,98.5,118.5,chaosFog,,Chaos Fog 24
+hall-of-idols,z17,21.5,40.5,monster,250,Scorcher
+hall-of-idols,z18,117.5,40.5,monster,250,Slasher
+hall-of-idols,z21,111.5,41.5,monster,250,Slasher
+hall-of-idols,z23,28.5,42.5,monster,250,Scorcher
+hall-of-idols,z25,31.5,42.5,monster,250,Scorcher
+hall-of-idols,z31,116.5,43.5,monster,250,Slasher
+hall-of-idols,z32,34.5,44.5,monster,250,Scorcher
+hall-of-idols,z34,58.5,44.5,monster,250,Scorcher
+hall-of-idols,z41,24.5,45.5,campaignBoss,500,Heavy Scorcher
+hall-of-idols,z43,18.5,46.5,monster,250,Scorcher
+hall-of-idols,z44,21.5,46.5,monster,250,Scorcher
+hall-of-idols,z45,68.5,46.5,monster,250,Slasher
+hall-of-idols,z49,119.5,46.5,monster,250,Slasher
+hall-of-idols,z51,30.5,47.5,monster,250,Scorcher
+hall-of-idols,z55,115.5,47.5,campaignBoss,500,Heavy Scorcher
+hall-of-idols,z57,42.5,48.5,monster,250,Scorcher
+hall-of-idols,z61,115.5,49.5,monster,250,Slasher
+hall-of-idols,z62,25.5,50.5,monster,250,Scorcher
+hall-of-idols,z63,31.5,50.5,monster,250,Scorcher
+hall-of-idols,z68,18.5,51.5,monster,250,Scorcher
+hall-of-idols,z72,23.5,52.5,monster,250,Scorcher
+hall-of-idols,z78,114.5,53.5,monster,250,Slasher
+hall-of-idols,z81,91.5,54.5,monster,250,Slasher
+hall-of-idols,z82,117.5,54.5,monster,250,Slasher
+hall-of-idols,z84,26.5,55.5,monster,250,Slasher
+hall-of-idols,z91,45.5,56.5,monster,250,Scorcher
+hall-of-idols,z93,106.5,56.5,monster,250,Slasher
+hall-of-idols,z94,111.5,56.5,monster,250,Slasher
+hall-of-idols,z96,68.5,57.5,monster,250,Scorcher
+hall-of-idols,z118,105.5,65.5,monster,250,Slasher
+hall-of-idols,z123,61.5,68.5,monster,250,Scorcher
+hall-of-idols,z124,77.5,68.5,monster,250,Scorcher
+hall-of-idols,z130,78.5,69.5,monster,250,Slasher
+hall-of-idols,z140,58.5,72.5,monster,250,Slasher
+hall-of-idols,z142,114.5,72.5,monster,250,Slasher
+hall-of-idols,z154,80.5,76.5,monster,250,Slasher
+hall-of-idols,z155,112.5,76.5,monster,250,Slasher
+hall-of-idols,z163,100.5,77.5,monster,250,Slasher
+hall-of-idols,z164,94.5,78.5,monster,250,Slasher
+hall-of-idols,z168,63.5,79.5,monster,250,Frost Stomper
+hall-of-idols,z169,108.5,79.5,monster,250,Slasher
+hall-of-idols,z170,113.5,79.5,monster,250,Shaman
+hall-of-idols,z173,22.5,81.5,monster,250,Scorcher
+hall-of-idols,z177,59.5,81.5,monster,250,Scorcher
+hall-of-idols,z178,111.5,81.5,campaignBoss,500,Heavy Scorcher
+hall-of-idols,z180,117.5,81.5,monster,250,Slasher
+hall-of-idols,z183,30.5,82.5,monster,250,Scorcher
+hall-of-idols,z185,48.5,82.5,monster,250,Slasher
+hall-of-idols,z186,77.5,82.5,monster,250,Scorcher
+hall-of-idols,z189,66.5,83.5,monster,250,Slasher
+hall-of-idols,z192,74.5,84.5,monster,250,Slasher
+hall-of-idols,z195,114.5,84.5,monster,250,Slasher
+hall-of-idols,z197,20.5,85.5,monster,250,Scorcher
+hall-of-idols,z202,108.5,85.5,monster,250,Slasher
+hall-of-idols,z206,23.5,87.5,campaignBoss,500,Heavy Scorcher
+hall-of-idols,z208,29.5,87.5,monster,250,Scorcher
+hall-of-idols,z211,106.5,88.5,monster,250,Shaman
+hall-of-idols,z213,18.5,89.5,monster,250,Slasher
+hall-of-idols,z214,21.5,89.5,monster,250,Scorcher
+hall-of-idols,z215,25.5,89.5,monster,250,Scorcher
+hall-of-idols,z246,26.5,101.5,monster,250,Frost Stomper
+hall-of-idols,z249,61.5,102.5,monster,250,Slasher
+hall-of-idols,z257,26.5,107.5,monster,250,Slasher
+hall-of-idols,z276,118.5,111.5,campaignBoss,500,Heavy Scorcher
+hall-of-idols,z279,61.5,112.5,monster,250,Frost Stomper
+hall-of-idols,z281,41.5,113.5,monster,250,Frost Stomper
+hall-of-idols,z282,73.5,113.5,monster,250,Slasher
+hall-of-idols,z283,105.5,113.5,monster,250,Shaman
+hall-of-idols,z286,47.5,115.5,monster,250,Frost Stomper
+hall-of-idols,z288,98.5,116.5,monster,250,Frost Stomper
+hall-of-idols,z290,111.5,116.5,monster,250,Slasher
+hall-of-idols,z312,28.5,127.5,monster,250,Slasher
+hall-of-idols,z315,55.5,127.5,monster,250,Frost Stomper
+hall-of-idols,z320,111.5,131.5,monster,250,Slasher
+hall-of-idols,z322,28.5,134.5,monster,250,Shaman
+hall-of-idols,z324,68.5,134.5,monster,250,Frost Stomper
+hall-of-idols,z325,28.5,136.5,campaignBoss,500,Heavy Scorcher
+hall-of-idols,z331,28.5,138.5,monster,250,Frost Stomper
+hall-of-idols,z334,107.5,138.5,monster,250,Slasher
+hall-of-idols,z335,115.5,139.5,monster,250,Frost Stomper
+hall-of-idols,z336,110.5,140.5,monster,250,Shaman
+hall-of-idols,z337,111.5,140.5,campaignBoss,500,Heavy Scorcher
+hall-of-idols,z341,69.5,143.5,monster,250,Frost Stomper
+hall-of-idols,z346,54.5,145.5,monster,250,Slasher
+hall-of-idols,z349,90.5,146.5,monster,250,Frost Stomper
+hall-of-idols,z352,28.5,147.5,monster,250,Frost Stomper
+hall-of-idols,z356,82.5,148.5,monster,250,Slasher
+hall-of-idols,z359,112.5,148.5,monster,250,Frost Stomper
+hall-of-idols,z364,64.5,151.5,monster,250,Frost Stomper
+hall-of-idols,z367,95.5,152.5,monster,250,Shaman
+hall-of-idols,z370,55.5,153.5,monster,250,Slasher
+hall-of-idols,z374,74.5,153.5,monster,250,Frost Stomper
+hall-of-idols,z376,53.5,154.5,monster,250,Shaman
+hall-of-idols,z378,97.5,154.5,monster,250,Frost Stomper
+hall-of-idols,z379,28.5,155.5,monster,250,Slasher
+hall-of-idols,z382,109.5,156.5,monster,250,Frost Stomper
+hall-of-idols,z383,29.5,157.5,monster,250,Shaman
+hall-of-idols,z384,37.5,157.5,monster,250,Frost Stomper
+hall-of-idols,z385,47.5,157.5,monster,250,Slasher
+hall-of-idols,z396,84.5,159.5,monster,250,Frost Stomper
+hall-of-idols,z402,27.5,161.5,campaignBoss,500,Heavy Scorcher
+temple-interior,e1,64.5,100.5,chaosFog,,Chaos Fog 1
+corrupt-spirit-chamber,e1,22.5,79.5,chaosFog,,Chaos Fog 1
+ancestral-flame,e1,24.5,31.5,chaosFog,,Chaos Fog 1
+chamber-of-vapor,e1,73.5,36.5,chaosFog,,Chaos Fog 1
+chamber-of-vapor,e2,48.5,47.5,chaosFog,,Chaos Fog 2
+chamber-of-vapor,e3,68.5,47.5,chaosFog,,Chaos Fog 3
+cave-of-spirits-campaign-1,e1,58.5,46.5,chaosFog,,Chaos Fog 1
+cave-of-spirits-campaign-1,e2,114.5,70.5,chaosFog,,Chaos Fog 2
+cave-of-spirits-campaign-1,e3,116.5,53.5,chaosFog,,Chaos Fog 3
+cave-of-spirits-campaign-1,e4,117.5,50.5,chaosFog,,Chaos Fog 4
+cave-of-spirits-campaign-1,e5,99.5,35.5,chaosFog,,Chaos Fog 5
+cave-of-spirits-campaign-1,e6,101.5,93.5,chaosFog,,Chaos Fog 6
+cave-of-spirits-campaign-1,e7,130.5,103.5,chaosFog,,Chaos Fog 7
+cave-of-spirits-campaign-1,e8,117.5,120.5,chaosFog,,Chaos Fog 8
+cave-of-spirits-campaign-1,e9,76.5,100.5,chaosFog,,Chaos Fog 9
+cave-of-spirits-campaign-1,e10,47.5,101.5,chaosFog,,Chaos Fog 10
+cave-of-spirits-campaign-1,e11,26.5,114.5,chaosFog,,Chaos Fog 11
+cave-of-spirits-campaign-1,e12,22.5,82.5,chaosFog,,Chaos Fog 12
+cave-of-spirits-campaign-1,e13,36.5,127.5,chaosFog,,Chaos Fog 13
+cave-of-spirits-campaign-1,e14,58.5,126.5,chaosFog,,Chaos Fog 14
+cave-of-spirits-campaign-1,e15,32.5,71.5,chaosFog,,Chaos Fog 15
+cave-of-spirits-campaign-1,e16,58.5,66.5,chaosFog,,Chaos Fog 16
+cave-of-spirits-campaign-1,e18,26.5,51.5,chaosFog,,Chaos Fog 18
+cave-of-spirits-campaign-1,e19,98.5,101.5,chaosFog,,Chaos Fog 19
+cave-of-spirits-campaign-1,e20,20.5,34.5,chaosFog,,Chaos Fog 20
+cave-of-spirits-campaign-1,e21,39.5,52.5,chaosFog,,Chaos Fog 21
+cave-of-spirits-campaign-1,z0,19.5,21.5,campaignBoss,500,Heavy Boomer
+cave-of-spirits-campaign-1,z1,19.5,22.5,monster,500,Drog
+cave-of-spirits-campaign-1,z8,82.5,26.5,monster,250,Shaman
+cave-of-spirits-campaign-1,z10,87.5,27.5,monster,250,Scorcher
+cave-of-spirits-campaign-1,z12,91.5,28.5,monster,250,Slasher
+cave-of-spirits-campaign-1,z14,80.5,29.5,monster,250,Slasher
+cave-of-spirits-campaign-1,z15,92.5,29.5,monster,500,Drog
+cave-of-spirits-campaign-1,z16,18.5,30.5,monster,500,Drog
+cave-of-spirits-campaign-1,z18,75.5,31.5,monster,500,Drog
+cave-of-spirits-campaign-1,z19,84.5,31.5,monster,500,Drog
+cave-of-spirits-campaign-1,z23,18.5,33.5,monster,250,Scorcher
+cave-of-spirits-campaign-1,z24,111.5,33.5,monster,250,Scorcher
+cave-of-spirits-campaign-1,z25,25.5,34.5,monster,500,Drog
+cave-of-spirits-campaign-1,z26,93.5,34.5,monster,250,Shaman
+cave-of-spirits-campaign-1,z27,103.5,34.5,monster,250,Slasher
+cave-of-spirits-campaign-1,z28,120.5,34.5,monster,250,Scorcher
+cave-of-spirits-campaign-1,z29,18.5,35.5,monster,250,Slasher
+cave-of-spirits-campaign-1,z30,110.5,35.5,monster,250,Shaman
+cave-of-spirits-campaign-1,z31,113.5,35.5,monster,500,Drog
+cave-of-spirits-campaign-1,z32,13.5,36.5,monster,500,Drog
+cave-of-spirits-campaign-1,z34,32.5,36.5,monster,500,Drog
+cave-of-spirits-campaign-1,z36,97.5,36.5,monster,250,Scorcher
+cave-of-spirits-campaign-1,z37,105.5,36.5,monster,500,Drog
+cave-of-spirits-campaign-1,z38,120.5,36.5,monster,250,Slasher
+cave-of-spirits-campaign-1,z39,71.5,37.5,monster,250,Scorcher
+cave-of-spirits-campaign-1,z40,96.5,37.5,monster,500,Drog
+cave-of-spirits-campaign-1,z41,42.5,39.5,monster,500,Drog
+cave-of-spirits-campaign-1,z42,73.5,39.5,monster,500,Drog
+cave-of-spirits-campaign-1,z44,119.5,39.5,monster,500,Drog
+cave-of-spirits-campaign-1,z51,83.5,41.5,monster,500,Drog
+cave-of-spirits-campaign-1,z55,49.5,42.5,monster,500,Drog
+cave-of-spirits-campaign-1,z56,58.5,42.5,monster,500,Drog
+cave-of-spirits-campaign-1,z58,118.5,42.5,monster,250,Shaman
+cave-of-spirits-campaign-1,z59,124.5,42.5,monster,500,Drog
+cave-of-spirits-campaign-1,z61,21.5,43.5,monster,500,Drog
+cave-of-spirits-campaign-1,z65,117.5,43.5,monster,250,Scorcher
+cave-of-spirits-campaign-1,z67,97.5,44.5,monster,250,Shaman
+cave-of-spirits-campaign-1,z68,91.5,45.5,monster,500,Drog
+cave-of-spirits-campaign-1,z69,58.5,46.5,campaignBoss,500,Slayer
+cave-of-spirits-campaign-1,z72,45.5,47.5,monster,250,Slasher
+cave-of-spirits-campaign-1,z73,49.5,47.5,monster,250,Scorcher
+cave-of-spirits-campaign-1,z75,44.5,51.5,monster,500,Drog
+cave-of-spirits-campaign-1,z76,58.5,51.5,monster,500,Drog
+cave-of-spirits-campaign-1,z77,21.5,52.5,monster,250,Scorcher
+cave-of-spirits-campaign-1,z79,21.5,53.5,monster,500,Drog
+cave-of-spirits-campaign-1,z91,93.5,59.5,monster,500,Drog
+cave-of-spirits-campaign-1,z92,99.5,59.5,monster,250,Slasher
+cave-of-spirits-campaign-1,z93,58.5,61.5,monster,500,Drog
+cave-of-spirits-campaign-1,z95,96.5,62.5,monster,250,Scorcher
+cave-of-spirits-campaign-1,z96,58.5,65.5,monster,250,Boomer
+cave-of-spirits-campaign-1,z98,58.5,66.5,campaignBoss,500,Big Red
+cave-of-spirits-campaign-1,z99,55.5,67.5,monster,250,Slasher
+cave-of-spirits-campaign-1,z101,124.5,67.5,monster,250,Slasher
+cave-of-spirits-campaign-1,z108,38.5,70.5,monster,500,Drog
+cave-of-spirits-campaign-1,z109,58.5,70.5,monster,500,Drog
+cave-of-spirits-campaign-1,z110,92.5,70.5,monster,500,Drog
+cave-of-spirits-campaign-1,z111,103.5,70.5,monster,500,Drog
+cave-of-spirits-campaign-1,z112,121.5,70.5,monster,250,Shaman
+cave-of-spirits-campaign-1,z113,124.5,70.5,monster,250,Scorcher
+cave-of-spirits-campaign-1,z114,37.5,71.5,monster,250,Boomer
+cave-of-spirits-campaign-1,z119,127.5,71.5,monster,500,Drog
+cave-of-spirits-campaign-1,z120,26.5,72.5,monster,500,Drog
+cave-of-spirits-campaign-1,z121,99.5,72.5,monster,250,Frost Stomper
+cave-of-spirits-campaign-1,z127,56.5,76.5,monster,500,Drog
+cave-of-spirits-campaign-1,z128,100.5,76.5,monster,500,Drog
+cave-of-spirits-campaign-1,z136,126.5,79.5,monster,250,Frost Stomper
+cave-of-spirits-campaign-1,z137,40.5,80.5,monster,250,Frost Stomper
+cave-of-spirits-campaign-1,z138,127.5,81.5,monster,500,Drog
+cave-of-spirits-campaign-1,z139,58.5,82.5,monster,250,Slasher
+cave-of-spirits-campaign-1,z142,128.5,82.5,campaignBoss,500,Slayer
+cave-of-spirits-campaign-1,z144,21.5,83.5,monster,500,Drog
+cave-of-spirits-campaign-1,z147,41.5,83.5,monster,500,Drog
+cave-of-spirits-campaign-1,z148,64.5,83.5,monster,500,Drog
+cave-of-spirits-campaign-1,z150,103.5,83.5,monster,500,Drog
+cave-of-spirits-campaign-1,z151,129.5,83.5,monster,250,Shaman
+cave-of-spirits-campaign-1,z153,57.5,84.5,campaignBoss,500,Glutton
+cave-of-spirits-campaign-1,z156,127.5,84.5,monster,250,Slasher
+cave-of-spirits-campaign-1,z157,53.5,85.5,monster,250,Boomer
+cave-of-spirits-campaign-1,z158,57.5,86.5,monster,500,Drog
+cave-of-spirits-campaign-1,z160,127.5,86.5,monster,500,Drog
+cave-of-spirits-campaign-1,z162,84.5,87.5,monster,500,Drog
+cave-of-spirits-campaign-1,z171,22.5,90.5,monster,500,Drog
+cave-of-spirits-campaign-1,z173,101.5,91.5,monster,500,Drog
+cave-of-spirits-campaign-1,z181,21.5,96.5,monster,500,Drog
+cave-of-spirits-campaign-1,z184,40.5,96.5,monster,500,Drog
+cave-of-spirits-campaign-1,z188,82.5,96.5,monster,500,Drog
+cave-of-spirits-campaign-1,z189,103.5,96.5,monster,250,Frost Stomper
+cave-of-spirits-campaign-1,z190,122.5,96.5,monster,500,Drog
+cave-of-spirits-campaign-1,z194,90.5,97.5,monster,500,Drog
+cave-of-spirits-campaign-1,z195,98.5,97.5,monster,500,Drog
+cave-of-spirits-campaign-1,z197,102.5,98.5,monster,250,Slasher
+cave-of-spirits-campaign-1,z200,19.5,99.5,monster,250,Frost Stomper
+cave-of-spirits-campaign-1,z201,55.5,99.5,monster,250,Boomer
+cave-of-spirits-campaign-1,z202,81.5,99.5,monster,250,Boomer
+cave-of-spirits-campaign-1,z205,58.5,100.5,monster,500,Drog
+cave-of-spirits-campaign-1,z206,74.5,100.5,monster,500,Drog
+cave-of-spirits-campaign-1,z208,84.5,100.5,monster,250,Slasher
+cave-of-spirits-campaign-1,z209,101.5,100.5,monster,250,Boomer
+cave-of-spirits-campaign-1,z211,112.5,100.5,monster,500,Drog
+cave-of-spirits-campaign-1,z212,21.5,101.5,monster,250,Slasher
+cave-of-spirits-campaign-1,z214,41.5,101.5,monster,250,Slasher
+cave-of-spirits-campaign-1,z215,42.5,101.5,monster,250,Boomer
+cave-of-spirits-campaign-1,z216,95.5,101.5,monster,500,Drog
+cave-of-spirits-campaign-1,z218,81.5,102.5,monster,500,Drog
+cave-of-spirits-campaign-1,z219,105.5,102.5,monster,250,Boomer
+cave-of-spirits-campaign-1,z222,21.5,103.5,monster,250,Boomer
+cave-of-spirits-campaign-1,z223,102.5,103.5,monster,500,Drog
+cave-of-spirits-campaign-1,z229,21.5,106.5,monster,500,Drog
+cave-of-spirits-campaign-1,z231,39.5,106.5,monster,500,Drog
+cave-of-spirits-campaign-1,z236,57.5,107.5,monster,500,Drog
+cave-of-spirits-campaign-1,z238,58.5,108.5,monster,250,Slasher
+cave-of-spirits-campaign-1,z239,131.5,108.5,monster,500,Drog
+cave-of-spirits-campaign-1,z240,71.5,109.5,monster,500,Drog
+cave-of-spirits-campaign-1,z242,55.5,110.5,monster,250,Frost Stomper
+cave-of-spirits-campaign-1,z246,24.5,112.5,monster,250,Boomer
+cave-of-spirits-campaign-1,z248,21.5,113.5,monster,250,Frost Stomper
+cave-of-spirits-campaign-1,z249,103.5,113.5,monster,500,Drog
+cave-of-spirits-campaign-1,z250,16.5,114.5,monster,500,Drog
+cave-of-spirits-campaign-1,z251,36.5,114.5,monster,500,Drog
+cave-of-spirits-campaign-1,z252,43.5,114.5,monster,500,Drog
+cave-of-spirits-campaign-1,z254,42.5,115.5,monster,250,Frost Stomper
+cave-of-spirits-campaign-1,z255,103.5,115.5,monster,250,Scorcher
+cave-of-spirits-campaign-1,z257,57.5,116.5,monster,500,Drog
+cave-of-spirits-campaign-1,z259,125.5,116.5,monster,500,Drog
+cave-of-spirits-campaign-1,z263,41.5,118.5,monster,250,Boomer
+cave-of-spirits-campaign-1,z265,94.5,118.5,monster,500,Drog
+cave-of-spirits-campaign-1,z266,40.5,119.5,monster,250,Slasher
+cave-of-spirits-campaign-1,z268,87.5,120.5,monster,500,Drog
+cave-of-spirits-campaign-1,z269,99.5,120.5,monster,250,Boomer
+cave-of-spirits-campaign-1,z270,105.5,120.5,monster,250,Scorcher
+cave-of-spirits-campaign-1,z271,107.5,120.5,monster,500,Drog
+cave-of-spirits-campaign-1,z275,47.5,122.5,monster,500,Drog
+cave-of-spirits-campaign-1,z276,100.5,122.5,monster,500,Drog
+cave-of-spirits-campaign-1,z277,39.5,123.5,monster,500,Drog
+cave-of-spirits-campaign-1,z279,99.5,123.5,monster,250,Frost Stomper
+cave-of-spirits-campaign-1,z280,58.5,124.5,monster,250,Slasher
+cave-of-spirits-campaign-1,z281,86.5,124.5,monster,250,Scorcher
+cave-of-spirits-campaign-1,z283,54.5,126.5,monster,500,Drog
+cave-of-spirits-campaign-1,z285,101.5,126.5,monster,250,Slasher
+cave-of-spirits-campaign-1,z286,84.5,127.5,monster,250,Boomer
+cave-of-spirits-campaign-1,z287,34.5,128.5,monster,500,Drog
+cave-of-spirits-campaign-1,z288,86.5,128.5,monster,250,Scorcher
+cave-of-spirits-campaign-1,z289,89.5,129.5,monster,500,Drog
+cave-of-spirits-campaign-1,z290,94.5,130.5,monster,250,Scorcher

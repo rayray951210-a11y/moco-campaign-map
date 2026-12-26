@@ -117,26 +117,57 @@
 #mapModes button[aria-pressed=true]{background:#76dcdb;color:#102338}
 #radarOverlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .mapwrap.sweeping #lootCanvas{opacity:.84}
-#routeTab.running:after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin-left:4px;background:currentColor;vertical-align:middle}
 #fogCard{position:absolute;top:58px;right:10px;background:#142339f5;border:1px solid #c799fc;border-radius:10px;padding:7px 10px;max-height:45%;overflow:auto;font-size:13px}
 #fogClose{padding:2px 8px}
 #fogContent{display:grid;gap:4px;margin:6px 0 2px}
 .fogEntry{display:flex;align-items:center;gap:7px;padding:4px}
+#tasks{position:static;display:flex;gap:5px;padding:0;margin:0}
+#tasks button,#quickRoute,#routeTab{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:7px 13px}
+#tasks button[aria-pressed=false]{border-color:transparent;background:transparent;color:#c4d7e9}
+#tasks button:hover{border-color:#65d6db}
+.startRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-bottom:7px}
+#zonePick{margin:0}#quickRoute{font-size:13px;padding:7px 10px}
+#sweepSettings{display:grid;gap:10px}#patrol h3{font-size:13px;color:#bed1e1;font-weight:600;margin:8px 0}
+#patrol button[aria-pressed=true]{background:#274c61;color:#94ffff}
+#patrol .trio{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+#patrol input{min-width:0;width:100%}
+#advanced{border-top:1px solid var(--line);margin-top:6px}
+#advanced summary{padding:12px 0;cursor:pointer;color:var(--accent)}
+#stepList:empty{display:none}#sweepPosition{font-size:11px}
+#reverseSweep[hidden]+button{grid-column:span 2}
+#routeTab{padding:3px 7px}#sweepPanel button{min-width:32px}
+#ownPane .toolbar{margin-bottom:10px}
+@media(min-width:721px){.sidebar{width:316px;scrollbar-gutter:stable}#panelToggle{display:none}}
+@media(max-width:720px){
+ .workspace.panel-open .mapwrap{margin-bottom:0}
+ .sidebar{max-height:min(70dvh,580px);padding-top:0;overscroll-behavior:contain}
+ #panelToggle{display:block;position:sticky;top:0;width:100%;z-index:6;border:none;border-radius:0;background:var(--panel);color:#a7c1d5;font-size:12px}
+ #tasks button{padding:7px 9px}#tasks svg{display:none}
+ #sweepPanel .line{gap:3px}#sweepPanel button{padding:3px 5px}
+}
+@media(max-width:355px){#tasks button{padding:6px}#sweepPosition{display:none}.brand{font-size:13px}}
+.marginRing{display:none}
+.workspace:has(#routePane:not([hidden])) .marginRing{display:block}
+#finishMark{color:#92ffeb;border-color:#66ded5}
+@media(max-width:720px){
+ .header:has(#finishMark:not([hidden])) .brand{display:none}
+ .workspace:has(.sidebar.closed) .marginRing{display:none}
+}
 </style>
 </head>
 <body>
 <div class="app">
 <header class="header">
-<div class="brand">mo.co 戰役地圖<small>非官方 · v0.10.1</small></div><div class="spacer"></div>
-<div class="toolbar"><button id="browse" aria-pressed="true">瀏覽</button><button id="add" aria-pressed="false">＋標記</button><button id="undo" title="復原上次編輯" disabled>↶ 復原</button><button id="panelToggle" class="mobile-only" aria-expanded="false">工具</button></div>
+<div class="brand">mo.co 戰役地圖<small>非官方 · v0.11.0</small></div><div class="spacer"></div>
+<button id="finishMark" hidden>結束標記</button><nav id="tasks" aria-label="工具"><button id="huntTab" aria-pressed="true"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20l-5-5M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0"/></svg>探索</button><button id="ownTab" aria-pressed="false"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22S4 15 4 10a8 8 0 1 1 16 0c0 5-8 12-8 12ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg>標記</button><button id="moreTab" aria-pressed="false"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7l10-5 10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>圖層</button></nav>
 </header>
 <div class="workspace" id="workspace">
 <aside class="sidebar closed" id="panel">
-<nav id="tasks" aria-label="工具"><button id="huntTab" aria-pressed="true">找怪</button><button id="routeTab" aria-pressed="false">巡圖</button><button id="ownTab" aria-pressed="false">標記</button><button id="moreTab" aria-pressed="false">圖層</button></nav>
+<button id="panelToggle" class="mobile-only" aria-expanded="false" aria-label="收合面板">收合 ⌄</button>
 <div id="huntPane">
 <div id="huntHead">
-<select id="zonePick" aria-label="狩獵地圖"><option value="">全部地圖</option></select><label class="field"><input id="huntQuery" type="search" placeholder="搜尋怪物、友方或戰利品" autocomplete="off"></label>
-<div class="routeGrid"><button id="byMob" aria-pressed="true">怪物優先</button><button id="byLoot" aria-pressed="false">戰利品優先</button></div><div id="huntKinds"></div>
+<div class="startRow"><select id="zonePick" aria-label="探索地圖"><option value="">全部地圖</option></select><button class="primary" id="quickRoute"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0ZM16 6a3 3 0 1 1 6 0 3 3 0 1 1-6 0ZM8 18h10a3 3 0 0 0 0-6H6a3 3 0 0 1 0-6h10"/></svg><span id="quickText">開始巡圖</span></button></div><label class="field"><input id="huntQuery" type="search" placeholder="搜尋目標或戰利品" autocomplete="off"></label>
+<div class="routeGrid"><button id="byMob" aria-pressed="true">目標優先</button><button id="byLoot" aria-pressed="false">戰利品優先</button></div><div id="huntKinds"></div>
 <div class="line"><label class="toggleline"><input type="checkbox" id="wild" checked>一般野外 ○</label><label class="toggleline" title="單獨顯示或隱藏野外伏擊點"><input type="checkbox" id="includeAmbush" checked>伏擊 △</label><label class="toggleline"><input type="checkbox" id="includeFog">迷霧 □</label></div>
 <div class="line" id="multiTools"><span class="hint" id="huntCount" aria-live="polite"></span><span class="spacer"></span><button id="huntAll">全選</button><button id="huntNone">清空</button></div>
 </div>
@@ -154,25 +185,30 @@
 </div><div id="huntResults"></div><details id="sourceLayer"><summary>首領點位</summary><div class="stack"><label class="toggleline"><input id="suspect" type="checkbox">▲ 神廟邊緣區外疑點（1）</label>
 <label class="toggleline"><input id="bossLabels" type="checkbox">顯示首領名稱</label><div id="bossList"></div></div></details></div>
 <div id="routePane" hidden><section id="patrol" class="section stack">
-<div class="line"><h2 style="margin:0">雷達巡圖</h2><span class="spacer"></span><button id="demoSweep">試跑花園</button></div>
-<label class="field">巡圖區域<select id="sweepRegion"><option value="">關閉巡圖</option></select></label>
+<div class="line"><button id="routeBack">‹ 探索</button><h2 style="margin:0">巡圖</h2><span class="spacer"></span><button id="closeSweep">結束</button></div>
+<input id="trip" type="hidden" value="0">
+<div class="routeGrid"><button id="targetTrip">已選目標</button><button id="areaTrip">全區巡邏</button></div>
+<div id="areaChooser"><h3>選擇巡圖區域</h3><div id="areaButtons" class="routeGrid"></div></div>
 <div id="sweepSettings" hidden>
-<div class="routeGrid">
-<label class="field">路線<select id="trip"><option value="0">單趟</option><option value="3">指定目標</option><option value="1">回到起點</option><option id="warpOption" value="2">傳送最佳化</option></select></label>
-<label class="field">雷達半徑<select id="radius"><option value="32">32 格</option><option value="30">30 格</option></select></label>
-</div>
-<div id="startTools" class="routeGrid" hidden><button id="autoStart">自動選站</button><button id="pickStart">自選起點</button></div><div id="loopTip" class="hint" hidden>點路線更換起點</div>
+<select id="sweepRegion" aria-label="巡圖區域"><option value="">重新選區</option></select>
+<div class="trio"><button id="singleTrip">單趟</button><button id="loopTrip">環線</button><button id="warpOption">可傳送</button></div>
+<div id="startTools" class="routeGrid"><button id="autoStart">自動選站</button><button id="pickStart">自選起點</button></div>
+<div id="loopTip" class="hint" hidden>點路線更換入口</div>
+<div id="safety"><h3>掃描方式</h3><div class="trio"><button id="fastScan">快速</button><button id="normalScan">均衡</button><button id="safeScan">保守</button></div></div>
+<div id="stepList"></div>
+<div class="routeGrid"><button id="reverseSweep">反向</button><button id="locateSweep">定位</button></div>
+<details id="advanced"><summary>進階設定</summary>
+<div class="routeGrid"><label class="field">雷達半徑<select id="radius"><option value="32">32 格</option><option value="30">30 格</option></select></label>
+<label id="marginField" class="field">預留距離（格）<input id="marginTiles" type="number" min="0" max="15" value="6"></label></div>
 <div id="warpBox" hidden>
 <label class="field">途中傳送上限<select id="jumpCap"><option value="4">最多 4 次</option><option value="3">最多 3 次</option><option value="2">最多 2 次</option><option value="1">最多 1 次</option><option value="0">全程步行</option></select></label>
 <div class="routeGrid"><label class="field">每次傳送（秒）<input type="number" id="jumpTime" value="3" min="0" max="120" step="0.1"></label><label class="field">移速（格／秒）<input type="number" id="walkSpeed" min="0.1" max="100" value="5" step="0.1"></label></div>
-<div id="warpStats"></div><div id="stepList"></div>
+<div id="warpStats"></div>
 </div>
 <div id="targets" aria-label="選擇最低覆蓋率"></div>
 <div id="outcome"></div>
-<div class="hint"><span style="color:#70e6ae">■</span> 覆蓋　<span style="color:#ffad55">■</span> 漏掃　<span style="color:#82caff">●</span> 起點　<span style="color:#ff96cd">●</span> 終點</div>
-<div class="line"><button id="reverseSweep">反向</button><button id="locateSweep">定位</button><button id="closeSweep">關閉</button></div>
-</div>
-</section></div><div id="ownPane" hidden><section class="section stack"><h2>個人標記</h2><div id="catalog"></div>
+</details></div>
+</section></div><div id="ownPane" hidden><section class="section stack"><div class="toolbar"><button id="browse" aria-pressed="true">瀏覽</button><button id="add" aria-pressed="false">＋標記</button><button id="undo" title="復原上次編輯" disabled>↶ 復原</button></div><div id="catalog"></div>
 <div id="catalogTools"><button id="solo">只看選取種類</button><button id="resetFilter">顯示全部</button></div>
 <label class="field">名稱／怪物種類<input id="quickName" type="text" maxlength="80" placeholder="例如：大紅怪" list="names"></label><datalist id="names"></datalist>
 <div class="line"><label class="field">代表色<input id="quickColor" type="color" value="#ef5350"></label><div class="swatches" id="palette"></div></div>
@@ -195,7 +231,7 @@
 <canvas id="lootCanvas" aria-hidden="true" hidden></canvas><svg id="radarOverlay" aria-hidden="true"></svg><div id="huntOverlayTools"><button id="huntBadge" hidden></button><div id="mapModes" role="group" aria-label="地圖標記" hidden><button id="lootMapToggle" aria-pressed="true">圖示</button><button id="mapDots" aria-pressed="false">純點</button></div></div><div class="legend" id="legend"><span style="color:#9bd3ff">▣ 傳送門</span><span style="color:#71e7e2">›› 通道</span></div>
 <div class="mapcontrols"><button id="zoomIn" aria-label="放大">＋</button><button id="zoomOut" aria-label="縮小">−</button><button id="fit" aria-label="回到全圖">⌂</button></div>
 <div id="fogCard" hidden><div class="line"><b id="fogTitle"></b><span class="spacer"></span><button id="fogClose" aria-label="關閉迷霧">×</button></div><div id="fogContent"></div></div>
-<div id="sweepPanel"  hidden><div id="sweepTitle"></div><div class="line"><button id="playSweep">播放</button><input type="range" id="sweepSlider" min="0" max="1000" aria-label="巡圖進度"><span id="sweepPosition"></span><button id="exitSweep" aria-label="結束巡圖">×</button></div></div><div class="mapstatus"><div id="modeNote" class="mode-note"></div><span id="status">載入地圖…</span></div><div id="toast" role="status" class="hidden"></div>
+<div id="sweepPanel"  hidden><div id="sweepTitle"></div><div class="line"><button id="playSweep">播放</button><input type="range" id="sweepSlider" min="0" max="1000" aria-label="巡圖進度"><span id="sweepPosition"></span><button id="routeTab" aria-label="巡圖設定" title="巡圖設定"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0ZM17 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z"/></svg></button><button id="exitSweep" aria-label="結束巡圖">×</button></div></div><div class="mapstatus"><div id="modeNote" class="mode-note"></div><span id="status">載入地圖…</span></div><div id="toast" role="status" class="hidden"></div>
 </main>
 </div>
 </div>
@@ -205,5 +241,5 @@
 <label class="field">將這筆對齊附近的標記（儲存後生效）<select id="snap"></select></label></div><div class="actions"><button type="button" id="delete" class="danger">刪除</button><button type="button" id="move">移動</button><button type="button" id="cancelEdit">取消</button><button type="submit" class="primary">儲存</button></div></form></dialog>
 <dialog id="groupDialog" class="dialog"><form id="groupForm"><h2>批次修改同名標記</h2><div class="stack"><label class="field">名稱<input id="groupName" maxlength="80" required></label><label class="field">統一顏色<input id="groupColor" type="color"></label><div class="hint">將更新此名稱下的所有圓點。</div></div><div class="actions"><button type="button" id="cancelGroup">取消</button><button class="primary">儲存</button></div></form></dialog>
 <dialog id="importDialog" class="dialog"><form id="importForm"><h2>匯入備份</h2><div class="stack"><button type="button" id="chooseFile">選擇 JSON 檔案</button><label class="field">或貼上備份文字<textarea id="importText" rows="6" required></textarea></label><label class="field">匯入方式<select id="importMode"><option value="merge">合併（保留已有標記，依 ID 去重）</option><option value="replace">取代全部標記</option></select></label></div><div class="actions"><button type="button" id="cancelImport">取消</button><button class="primary">匯入</button></div></form></dialog>
-<script src="map-data.js?v=0101"></script><script src="fog-sites.js?v=0101"></script><script src="campaign.js?v=0101"></script><script src="hunt.js?v=0101"></script><script src="warp.js?v=0101"></script><script src="routes.js?v=0101"></script><script src="app.js?v=0101"></script>
+<script src="map-data.js?v=0110"></script><script src="fog-sites.js?v=0110"></script><script src="campaign.js?v=0110"></script><script src="hunt.js?v=0110"></script><script src="warp.js?v=0110"></script><script src="routes.js?v=0110"></script><script src="app.js?v=0110"></script>
 </body></html>

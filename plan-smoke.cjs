@@ -260,7 +260,7 @@ eval(src.replace('init();\n})();',`init().then(()=>{
  $('byLoot').onclick();$('zonePick').value='garden';$('zonePick').onchange();query('編年史',0);
  $('zonePick').value='tunnels';$('zonePick').onchange();query('編年史',1);$('huntResults').children[0].onclick();
  assert.equal(screenPoints.length,1);
- $('zonePick').value='idols';$('zonePick').onchange();fog(true);query('編年史',1);$('huntResults').children[0].onclick();assert.equal(screenPoints.length,1);
+ $('zonePick').value='idols';$('zonePick').onchange();fog(true);query('編年史',1);assert.equal(lootSet.size,1);assert.equal(screenPoints.length,1);
  assert(screenPoints[0].name.includes('fog23'));
  $('zonePick').value='';$('zonePick').onchange();$('huntNone').onclick();
  console.log('Annals sources, cap, wild/fog filters, scope, map projections, quest restore OK');
@@ -300,6 +300,47 @@ eval(src.replace('init();\n})();',`init().then(()=>{
  $('huntTab').onclick();query('',catalogRows.filter(r=>r.kind==='首領'&&!r.fogOnly).length);console.log('hunt OK',catalogRows.length);
  const data0=backup();$('sweepPanel').parentElement=new Elem();$('radius').value='32';$('trip').value='0';
  assert.equal($('fogSites').children.length,146);
+ assert.equal($('marginTiles').value,'6');
+ $('quickRoute').onclick();
+ assert.equal(huntPane,'route');assert($('areaButtons').children.length>1);
+ $('targetTrip').onclick();assert.equal($('trip').value,'3');
+ $('areaButtons').children.find(b=>b.textContent==='神聖花園').onclick();
+ assert.equal(huntPane,'hunt');assert.equal(sweep.region.id,'garden');
+ assert.equal(sweep.reach,26);assert.equal(sweep.rad,32);
+ $('quickRoute').onclick();assert.equal(huntPane,'route');
+ $('safeScan').onclick();assert.equal(sweep.reach,20);
+ $('loopTrip').onclick();assert.deepEqual(sweep.legs[0].pts[0],sweep.legs[0].pts.at(-1));
+ $('walkSpeed').value='5';$('jumpTime').value='0';$('jumpCap').value='2';
+ $('warpOption').onclick();assert(sweep.legs.length<=3);
+ const checkRoute=(id,paths)=>{
+  const grid=walkGrid(id);
+  for(const line of paths){
+   for(let i=1;i<line.length;i++)assert(clearWalk(grid,grid.key(...line[i-1]),grid.key(...line[i])));
+  }
+ };
+ for(const id of ['garden','tunnels','ruins']){
+  switchSweep(id);
+  const base=targetWalk(id,20);
+  const trip=targetWalk(id,20,2,2,0);
+  assert(trip[5].length<=3&&trip[0]<=base[0]+1e-6);
+  assert.equal(trip[1],trip[2]);checkRoute(id,trip[5]);
+  for(const p of mapLootPoints.filter(t=>zoneOf(t)===id))assert(trip[5].flat().some(([x,y])=>Math.hypot(x-p.cx,y-p.cy)<=40));
+  assert.deepEqual(targetWalk(id,20,2,0,0)[5],base[5]);
+  console.log('Patrol',id,trip[5].length,'legs',trip[0],base[0]);
+ }
+ $('singleTrip').onclick();$('normalScan').onclick();
+ $('areaTrip').onclick();assert.equal($('trip').value,'0');
+ $('loopTrip').onclick();assert.deepEqual(sweep.legs[0].pts[0],sweep.legs[0].pts.at(-1));
+ customStart=warps.ruins.starts[1];paintSweep();assert.deepEqual(sweep.legs[0].pts[0],customStart);
+ $('routeBack').onclick();$('exitSweep').onclick();assert(!sweep);
+ const desktop=global.matchMedia;global.matchMedia=()=>({matches:true});
+ $('huntTab').onclick();assert.equal($('panelToggle')['aria-expanded'],'true');
+ $('huntNone').onclick();$('quickRoute').onclick();assert.equal($('trip').value,'0');
+ $('areaButtons').children[0].onclick();assert.equal($('panelToggle')['aria-expanded'],'false');
+ $('routeTab').onclick();assert.equal($('panelToggle')['aria-expanded'],'true');
+ $('closeSweep').onclick();assert.equal(huntPane,'hunt');
+ global.matchMedia=desktop;selectGroup('首領');
+ $('marginTiles').value='0';
  $('trip').value='3';switchSweep('garden');
  prefs.showFogSites=true;toggleLayers();
  assert.equal($('fogOutlines').children.length,146);
@@ -353,7 +394,7 @@ $('routeTab').onclick();switchSweep('garden');showProgress(.4);
  $('routeTab').onclick();assert.equal(sweep,patrol);assert.equal($('sweepSlider').value,progress);
  assert(screenPoints.length);assert.equal($('radarOverlay').children[0],sweep.traveller);
  switchSweep('');$('huntTab').onclick();selectGroup('首領');
-for(const id of Object.keys(window.sweeps)){switchSweep(id);assert(regions===native);for(const key of Object.keys(window.sweeps[id])){const [rr,ll,gg]=key.split('-');$('trip').value=ll;$('radius').value=rr;$('targets').dataset.goal=gg;paintSweep();showProgress(.5);showProgress(1);assert(!JSON.stringify($('sweepPath').children).includes('NaN'));}}
+for(const id of Object.keys(window.sweeps)){switchSweep(id);assert(regions===native);for(const key of Object.keys(window.sweeps[id])){const [rr,ll,gg]=key.split('-');$('trip').value=ll;$('radius').value=rr;$('targets').dataset.goal=gg;paintSweep();if(warps[id]){assert(sweep.legs.length,id+key);assert(warps[id].starts.some(p=>p.join()===sweep.legs[0].pts[0].join()));if(ll==='1')assert.deepEqual(sweep.legs[0].pts.at(-1),sweep.legs[0].pts[0])}else assert(pickStart);showProgress(.5);showProgress(1);assert(!JSON.stringify($('sweepPath').children).includes('NaN'));}}
 for(const id of Object.keys(window.warps)){
  switchSweep(id);$('trip').value='2';$('walkSpeed').value='5';
  for(const radius of [30,32])for(const goal of [95,98,100])for(const delay of [0,3,120])for(let cap=0;cap<=4;cap++){

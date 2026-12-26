@@ -21,7 +21,7 @@ function store(){try{localStorage.setItem(KEY,JSON.stringify({mapId:MAPID,marker
 function snapshot(){history.push(JSON.stringify({markers,types:prefs.types||[],quickColor:prefs.quickColor,quickName:prefs.quickName,hidden:[...hidden]}));if(history.length>50)history.shift();$('undo').disabled=false}
 function changed(){store();render()}
 function undo(){if(!history.length)return;let a=JSON.parse(history.pop());markers=a.markers;prefs.types=a.types;$('quickName').value=prefs.quickName=a.quickName;setQuickColor(a.quickColor);hidden=new Set(a.hidden);$('undo').disabled=!history.length;selectedId=null;setMode('browse');changed();toast('已復原')}
-function setMode(m){mode=m;if(m!=='move')movingId=null;$('browse').setAttribute('aria-pressed',String(m==='browse'));$('add').setAttribute('aria-pressed',String(m==='add'));$('map').classList.toggle('placing',m!=='browse');$('modeNote').textContent=m==='add'?'連續標記 · '+(quick()||'未命名'):m==='move'?'點選新位置':''}
+function setMode(m){mode=m;$('finishMark').hidden=m==='browse';if(m!=='move')movingId=null;$('browse').setAttribute('aria-pressed',String(m==='browse'));$('add').setAttribute('aria-pressed',String(m==='add'));$('map').classList.toggle('placing',m!=='browse');$('modeNote').textContent=m==='add'?'連續標記 · '+(quick()||'未命名'):m==='move'?'點選新位置':''}
 function panel(open){$('panel').classList.toggle('closed',!open);$('workspace').classList.toggle('panel-open',open);$('panelToggle').setAttribute('aria-expanded',String(open))}
 function currentFit(r=$('map').getBoundingClientRect()){return Math.min(Math.max(1,r.width)/(W+40),Math.max(1,r.height)/(H+40))}
 // Update input coordinates immediately. Paint at most once per animation frame during gestures.
@@ -436,17 +436,21 @@ let picked=null,catalogRows=[];
 let huntKind='首領',multi=new Set(),huntPane='hunt',wholeKind=true,screenPoints=[];
 const colors=window.huntData.colors;
 function currentHunts(){
- if(huntPane==='own')return [];
+ if(huntPane==='own'&&!sweep)return [];
  return picked?(picked.count?[picked]:[]):catalogRows.filter(r=>multi.has(r.en)&&r.count);
 }
+const paneScroll={};
 function openPane(key){
+ paneScroll[huntPane]=$('panel').scrollTop;
  huntPane=key;
  for(const k of ['hunt','route','own','more']){
   $(k+'Pane').hidden=k!==key;
   $(k+'Tab').setAttribute('aria-pressed',String(k===key));
  }
- $('panel').scrollTop=0;
- if(key==='own'&&sweep)switchSweep('');
+ $('huntTab').setAttribute('aria-pressed',String(key==='hunt'||key==='route'));
+ $('panel').scrollTop=key==='hunt'?paneScroll.hunt||0:0;
+ if(matchMedia('(max-width:720px)').matches)panel(true);
+ if(key==='own'&&pickStart)setPicking(false);
  if(key!=='own'&&mode!=='browse')setMode('browse');
  drawBosses();sizeSymbols();
 }
@@ -1226,9 +1230,9 @@ function bindHunt(){
  for(const r of native)$('zonePick').add(new Option(r.name,r.id));
  $('zonePick').onchange=()=>{const zone=$('zonePick').value;openQuest(null);$('zonePick').value=zone;
   scope=$('zonePick').value;$('huntQuery').value='';
-  if(sweep){updateHuntScope();jump(scope);return}
+  if(sweep||lootFirst||!wholeKind&&!picked){updateHuntScope();jump(scope);return}
   catalogRows=makeCatalog();
-  if(lootFirst){lootSet.clear();syncLoot()}else selectGroup('');
+  selectGroup('');
   jump(scope);
  };
  function priority(loot){
@@ -1320,7 +1324,10 @@ function drawBosses(){
  const layer=$('bossLayer'),list=$('bossList');
  const prevPoints=mapLootPoints;
  drawHunt();
- if(sweep&&$('trip').value==='3'&&prevPoints!==mapLootPoints&&$('sweepRegion').value)paintSweep();
+ if(sweep&&prevPoints!==mapLootPoints&&$('sweepRegion').value){
+  if($('trip').value==='3')paintSweep();
+  else $('targetTrip').disabled=!mapLootPoints.some(p=>zoneOf(p)===sweep.region.id);
+ }
  const shown=new Map(currentHunts().map(r=>[r.en,r]));
  const rows=bossRows.filter(p=>{
   const row=shown.get(p.en);
@@ -1445,10 +1452,14 @@ function clearWalk({open,w},i,j){
  }
  return true;
 }
-function nearestScan(grid,start,remaining,limit){
+function nearestScan(grid,start,remaining,limit,jumps=[],penalty=0){
  const {open,w,xy}=grid,dist=new Float64Array(open.length),prev=new Int32Array(open.length);
  dist.fill(Infinity);dist[start]=0;
  const heap=[[0,start]];
+ prev[start]=-1;
+ for(const j of jumps)if(open[j]&&dist[j]>penalty){
+  dist[j]=penalty;prev[j]=-1;heap.push([penalty,j]);
+ }
  while(heap.length){
   const [cost,i]=heap[0],last=heap.pop();
   if(heap.length){
@@ -1465,7 +1476,7 @@ function nearestScan(grid,start,remaining,limit){
   const [x,y]=xy(i);
   if(remaining.some(p=>(x-p.cx)**2+(y-p.cy)**2<=limit)){
    const path=[i];
-   while(path.at(-1)!==start)path.push(prev[path.at(-1)]);
+   while(prev[path.at(-1)]!==-1)path.push(prev[path.at(-1)]);
    // Keep each scan endpoint while skipping unnecessary bends inside this leg.
    const leg=[];
    for(let a=path.length-1;a>0;){
@@ -1473,7 +1484,7 @@ function nearestScan(grid,start,remaining,limit){
     while(b<a-1&&!clearWalk(grid,path[a],path[b]))b++;
     leg.push(xy(path[b]));a=b;
    }
-   return {i,leg};
+   return {i,leg,root:path.at(-1)};
   }
   for(const step of [-1,1,-w,w,-w-1,-w+1,w-1,w+1]){
    const j=i+step,diagonal=Math.abs(step)!==1&&Math.abs(step)!==w;
@@ -1491,34 +1502,99 @@ function nearestScan(grid,start,remaining,limit){
  }
  return null;
 }
-function targetWalk(id,rad){
- const targets=mapLootPoints.filter(p=>(p.zone||p.record?.id)===id);
+const zoneOf=p=>p.zone||p.record?.id;
+const walkLength=pts=>pts.slice(1).reduce((d,[x,y],i)=>d+Math.hypot(x-pts[i][0],y-pts[i][1])/2,0);
+const stationName=index=>String.fromCharCode(65+index);
+let targetStyle=0;
+function targetWalk(id,rad,style=0,cap=0,penalty=0){
+ const targets=mapLootPoints.filter(p=>zoneOf(p)===id);
  if(!targets.length)return null;
  const grid=walkGrid(id),{open,key,xy}=grid,limit=(2*rad)**2;
- const starts=customStart?[customStart]:window.warps[id]?.starts||[];
- let best=null;
-
- for(const [index,start] of starts.entries()){
-  let here=key(...start),remaining=targets;
-  if(!open[here])continue;
-  const pts=[start];
-  while(remaining.length){
-   const next=nearestScan(grid,here,remaining,limit);
-   if(!next)break;
-   pts.push(...next.leg);here=next.i;
-   const [x,y]=xy(here);
-   remaining=remaining.filter(p=>(x-p.cx)**2+(y-p.cy)**2>limit);
+ const stations=window.warps[id]?.starts||[],starts=customStart?[customStart]:stations;
+ const jumps=stations.map(p=>key(...p));
+ let best=null,bestCost=Infinity;
+ // Always compare the jump heuristic against the same trip made entirely on foot.
+ for(const budget of style===2&&cap&&jumps.length?[0,cap]:[0]){
+  for(const [index,start] of starts.entries()){
+   let here=key(...start),remaining=targets;
+   if(!open[here])continue;
+   const paths=[[start]];
+   while(remaining.length){
+    const next=nearestScan(grid,here,remaining,limit,paths.length<=budget?jumps:[],penalty);
+    if(!next)break;
+    if(next.root!==here)paths.push([xy(next.root)]);
+    paths.at(-1).push(...next.leg);here=next.i;
+    const [x,y]=xy(here);
+    remaining=remaining.filter(p=>(x-p.cx)**2+(y-p.cy)**2>limit);
+   }
+   if(style===1&&here!==key(...start)){
+    const back=nearestScan(grid,here,[{cx:start[0],cy:start[1]}],0);
+    if(!back)continue;
+    paths[0].push(...back.leg);
+   }
+   const count=targets.length-remaining.length;
+   const distance=paths.reduce((d,p)=>d+walkLength(p),0),cost=distance+(paths.length-1)*penalty;
+   if(!best||count>best[1]||count===best[1]&&cost<bestCost){
+    best=[distance,count,targets.length,paths[0],customStart?'自選':stationName(index),paths];
+    bestCost=cost;
+   }
   }
-  const count=targets.length-remaining.length;
-  const distance=pts.slice(1).reduce((sum,[x,y],i)=>sum+Math.hypot(x-pts[i][0],y-pts[i][1])/2,0);
-  if(!best||count>best[1]||count===best[1]&&distance<best[0])
-   best=[distance,count,targets.length,pts,customStart?'自選':String.fromCharCode(65+index)];
  }
  return best?.[1]?best:null;
+}
+// Keep the existing full-coverage traversal intact and connect its entrance to a road or station.
+const stationLinks=new Map();
+function approach(id,points,loop){
+ const grid=walkGrid(id),p=points[0],starts=customStart?[customStart]:window.warps[id]?.starts;
+ if(!starts?.length)return null;
+ const linkKey=id+'|'+p;
+ let line=!customStart&&stationLinks.get(linkKey);
+ if(!line){
+  const nearest=nearestScan(grid,grid.key(...p),starts.map(([cx,cy])=>({cx,cy})),0);
+  if(!nearest)return null;
+  line=[p,...nearest.leg].reverse();
+  if(!customStart)stationLinks.set(linkKey,line);
+ }
+ const letter=stationName(starts.findIndex(([x,y])=>x===line[0][0]&&y===line[0][1]));
+ const walk=[...line.slice(0,-1),...points];
+ if(loop)walk.push(...line.slice(0,-1).reverse());
+ return {walk,letter,extra:walkLength(line)*(loop?2:1)};
+}
+function reflectMode(){
+ const targeted=$('trip').value==='3',style=targeted?targetStyle:+$('trip').value;
+ const press=(id,on)=>$(id).setAttribute('aria-pressed',String(on));
+ press('targetTrip',targeted);press('areaTrip',!targeted);
+ ['singleTrip','loopTrip','warpOption'].forEach((id,i)=>press(id,i===style));
+ ['fastScan','normalScan','safeScan'].forEach((id,i)=>press(id,i*6===+$('marginTiles').value));
+ $('safety').hidden=$('marginField').hidden=!targeted;
+ $('areaChooser').hidden=!!$('sweepRegion').value;
+ $('closeSweep').hidden=!$('sweepRegion').value;
+}
+function chooseRegion(){
+ reflectMode();
+ const zones=new Set(mapLootPoints.map(zoneOf)),targeted=$('trip').value==='3';
+ $('targetTrip').disabled=!zones.size;
+ $('areaButtons').replaceChildren();
+ for(const r of native){
+  if(targeted&&!zones.has(r.id))continue;
+  const b=html('button','',r.name);
+  b.onclick=()=>{openPane('hunt');switchSweep(r.id)};
+  $('areaButtons').append(b);
+ }
+}
+function startPatrol(){
+ if(sweep){openPane('route');return}
+ const zones=new Set(mapLootPoints.map(zoneOf));
+ $('trip').value=zones.size?'3':'0';
+ targetStyle=0;
+ const zone=scope||(zones.size===1?[...zones][0]:'');
+ if(zone)switchSweep(zone);
+ else{chooseRegion();openPane('route')}
 }
 function setPicking(on){
  pickStart=on;$('pickStart').setAttribute('aria-pressed',String(on));
  $('map').classList.toggle('placing',on||mode!=='browse');
+ $('autoStart').setAttribute('aria-pressed',String(!on&&!customStart&&!$('autoStart').disabled));
  $('pickStart').textContent=on?'點地圖選起點':'自選起點';
 }
 function paintSweep(){
@@ -1530,49 +1606,63 @@ function paintSweep(){
  const reg=native.find(a=>a.id===id),db=window.sweeps[id],info=window.warps[id];
  $('warpOption').disabled=!info;
  if(!info&&$('trip').value==='2')$('trip').value='0';
- const mode=+$('trip').value,warp=mode===2,loop=mode===1,rad=+$('radius').value,goal=+$('targets').dataset.goal;
- $('warpBox').hidden=!warp;
- $('loopTip').hidden=!loop;
- $('reverseSweep').hidden=warp||mode===3;
- $('startTools').hidden=mode!==3;
- if(mode!==3)setPicking(false);
+ const mode=+$('trip').value,warp=mode===2,targeted=mode===3,rad=+$('radius').value,goal=+$('targets').dataset.goal;
+ if(!info&&targetStyle===2)targetStyle=0;
+ const loop=mode===1||targeted&&targetStyle===1,jumping=warp||targeted&&targetStyle===2;
+ const reach=targeted?rad-clamp(+$('marginTiles').value,0,15):rad;
+ reflectMode();
+ $('targetTrip').disabled=!targeted&&!mapLootPoints.some(p=>zoneOf(p)===id);
+ $('warpBox').hidden=!jumping;
+ $('loopTip').hidden=mode!==1;
+ $('reverseSweep').hidden=warp||targeted;
+ $('startTools').hidden=warp;
+ if(warp)setPicking(false);
  $('autoStart').disabled=!info;
  $('autoStart').setAttribute('aria-pressed',String(!customStart&&!!info));
+ $('pickStart').setAttribute('aria-pressed',String(pickStart||!!customStart));
+ $('stepList').replaceChildren();$('warpStats').textContent='';
  const cap=+$('jumpCap').value,delay=clamp(+$('jumpTime').value||0,0,120),speed=clamp(+$('walkSpeed').value||1,.1,100);
  const time=a=>a[0]/speed+delay*(a[3].length-1);
  const candidates=g=>info.db[rad+'-'+g];
  const row=g=>warp?candidates(g).filter(a=>a[3].length<=cap+1).reduce((a,b)=>time(a)<=time(b)?a:b):db[rad+'-'+mode+'-'+g];
- const targeted=mode===3;
  $('targets').hidden=$('outcome').hidden=targeted;
  $('playSweep').hidden=$('sweepPosition').hidden=$('sweepSlider').hidden=false;
- const selected=targeted?targetWalk(id,rad):row(goal);
- if(targeted&&!selected?.[0])$('playSweep').hidden=$('sweepPosition').hidden=$('sweepSlider').hidden=true;
- if(!selected){
-  $('sweepTitle').textContent=reg.name+(!info&&!customStart?' · 請自選起點':' · 無可巡點位');
+ const selected=targeted?targetWalk(id,reach,targetStyle,cap,delay*speed):row(goal);
+ const points=selected?.[3];
+ const ordered=warp||targeted?null:reversed?[...points].reverse():points;
+ const entry=ordered?approach(id,loop?rotateLoop(ordered):ordered,loop):null;
+ const missingStart=!info&&!customStart;
+ if(!selected||ordered&&!entry){
+  $('sweepTitle').textContent=reg.name+(missingStart?' · 請自選起點':' · 無可巡點位');
   $('sweepPosition').textContent='';$('sweepSlider').value=0;
+  $('targets').replaceChildren();$('outcome').textContent='';
+  $('playSweep').hidden=$('sweepPosition').hidden=$('sweepSlider').hidden=true;
   $('playSweep').disabled=$('sweepSlider').disabled=$('reverseSweep').disabled=true;
   sweep={region:reg,len:0,legs:[]};return;
  }
- const [dist,count,total,points]=selected;
- const paths=warp?points:targeted?[points]:[loop?rotateLoop(reversed?[...points].reverse():points):reversed?[...points].reverse():points];
+ const [,count,total]=selected,dist=selected[0]+(entry?.extra||0);
+ const paths=warp?points:targeted?selected[5]:[entry.walk];
+ if(!dist&&paths.length===1)$('playSweep').hidden=$('sweepPosition').hidden=$('sweepSlider').hidden=true;
  const coverage=count===total?'100':(Math.floor(1000*count/total)/10).toFixed(1);
  $('targets').replaceChildren();
  for(const g of targeted?[]:[100,98,95]){
   const b=html('button','',g===100?'全覆蓋':'≥ '+g+'%');
-  b.append(html('strong','',row(g)[0].toFixed(1)+' 格'));
+  const proposal=row(g),route=reversed?[...proposal[3]].reverse():proposal[3];
+  const link=warp?null:approach(id,loop?rotateLoop(route):route,loop);
+  if(warp||link)b.append(html('strong','',(proposal[0]+(link?.extra||0)).toFixed(1)+' 格'));
   b.setAttribute('aria-pressed',String(goal===g));
   b.onclick=()=>{$('targets').dataset.goal=g;paintSweep()};
   $('targets').append(b);
  }
- const saved=targeted?0:row(100)[0]-dist;
- $('outcome').textContent='整格覆蓋 '+count+' / '+total+' 格'+(!warp&&saved>.05?' · 省 '+saved.toFixed(1)+' 格':'');
- const title=warp?'途中傳送 '+(paths.length-1)+' 次':!dist?'定點':loop?'環線':'單趟';
- $('sweepTitle').textContent=targeted?reg.name+' · '+(customStart?'自選起點':'站 '+selected[4])+' · '+(count<total?'部分點位':dist?'指定目標':'原地可掃'):reg.name+' · '+title+' · R'+rad+' · '+coverage+'% · '+dist.toFixed(1)+' 格';
+ $('outcome').textContent='覆蓋 '+coverage+'% · 步行 '+dist.toFixed(1)+' 格';
+ const origin=customStart&&!warp?'自選起點':'站 '+(targeted?selected[4]:entry?.letter);
+ const title=paths.length>1?'分段傳送':!dist?'原地可掃':loop?'環線':targeted?'目標巡圖':'全區單趟';
+ $('sweepTitle').textContent=[reg.name,warp?'':origin,count<total&&targeted?'部分點位':title].filter(Boolean).join(' · ');
+ if(targeted&&jumping)$('warpStats').textContent='約 '+(dist/speed+delay*(paths.length-1)).toFixed(1)+' 秒';
  if(warp){
   const base=candidates(goal)[0];
   $('warpStats').textContent='約 '+time(selected).toFixed(1)+' 秒 · 比全程步行少走 '+(base[0]-dist).toFixed(1)+' 格，省 '+(time(base)-time(selected)).toFixed(1)+' 秒。全區 '+info.starts.length+' 站定點聯集覆蓋 '+(Math.floor(1000*info.union[rad]/total)/10)+'%。';
  }
- $('stepList').replaceChildren();
  const clip=node('clipPath',{id:'routeClip',clipPathUnits:'userSpaceOnUse'});
  clip.append(node('path',{d:reg.display,'clip-rule':'evenodd'}));
  bg.append(clip,node('path',{d:reg.display,fill:targeted?'transparent':'#dc784e','fill-rule':'evenodd'}));
@@ -1583,31 +1673,31 @@ function paintSweep(){
  paths.forEach((pts,i)=>{
   const [x,y]=pts[0],[u,v]=pts.at(-1),path='M'+pts.join('L'),color=colors[i];
   const d=pts.slice(1).reduce((s,[a,b],j)=>s+Math.hypot(a-pts[j][0],b-pts[j][1]),0);
-  swept.append(d?node('path',{d:path,fill:'none',stroke:'#357a78','stroke-width':4*rad,'stroke-linejoin':'round','stroke-linecap':'round'}):node('circle',{cx:x,cy:y,r:2*rad,fill:'#357a78'}));
+  swept.append(d?node('path',{d:path,fill:'none',stroke:'#357a78','stroke-width':4*reach,'stroke-linejoin':'round','stroke-linecap':'round'}):node('circle',{cx:x,cy:y,r:2*reach,fill:'#357a78'}));
   const stroke=(c,width)=>node('path',{d:path,fill:'none',stroke:c,'stroke-width':width,'stroke-linejoin':'round','stroke-linecap':'round','vector-effect':'non-scaling-stroke'});
   const done=stroke('#85ffdb',3);
   fg.append(stroke('#142637',6),stroke(color,3),done);
   const pin=(cx,cy,fill)=>node('circle',{cx,cy,r:3,fill,stroke:'#122437','stroke-width':1.1});
   if(!loop&&d)fg.append(pin(u,v,'#ff91b7'));
-  if(!warp)fg.append(pin(x,y,'#69caff'));
+  if(!jumping||customStart&&!i&&!warp)fg.append(pin(x,y,'#69caff'));
   if(i)len+=Math.max(8,delay*speed*2);
   const offset=len;
   legs.push({pts,d,offset,done});len+=d;
-  if(warp){
+  if(jumping){
    const j=info.starts.findIndex(([a,b])=>a===x&&b===y);
-   const button=html('button','',(i+1)+' · 站 '+String.fromCharCode(65+j)+'　'+(d?(d/2).toFixed(1)+' 格':'定點'));
+   const button=html('button','',(i+1)+' · '+(j<0?'自選':'站 '+stationName(j))+'　'+(d?(d/2).toFixed(1)+' 格':'定點'));
    button.style.color=color;
    button.onclick=()=>{stopSweep();showProgress(len?Math.min(1,(offset+1e-7)/len):0)};
    $('stepList').append(button);
   }
  });
- if(targeted){
-  const pts=paths[0],origin=customStart?'起':'站 '+selected[4];
-  for(const [pt,label,color] of [[pts[0],origin,'#8ceaff'],[pts.at(-1),dist?'終':'','#ffadbc']]){
-   if(label)$('radarOverlay').append(node('text',{x:pt[0],y:pt[1]-5,fill:color,stroke:'#102337','stroke-width':1.7,'paint-order':'stroke','text-anchor':'middle','font-size':6,'font-weight':800},label));
+ if(!jumping){
+  const pts=paths[0];
+  for(const [pt,label,color] of [[pts[0],origin,'#8ceaff'],[pts.at(-1),dist&&!loop?'終':'','#ffadbc']]){
+   if(label)fg.append(node('text',{x:pt[0],y:pt[1]-5,fill:color,stroke:'#102337','stroke-width':1.7,'paint-order':'stroke','text-anchor':'middle','font-size':6,'font-weight':800},label));
   }
  }
- if(warp)info.starts.forEach(([x,y],j)=>{
+ if(jumping)info.starts.forEach(([x,y],j)=>{
   const nums=paths.flatMap((p,i)=>p[0][0]===x&&p[0][1]===y?[i+1]:[]);
   const label=String.fromCharCode(65+j)+(nums.length?'·'+nums.join('/'):'');
   fg.append(node('text',{x,y:y-4,fill:nums.length?colors[nums[0]-1]:'#becbd6',stroke:'#102234','stroke-width':2,'paint-order':'stroke','text-anchor':'middle','font-size':6,'font-weight':800},label),node('circle',{cx:x,cy:y,r:2.5,fill:nums.length?'#69caff':'#9baec0',stroke:'#142637'}));
@@ -1615,7 +1705,8 @@ function paintSweep(){
  $('playSweep').disabled=$('sweepSlider').disabled=$('reverseSweep').disabled=!len;
  const traveller=node('g');
  traveller.append(node('circle',{r:2*rad,fill:'#7beede','fill-opacity':.11,stroke:'#abfff1','stroke-width':1.7,'vector-effect':'non-scaling-stroke'}),node('circle',{r:1.5,fill:'#fff',stroke:'#16344e','stroke-width':.4}));
- $('radarOverlay').append(traveller);sweep={legs,len,traveller,region:reg};showProgress(0);
+ if(reach<rad)traveller.append(node('circle',{class:'marginRing',r:2*reach,fill:'none',stroke:'#baffd3','stroke-dasharray':'3 2','stroke-width':.7}));
+ $('radarOverlay').append(traveller);sweep={legs,len,traveller,region:reg,reach,rad};showProgress(0);
 }
 function switchSweep(id){
  closeFog();
@@ -1623,13 +1714,13 @@ function switchSweep(id){
  loopAnchor=null;const was=!!sweep;
  $('sweepRegion').value=id;reversed=false;
  $('sweepSettings').hidden=$('sweepPanel').hidden=!id;
- $('demoSweep').hidden=!!id;
+ $('quickText').textContent=id?'巡圖設定':'開始巡圖';
  $('baseMap').disabled=!!id;
  $('baseMap').value=id?'new':prefs.hybrid?'hybrid':prefs.classic?'old':prefs.grid?'grid':'new';
  $('sweepPanel').parentElement.classList.toggle('sweeping',!!id);
- $('routeTab').classList.toggle('running',!!id);
+
  if(id)setMode('browse');
- if(!id)sweep=null;
+ sweep=null;
  if(!!id!==was){
   swapMap();render();
  }
@@ -1638,18 +1729,42 @@ function switchSweep(id){
   updateHuntScope();
  }
  paintSweep();
+ if(!id&&huntPane==='route')openPane('hunt');
+ if(id&&!window.warps[id]&&!customStart)setPicking(true);
  if(id&&matchMedia('(max-width:720px)').matches)panel(false);
  requestAnimationFrame(()=>id?centerSweep():fit());
 }
 function bindSweep(){
- $('pickStart').onclick=()=>{setPicking(!pickStart);if(pickStart&&matchMedia('(max-width:720px)').matches)panel(false)};
+ $('pickStart').onclick=()=>{setPicking(!pickStart);if(pickStart)toast('點選道路作為起點');if(pickStart&&matchMedia('(max-width:720px)').matches)panel(false)};
  $('autoStart').onclick=()=>{customStart=null;setPicking(false);paintSweep()};
  for(const r of native)$('sweepRegion').add(new Option(r.name,r.id));
  $('targets').dataset.goal='100';
- $('sweepRegion').onchange=()=>switchSweep($('sweepRegion').value);
- $('demoSweep').onclick=()=>switchSweep('garden');
+ $('sweepRegion').onchange=()=>{
+  const id=$('sweepRegion').value;
+  switchSweep(id);
+  if(!id){if(!mapLootPoints.length)$('trip').value='0';chooseRegion();openPane('route')}
+ };
+ $('quickRoute').onclick=startPatrol;
+ $('routeBack').onclick=()=>openPane('hunt');
+ $('finishMark').onclick=()=>setMode('browse');
  $('closeSweep').onclick=$('exitSweep').onclick=()=>switchSweep('');
- $('trip').onchange=$('radius').onchange=paintSweep;
+ $('radius').value=prefs.radar===30?'30':'32';
+ $('marginTiles').value=String(clamp(Math.round(prefs.marginTiles??6),0,15));
+ const applyMargin=n=>{
+  prefs.marginTiles=clamp(Math.round(n),0,15);
+  $('marginTiles').value=String(prefs.marginTiles);store();paintSweep();
+ };
+ $('marginTiles').onchange=()=>applyMargin(+$('marginTiles').value);
+ ['fastScan','normalScan','safeScan'].forEach((k,i)=>$(k).onclick=()=>applyMargin(i*6));
+ $('radius').onchange=()=>{prefs.radar=+$('radius').value;store();paintSweep()};
+ $('trip').onchange=()=>{if(sweep)paintSweep();else chooseRegion()};
+ $('targetTrip').onclick=()=>{$('trip').value='3';$('trip').onchange()};
+ $('areaTrip').onclick=()=>{$('trip').value='0';$('trip').onchange()};
+ ['singleTrip','loopTrip','warpOption'].forEach((k,i)=>$(k).onclick=()=>{
+  if($('trip').value==='3')targetStyle=i;
+  else $('trip').value=String(i);
+  paintSweep();
+ });
  $('jumpCap').onchange=paintSweep;
  for(const key of ['jumpTime','walkSpeed'])$(key).onchange=()=>{
   const el=$(key);el.value=clamp(Number(el.value)||+el.min,+el.min,+el.max);paintSweep();

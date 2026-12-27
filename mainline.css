@@ -1,0 +1,44 @@
+#mainline{position:absolute;inset:0;z-index:40;background:var(--bg);display:flex}
+#workspace:has(#mainline:not([hidden]))>:not(#mainline){visibility:hidden}
+#mlPanel{width:316px;padding:15px;background:var(--panel);display:flex;flex-direction:column;gap:10px;min-height:0;overflow:auto}
+#mainline select{min-width:0;width:100%;margin:0;font-weight:600;text-overflow:ellipsis}
+#mlHead,#mlNav,#mlMeta,#mlTravel{display:flex;align-items:center;gap:7px}
+#mlHead select,#mlNav button,#mlTravel button{flex:1}
+#mlHead button,#mlTravel button{font-size:13px}
+#mlMeta{font-size:13px;justify-content:space-between;color:#acbfda;font-variant-numeric:tabular-nums}
+#mainline [aria-pressed=true]{color:#9effef;border-color:#74dce1;background:#204451}
+#mlList{overflow-y:auto;min-height:100px;display:grid;gap:5px;scrollbar-width:thin}
+#mlList button{display:grid;grid-template-columns:20px 1fr auto;gap:0 5px;align-items:center;text-align:left;white-space:normal;padding:9px;font-size:13px}
+#mlList b{color:var(--muted);text-align:center}
+#mlList small{grid-column:2/4;color:#89e2d5;font-size:12px;margin-top:3px}
+#mainline .mlCost{color:#ffda83;font-size:12px;white-space:nowrap}
+#mlStep,#mlSequence{display:none}
+#mlTravel{padding-top:8px;border-top:1px solid var(--line)}
+#mlTravel button:first-child{flex:2}
+#mlStage{position:relative;flex:1;min-height:0;min-width:0;background:radial-gradient(ellipse at 50% 38%,#213e59,#102336);overflow:hidden}
+#mlMap{display:block;width:100%;height:100%;touch-action:none;user-select:none;cursor:grab}
+#mlMap:active{cursor:grabbing}
+#mlZoom{display:flex;gap:4px;position:absolute;right:10px;bottom:9px}
+#mlZoom button{min-width:38px;font-size:18px;padding:4px;background:#122537ee}
+#mlKey{position:absolute;left:12px;bottom:16px;font-size:12px;color:#d6dfed;pointer-events:none}
+#mlKey span{margin-right:10px}
+#mlMap [data-step]{cursor:pointer}
+@media(max-width:720px) and (orientation:portrait){
+ #mainline{flex-direction:column-reverse}
+ #mlPanel{width:100%;gap:6px;padding:10px 12px max(10px,env(safe-area-inset-bottom));max-height:52%}
+ #mlList{display:none}
+ #mlStep{display:block}
+ #mlSequence{display:block;color:#8cf1dc;flex:1;min-width:0;overflow:auto;white-space:nowrap;scrollbar-width:thin}
+ #mlTravel{border:none;padding:0}
+ #mlNav button{min-height:40px}
+}
+@media(max-height:510px) and (orientation:landscape){
+ #mlPanel{width:clamp(224px,39%,290px);gap:5px;padding:8px}
+ #mlList{display:none}
+ #mlStep{display:block}
+ #mlTravel{padding:0;border:0}
+ #mlSequence{display:block;overflow:auto;white-space:nowrap;color:#8cf1dc;flex:1}
+}
+@media(max-width:390px){#tasks button{padding:6px}#tasks{gap:1px}.header{gap:2px}}
+@media(max-width:345px){.brand{font-size:12px}#tasks button{padding:6px 4px}}
+@media(max-width:610px){#mlKey{font-size:11px;left:8px}#mlKey span{margin-right:6px}}

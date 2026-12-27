@@ -261,7 +261,7 @@ function bind(){bindTypes();for(const c of palette){const b=html('button','swatc
  $('export').onclick=()=>{const a=html('a');const u=URL.createObjectURL(new Blob([backup()],{type:'application/json'}));a.href=u;a.download='moco-markers-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);toast('已產生備份')};
  $('copyData').onclick=async()=>{try{await navigator.clipboard.writeText(backup());toast('已複製備份文字')}catch(e){$('importText').value=backup();$('importDialog').showModal();$('importText').focus();$('importText').select();toast('請手動複製備份文字')}};
  $('import').onclick=()=>{$('importText').value='';$('importDialog').showModal()};$('chooseFile').onclick=()=>$('file').click();$('file').onchange=async()=>{const f=$('file').files[0];if(f){if(f.size>2000000){toast('備份檔案過大');return}$('importText').value=await f.text()}$('file').value=''};$('cancelImport').onclick=()=>$('importDialog').close();$('importForm').onsubmit=e=>{e.preventDefault();try{const incoming=parseBackup($('importText').value);const replace=$('importMode').value==='replace';if(replace&&!confirm('確定取代目前所有標記？'))return;snapshot();const m=new Map((replace?[]:markers).map(p=>[p.id,p]));for(const p of incoming)if(!m.has(p.id))m.set(p.id,p);markers=[...m.values()];if(replace)hidden.clear();$('importDialog').close();changed();toast('匯入完成：'+incoming.length+' 個標記')}catch(err){toast(err.message||'無法匯入備份')}};
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]'))setMode('browse');if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!['INPUT','TEXTAREA'].includes(document.activeElement?.tagName)){e.preventDefault();undo()}});new ResizeObserver(()=>view()).observe(viewport)}
+ document.addEventListener('keydown',e=>{if(!$('mainline').hidden){if(e.key==='Escape')openPane(huntPane);return}if(e.key==='Escape'&&!document.querySelector('dialog[open]'))setMode('browse');if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!['INPUT','TEXTAREA'].includes(document.activeElement?.tagName)){e.preventDefault();undo()}});new ResizeObserver(()=>view()).observe(viewport)}
 function backup(){return JSON.stringify({version:1,mapId:MAPID,markers},null,2)}
 function parseBackup(t){const s=JSON.parse(t);if(s.version!==1||s.mapId!==MAPID||!Array.isArray(s.markers)||s.markers.length>10000)throw Error('備份格式或地圖版本不符');const seen=new Set();return s.markers.map(normalize).filter(p=>{if(seen.has(p.id))return false;seen.add(p.id);return true})}
 // HX material colours adjusted for contrast. These are presets, never spawn records.
@@ -472,6 +472,8 @@ function currentHunts(){
 }
 const paneScroll={};
 function openPane(key){
+ $('mainline').hidden=true;
+ $('mainlineTab').setAttribute('aria-pressed','false');
  paneScroll[huntPane]=$('panel').scrollTop;
  huntPane=key;
  for(const k of ['hunt','route','own','more']){
@@ -1523,7 +1525,7 @@ function ensureWorker(){
  if(routeWorker)return true;
  if(workerFailed||typeof Worker==='undefined')return false;
  try{
-  routeWorker=new Worker('patrol.js?v=0131');
+  routeWorker=new Worker('patrol.js?v=0140');
   routeWorker.onerror=routeWorker.onmessageerror=disableWorker;
   routeWorker.onmessage=({data})=>{
    if(!runningJob)return;
@@ -1972,6 +1974,11 @@ async function init(){warmInitialArt();load();bind();try{legacy=await decode();p
   $('byLoot').onclick();lootSet.add('Boomer Tail');syncLoot();
   if(matchMedia('(max-width:720px)').matches)panel(false);
  }
+ if(window.setupMainline)window.setupMainline(()=>{
+  stopSweep();
+  if(mode!=='browse')setMode('browse');
+  for(const k of ['hunt','own','more'])$(k+'Tab').setAttribute('aria-pressed','false');
+ },()=>openPane(huntPane));
  if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});}catch(e){$('status').textContent='地圖載入失敗：'+e.message;$('add').disabled=true;$('quickAdd').disabled=true;console.error(e)}}
 init();
 })();

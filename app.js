@@ -472,6 +472,7 @@ function currentHunts(){
 }
 const paneScroll={};
 function openPane(key){
+ if(!$('mainline').hidden)$('mainline').dispatchEvent(new Event('close'));
  $('mainline').hidden=true;
  $('mainlineTab').setAttribute('aria-pressed','false');
  paneScroll[huntPane]=$('panel').scrollTop;
@@ -1525,7 +1526,7 @@ function ensureWorker(){
  if(routeWorker)return true;
  if(workerFailed||typeof Worker==='undefined')return false;
  try{
-  routeWorker=new Worker('patrol.js?v=0140');
+  routeWorker=new Worker('patrol.js?v=0150');
   routeWorker.onerror=routeWorker.onmessageerror=disableWorker;
   routeWorker.onmessage=({data})=>{
    if(!runningJob)return;
@@ -1978,7 +1979,7 @@ async function init(){warmInitialArt();load();bind();try{legacy=await decode();p
   stopSweep();
   if(mode!=='browse')setMode('browse');
   for(const k of ['hunt','own','more'])$(k+'Tab').setAttribute('aria-pressed','false');
- },()=>openPane(huntPane));
+ },()=>openPane(huntPane),{native,displayPath,travelSpeed,playRates,clockText});
  if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});}catch(e){$('status').textContent='地圖載入失敗：'+e.message;$('add').disabled=true;$('quickAdd').disabled=true;console.error(e)}}
 init();
 })();

@@ -174,28 +174,37 @@
 @media(max-width:370px){#sweepPanel button{min-width:26px}#sweepPanel #playRate{width:32px}}
 @media(max-width:340px){#sweepPanel .line{gap:2px}#sweepPanel button{padding-inline:3px}#sweepPanel input[type=range]{min-width:28px}}
 </style>
-<link rel="stylesheet" href="mainline.css?v=0140">
+<link rel="stylesheet" href="mainline.css?v=0150">
 </head>
 <body>
 <div class="app">
 <header class="header">
-<div class="brand">mo.co 戰役地圖<small>非官方 · v0.14.0</small></div><div class="spacer"></div>
-<button id="finishMark" hidden>結束標記</button><nav id="tasks" aria-label="工具"><button id="huntTab" aria-pressed="true"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20l-5-5M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0"/></svg>探索</button><button id="mainlineTab" aria-pressed="false" aria-controls="mainline">主線</button><button id="ownTab" aria-pressed="false"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22S4 15 4 10a8 8 0 1 1 16 0c0 5-8 12-8 12ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg>標記</button><button id="moreTab" aria-pressed="false"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7l10-5 10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>圖層</button></nav>
+<div class="brand">mo.co 戰役地圖<small>非官方 · v0.15.0</small></div><div class="spacer"></div>
+<button id="finishMark" hidden>結束標記</button><nav id="tasks" aria-label="工具"><button id="huntTab" aria-pressed="true"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20l-5-5M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0"/></svg>探索</button><button id="mainlineTab" aria-pressed="false" aria-controls="mainline"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 5Q9 2 13 4T21 4V14Q17 16 13 14T5 15"/></svg>主線</button><button id="ownTab" aria-pressed="false"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22S4 15 4 10a8 8 0 1 1 16 0c0 5-8 12-8 12ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg>標記</button><button id="moreTab" aria-pressed="false"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7l10-5 10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>圖層</button></nav>
 </header>
 <div class="workspace" id="workspace">
-<section id="mainline" hidden aria-label="主線路線">
- <div id="mlPanel">
-  <div id="mlHead"><select id="mlArea" aria-label="主線區域"></select><button id="mlAll" aria-pressed="false">全段</button></div>
-  <select id="mlStep" aria-label="主線任務"></select>
-  <div id="mlMeta"><span id="mlSequence"></span><span id="mlTotal"></span></div>
-  <div id="mlList"></div>
-  <div id="mlTravel" hidden><button id="mlFast"></button><button id="mlWalk">步行</button></div>
-  <div id="mlNav"><button id="mlPrev">上一段</button><button id="mlNext" class="primary">下一段</button></div>
- </div>
+<section id="mainline" aria-label="主線路線" hidden>
  <div id="mlStage">
-  <svg id="mlMap" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="主線路線圖"></svg>
-  <div id="mlKey"><span>● 起點</span><span style="color:#ff98ac">◆ 終點</span><span style="color:#79efff" id="mlWarpKey" hidden>◎ 傳送</span></div>
-  <div id="mlZoom"><button aria-label="縮小" id="mlMinus">−</button><button aria-label="置中" id="mlFit">⌖</button><button aria-label="放大" id="mlPlus">＋</button></div>
+  <svg id="mlMap" xmlns="http://www.w3.org/2000/svg" aria-label="全戰役主線路線圖">
+   <g id="mlWorld"><g id="mlLand"></g><g id="mlFog"></g><g id="mlRoads"></g><g id="mlActive"></g><g id="mlPins"></g><g id="mlPlayer"></g></g>
+  </svg>
+  <div id="mlTools">
+   <button id="mlFit">全戰役</button>
+   <select id="mlArea" aria-label="定位區域"></select>
+   <span id="mlSum"></span>
+  </div>
+  <div id="mlZoom"><button id="mlPlus" aria-label="放大">＋</button><button id="mlMinus" aria-label="縮小">−</button><button id="mlLocate" aria-label="定位目前路段" title="定位目前路段">⌖</button></div>
+  <div id="mlTip" hidden><div><b id="mlName"></b><div id="mlDetail"></div></div><button id="mlDismiss" aria-label="關閉資訊">×</button></div>
+ </div>
+ <div id="mlBar">
+  <div id="mlTask"><select id="mlStep" aria-label="選擇任務"></select><span id="mlCost"></span><button id="mlTravel" title="已開站傳送或全程步行"></button></div>
+  <div id="mlControls">
+   <button id="mlPrev" aria-label="上一段" title="上一段">‹</button>
+   <button id="mlPlay" class="primary">播放</button>
+   <button id="mlNext" aria-label="下一段" title="下一段">›</button>
+   <input id="mlSeek" aria-label="本段進度" type="range" min="0" max="1000" value="0">
+   <span id="mlTime"></span><button id="mlRate" aria-label="切換播放倍速">3×</button>
+  </div>
  </div>
 </section>
 <aside class="sidebar closed" id="panel">
@@ -283,5 +292,5 @@
 <label class="field">將這筆對齊附近的標記（儲存後生效）<select id="snap"></select></label></div><div class="actions"><button type="button" id="delete" class="danger">刪除</button><button type="button" id="move">移動</button><button type="button" id="cancelEdit">取消</button><button type="submit" class="primary">儲存</button></div></form></dialog>
 <dialog id="groupDialog" class="dialog"><form id="groupForm"><h2>批次修改同名標記</h2><div class="stack"><label class="field">名稱<input id="groupName" maxlength="80" required></label><label class="field">統一顏色<input id="groupColor" type="color"></label><div class="hint">將更新此名稱下的所有圓點。</div></div><div class="actions"><button type="button" id="cancelGroup">取消</button><button class="primary">儲存</button></div></form></dialog>
 <dialog id="importDialog" class="dialog"><form id="importForm"><h2>匯入備份</h2><div class="stack"><button type="button" id="chooseFile">選擇 JSON 檔案</button><label class="field">或貼上備份文字<textarea id="importText" rows="6" required></textarea></label><label class="field">匯入方式<select id="importMode"><option value="merge">合併（保留已有標記，依 ID 去重）</option><option value="replace">取代全部標記</option></select></label></div><div class="actions"><button type="button" id="cancelImport">取消</button><button class="primary">匯入</button></div></form></dialog>
-<script src="map-data.js?v=0140"></script><script src="fog-sites.js?v=0140"></script><script src="campaign.js?v=0140"></script><script src="hunt.js?v=0140"></script><script src="warp.js?v=0140"></script><script src="routes.js?v=0140"></script><script src="patrol.js?v=0140"></script><script src="mainline-data.js?v=0140"></script><script src="mainline.js?v=0140"></script><script src="app.js?v=0140"></script>
+<script src="map-data.js?v=0150"></script><script src="fog-sites.js?v=0150"></script><script src="campaign.js?v=0150"></script><script src="hunt.js?v=0150"></script><script src="warp.js?v=0150"></script><script src="routes.js?v=0150"></script><script src="patrol.js?v=0150"></script><script src="mainline-data.js?v=0150"></script><script src="mainline.js?v=0150"></script><script src="app.js?v=0150"></script>
 </body></html>

@@ -1,170 +1,308 @@
-// Main quest view. All coordinates are in the same space as campaign.js.
-window.setupMainline=function(enter,leave){
+// Native campaign geometry and movement speeds are shared with patrol.
+window.setupMainline=function(enter,leave,shared){
  'use strict';
- const $=key=>document.getElementById('ml'+key);
+ const {native,displayPath,travelSpeed,playRates,clockText}=shared;
+ const $=k=>document.getElementById('ml'+k);
  const root=document.getElementById('mainline'),tab=document.getElementById('mainlineTab');
- const routes=window.mainlineRoutes,map=$('Map'),storeKey='moco-mainline-v1';
- const cost=s=>Object.values(s.cost||{}).reduce((a,b)=>a+b,0);
- const label=s=>s.title+(s.estimate?'（推估）':'');
- let area=0,index=0,fast=true,all=false,zoom=1,dx=0,dy=0;
- try{
-  const state=JSON.parse(localStorage.getItem(storeKey)||'{}');
-  if(Number.isInteger(state.area)&&Number.isInteger(state.index)&&routes[state.area]?.steps[state.index]){
-   area=state.area;index=state.index;fast=state.fast!==false;
+ const map=$('Map'),areas=window.mainlineRoutes,legs=[],fog=[],key='moco-mainline-v1';
+ const sum=a=>a.reduce((v,t)=>v+t.energy,0);
+ const energy=a=>(a.some(t=>t.estimatedCost)?'約':'')+'⚡'+sum(a);
+ const pressed=(e,b)=>e.setAttribute('aria-pressed',String(b));
+ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+ const label=t=>t.title+(t.estimate?'（推估）':'');
+ const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+ const toward=(a,b,f)=>a.map((v,i)=>v+(b[i]-v)*f);
+ // Round only a small neighbourhood of each turn. Keep every stop and sharp reversal.
+ function rounded(points){
+  const a=points.filter((p,i)=>!i||distance(p,points[i-1])>.001);
+  let s='M'+a[0];
+  for(let i=1;i<a.length-1;i++){
+   const p=a[i],q=a[i-1],r=a[i+1],l=distance(p,q),m=distance(p,r);
+   const radius=Math.min(3.2,l*.42,m*.42,distance(q,r)*.35);
+   s+='L'+toward(p,q,radius/l)+'Q'+p+' '+toward(p,r,radius/m);
   }
- }catch{}
- routes.forEach((d,i)=>$('Area').add(new Option((i+1)+'　'+d.name,i)));
- const pressed=(el,on)=>el.setAttribute('aria-pressed',String(on));
- function show(){
-  enter();root.hidden=false;pressed(tab,true);render();
+  return s+'L'+a.at(-1);
  }
- tab.onclick=()=>root.hidden?show():leave();
- $('Area').onchange=()=>{area=+$('Area').value;index=0;reset();render()};
- function select(i){
-  if(!routes[area].steps[i])return;
-  if(i!==index||all)reset();
-  index=i;all=false;render();
+ let curr=0,fast=true,rate=3,frame=0,progress=0,built=false,track,len=0;
+ let view='world',k=1,cx=487,cy=528,w=0,h=0,base=.5,focusArea=-1;
+ let last=0,hold=0,bridge=null,manual=false;
+ let saved={};
+ try{saved=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{}
+ areas.forEach((a,j)=>{
+  a.r=native.find(t=>t.id===a.id);
+  a.start=legs.length;
+  $('Area').add(new Option((j+1)+'　'+a.name,j));
+  const group=document.createElement('optgroup');group.label=a.name;
+  a.steps.forEach((t,n)=>{
+   const i=legs.length;
+   Object.assign(t,{i,n,j,energy:Object.values(t.cost||{}).reduce((a,b)=>a+b,0)});
+   if(saved.area===j&&saved.index===n)curr=i;
+   legs.push(t);
+   group.append(new Option((n+1)+' · '+label(t),i));
+  });
+  $('Step').append(group);
+ });
+ fast=saved.fast!==false;
+ if(playRates.includes(saved.rate))rate=saved.rate;
+ function persist(){
+  const {j:area,n:index}=legs[curr];
+  try{localStorage.setItem(key,JSON.stringify({area,index,fast,rate}))}catch{}
  }
- $('Step').onchange=()=>select(+$('Step').value);
- $('All').onclick=()=>{all=!all;reset();render()};
- $('Fast').onclick=()=>{fast=true;render()};
- $('Walk').onclick=()=>{fast=false;render()};
- function move(delta){
-  if(all){select(delta>0?0:routes[area].steps.length-1);return}
-  if(routes[area].steps[index+delta])return select(index+delta);
-  if(!routes[area+delta])return;
-  area+=delta;reset();select(delta>0?0:routes[area].steps.length-1);
- }
- $('Prev').onclick=()=>move(-1);
- $('Next').onclick=()=>move(1);
- function render(){
-  const d=routes[area],steps=d.steps,s=steps[index],last=index===steps.length-1;
-  $('Area').value=area;
-  $('List').replaceChildren();$('Step').replaceChildren(new Option('全段','-1'));
-  for(const [i,t] of steps.entries()){
-   const c=cost(t),btn=document.createElement('button');
-   btn.innerHTML='<b>'+(i+1)+'</b><span>'+label(t)+'</span><span class="mlCost">'+(c?'⚡'+c:'')+'</span>'+
-    (t.fog.length?'<small>'+t.fog.join(' → ')+'</small>':'');
-   pressed(btn,!all&&i===index);btn.onclick=()=>select(i);$('List').append(btn);
-   $('Step').add(new Option((i+1)+'/'+steps.length+'　'+label(t),i));
-  }
-  $('Step').value=all?-1:index;
-  $('Step').options[0].disabled=true;
-  if(!all)$('List').children[index].scrollIntoView({block:'nearest'});
-  pressed($('All'),all);
-  $('Sequence').textContent=all?'全段':s.fog.join(' → ');
-  $('Total').innerHTML=(all||!cost(s)?'':'<span class="mlCost">本段 ⚡'+cost(s)+'</span>　')+'本區 ⚡'+steps.reduce((sum,t)=>sum+cost(t),0);
-  $('Total').title='開霧能量，僅計已標示消耗';
-  $('Travel').hidden=all?!steps.some(t=>t.via):!s.via;
-  $('Fast').textContent=all?'已開站傳送':(s.station||'')+'已開可傳送';
-  pressed($('Fast'),fast);pressed($('Walk'),!fast);
-  $('WarpKey').hidden=$('Travel').hidden||!fast;
-  $('Prev').disabled=!all&&!area&&!index;
-  $('Next').disabled=!all&&area===routes.length-1&&last;
-  $('Prev').textContent=all?'最後一段':!index&&area?'上一區':'上一段';
-  $('Next').textContent=all?'第一段':last?(area===routes.length-1?'終點':'下一區'):'下一段';
-  try{localStorage.setItem(storeKey,JSON.stringify({area,index,fast}))}catch{}
-  draw();
- }
- const point=p=>p.join(',');
- function draw(){
-  if(root.hidden)return;
-  const d=routes[area],r=window.campaign.regions.find(t=>t.id===d.id);
-  const [x,y,X,Y]=r.bounds,w=map.clientWidth,h=map.clientHeight;
-  if(w<1||h<1)return;
-  const k=Math.max(.05,Math.min((w-42)/(X-x),(h-78)/(Y-y)))*zoom;
-  const u=1/k,tx=w/2+dx-(X+x)*k/2,ty=(h-34)/2+dy-(Y+y)*k/2;
-  const tasks=all?d.steps:[d.steps[index]];
-  const lines=tasks.map(t=>fast&&t.via?t.via:t.line);
-  const start=lines[0][0],end=lines.at(-1).at(-1);
-  const size=Math.min(11,Math.max(7.5,k*5));
-  let terrain='',pins='',roads='',marks='';
-  const pin=(p,inside)=>'<g transform="translate('+point(p)+') scale('+u+')">'+inside+'</g>';
-  const dot=(p,fill,rad)=>pin(p,'<circle r="'+rad+'" fill="'+fill+'" stroke="#0b2133" stroke-width="2"/>');
-  const reserved=[start,end,...lines.filter((_,i)=>fast&&tasks[i].via).map(l=>l[0])];
-  for(const [i,t] of d.steps.entries()){
-   if(d.id==='tunnels'&&!all&&((i===3&&index<3)||(i===0&&index===3)))continue;
-   const active=all||index===i;
-   for(const n of t.fog){
-    const rings=window.fogRings[d.id]['e'+n];
-    const shape=rings.map(a=>'M'+a.join(' ')+'Z').join('');
-    const [,cx,cy]=window.fogSites[d.id].find(a=>a[0]==='e'+n);
-    const hue=active?(t.cost?.[n]?'#ffd470':'#69e4d7'):'#91aec4';
-    terrain+='<path d="'+shape+'" fill-rule="evenodd" fill="'+hue+'" opacity="'+(active ? .63 : .15)+'" stroke="'+hue+'" stroke-width="'+u+'"/>';
-    // Keep markers off the start, finish, and station rings.
-    let p=[cx,cy];
-    for(const [a,b] of [[0,0],[0,-1],[1,0],[-1,0],[0,1],[1,-1],[-1,1],[1,1],[-1,-1],[0,-2],[2,0]]){
-     const test=[cx+a*(size+11)*u,cy+b*(size+11)*u];
-     if(reserved.every(q=>Math.hypot(q[0]-test[0],q[1]-test[1])*k>size*2)){
-      p=test;break;
-     }
-    }
-    reserved.push(p);
-    const radius=active?size:size*.82;
-    pins+=pin(p,'<g data-step="'+i+'" opacity="'+(active?1:.77)+'"><title>'+n+' · '+t.title+(t.cost?.[n]?' ⚡'+t.cost[n]:'')+'</title><circle r="'+radius+'" fill="'+hue+'" stroke="#132637" stroke-width="1.5"/><text y=".34em" text-anchor="middle" font-size="'+(radius*1.27)+'" font-weight="700" fill="#102436">'+n+'</text></g>');
+ function build(){
+  if(built)return;
+  let land='',clouds='';
+  for(const [j,a] of areas.entries()){
+   land+='<path d="'+a.r.display+'" data-area="'+j+'"/>';
+   const sites=window.fogSites[a.id];
+   for(const [id,x,y] of sites){
+    const n=+id.slice(1),t=a.steps.find(t=>t.fog.includes(n));
+    const rings=window.fogRings[a.id][id];
+    const shape=displayPath(rings.map(r=>'M'+Array.from({length:r.length/2},(_,i)=>r[2*i]+','+r[2*i+1]).join('L')+'Z').join(''));
+    const i=t?.i??-1;
+    fog.push({i,j,n,x,y});
+    clouds+='<path d="'+shape+'" data-i="'+i+'" data-n="'+n+'" data-area="'+j+'"/>';
    }
   }
-  for(const [i,line] of lines.entries()){
-   const path='M'+line.map(point).join('L');
-   for(const [stroke,width] of [['#081e30',5.6],['#fff2bc',2.9]])
-    roads+='<path d="'+path+'" fill="none" stroke="'+stroke+'" stroke-width="'+width*u+'" '+(tasks[i].estimate?'stroke-dasharray="'+7*u+' '+4*u+'"':'')+'/>';
-   if(!all){
-    let length=0;
-    for(let j=1;j<line.length;j++){
-     const [a,b]=line[j-1],[c,e]=line[j],len=Math.hypot(c-a,e-b)*k;
-     if(len>20&&length+len/2>34){
-      const mid=[(a+c)/2,(e+b)/2];
-      roads+=pin(mid,'<path transform="rotate('+Math.atan2(e-b,c-a)*180/Math.PI+')" d="M-3 -4L3 0L-3 4" fill="none" stroke="#102132" stroke-width="5"/><path transform="rotate('+Math.atan2(e-b,c-a)*180/Math.PI+')" d="M-3 -4L3 0L-3 4" fill="none" stroke="#fff2bc" stroke-width="2.5"/>');
-      length=-len/2;
-     }
-     length+=len;
-    }
-   }
-   if(fast&&tasks[i].via)marks+=pin(line[0],'<circle r="9" fill="#103355" stroke="#79efff" stroke-width="2.5"/><circle r="4" fill="#79efff"/>');
+  for(const [a,b] of window.campaign.links.slice(1))land+='<path class="mlLink" d="M'+a+'L'+b+'"/>';
+  $('Land').innerHTML=land;$('Fog').innerHTML=clouds;
+  built=true;roads();
+ }
+ function line(t){return fast&&t.via?t.via:t.line}
+ function stroke(t){
+  const path=rounded(line(t)),extra=t.estimate?' guess':'';
+  return '<path class="shadow'+extra+'" d="'+path+'"/><path class="line'+extra+'" d="'+path+'"/>';
+ }
+ function roads(){
+  $('Roads').innerHTML=legs.map(t=>'<g>'+stroke(t)+'<path data-i="'+t.i+'" class="target" d="'+rounded(line(t))+'"/></g>').join('');
+ }
+ function sync(){
+  const t=legs[curr],a=areas[t.j],transfer=fast&&t.via;
+  $('Area').value=t.j;$('Step').value=curr;
+  $('Prev').disabled=curr===0;$('Next').disabled=curr===legs.length-1;
+  $('Cost').textContent=t.fog.length?energy([t]):'';
+  $('Cost').title='本段首次開霧體力';
+  $('Sum').textContent=view==='world'?'全程 '+energy(legs):'本區 '+energy(a.steps);
+  $('Sum').title='僅計首次開霧，約為含推估的合計';
+  $('Travel').textContent=transfer?'↪ '+t.station:fast?'可傳送':'步行';
+  $('Travel').title=transfer?'已解鎖可傳送到'+t.station+'，點此改步行':'切換已開站傳送或全程步行';
+  pressed($('Travel'),fast);pressed($('Fit'),view==='world');
+  $('Rate').textContent=rate+'×';
+  $('Time').textContent=clockText(progress*len/(2*travelSpeed()))+' / '+clockText(len/(2*travelSpeed()));
+ }
+ function update(){
+  const t=legs[curr];
+  fog.forEach(({i,j,n},f)=>{
+   const e=$('Fog').children[f];
+   // The new escort fog replaces the initial southern fog only during the escort.
+   const escort=areas[j].id==='tunnels'&&t.j===j&&t.n===3;
+   e.style.display=areas[j].id==='tunnels'&&(n===23?!escort:escort&&[2,3,4,5].includes(n))?'none':'';
+   e.setAttribute('class',i<0?'optional':i===curr?'current':i<curr?'past':'');
+  });
+  $('Active').innerHTML=stroke(t);
+
+  track=$('Active').querySelector('.line');len=track.getTotalLength();
+  sync();pins();position();persist();
+ }
+ function tip(title,detail){
+  $('Name').textContent=title;$('Detail').textContent=detail;$('Tip').hidden=false;
+ }
+ function info(i,j,n){
+  const a=areas[j],t=legs[i];
+  if(n){
+   const v=t?.cost[n]??a.optionalCost?.[n],estimated=t?.estimatedCost?.includes(n);
+   tip(a.name+' · 迷霧 '+n+'　'+(estimated?'約':'')+'⚡'+(v??'？'),t?label(t):'主線可略過');
+  }else if(t){
+   const fogOrder=t.fog.join(' → '),warp=fast&&t.via?'傳送至'+t.station:'';
+   tip(label(t),[warp,fogOrder,t.fog.length?energy([t]):''].filter(Boolean).join('　')||a.name);
   }
-  if(!fast||!tasks[0].via)marks+=dot(start,'white',5.5);
-  if(point(start)===point(end))marks+=pin(end,'<circle r="8" fill="none" stroke="#ff8da6" stroke-width="2"/>');
-  else marks+=pin(end,'<path d="M0 -8L8 0L0 8L-8 0Z" stroke="#0c2436" stroke-width="2" fill="#ff8da6"/>');
-  map.innerHTML='<g id="mlWorld" transform="translate('+tx+' '+ty+') scale('+k+')" stroke-linecap="round" stroke-linejoin="round"><path d="'+r.path+'" fill-rule="evenodd" fill="#285963" stroke="#68919e" stroke-width="'+u+'"/>'+terrain+roads+pins+marks+'</g>';
  }
- function reset(){zoom=1;dx=dy=0}
- $('Fit').onclick=()=>{reset();draw()};
- function scale(f,x=0,y=0){
-  const z=Math.max(1,Math.min(7,zoom*f));
-  dx=x+(dx-x)*z/zoom;dy=y+(dy-y)*z/zoom;zoom=z;
-  if(z===1)reset();
-  draw();
+ $('Dismiss').onclick=()=>$('Tip').hidden=true;
+ function pin(p,markup){
+  return '<g transform="translate('+p+') scale('+(1/k)+')">'+markup+'</g>';
  }
- $('Plus').onclick=()=>scale(1.4);$('Minus').onclick=()=>scale(1/1.4);
- function local(e){
-  const b=map.getBoundingClientRect();
-  return [e.clientX-b.left-b.width/2,e.clientY-b.top-(b.height-34)/2];
+ function pins(){
+  const t=legs[curr],start=line(t)[0],end=line(t).at(-1);
+  let markup='';
+  if(track&&len*k>60){
+   for(let d=48/k;d<len-20/k;d+=88/k){
+    const p=track.getPointAtLength(d),q=track.getPointAtLength(d+1);
+    const angle=Math.atan2(q.y-p.y,q.x-p.x)*180/Math.PI;
+    markup+=pin([p.x,p.y],'<g transform="rotate('+angle+')" fill="none" pointer-events="none"><path d="M-3 -4L2 0L-3 4" stroke="#132336" stroke-width="5"/><path d="M-3 -4L2 0L-3 4" stroke="#fff4c7" stroke-width="2.5"/></g>');
+   }
+  }
+  const zoomed=k>=1.05||view==='area';
+  if(zoomed){
+   const used=[start,end];
+   for(const f of [...fog].sort((a,b)=>Number(b.i===curr)-Number(a.i===curr))){
+    const {i,j,n,x,y}=f;
+    if(i<0||Math.abs(x-cx)*k>w/2+30||Math.abs(y-cy)*k>h/2+30)continue;
+    if(areas[j].id==='tunnels'&&(n===23)!==(t.j===j&&t.n===3)&&[2,3,4,5,23].includes(n))continue;
+    const on=i===curr,rad=on?10:8.5;
+    if(used.some(p=>distance(p,[x,y])*k<(on?14:18)))continue;
+    used.push([x,y]);
+    markup+=pin([x,y],'<g data-i="'+i+'" data-area="'+j+'" data-n="'+n+'"><circle r="12" fill="transparent"/><circle r="'+rad+'" fill="'+(on?'#f2defe':'#4e3674')+'" stroke="'+(on?'#fff':'#d5bbff')+'" stroke-width="1.3"/><text y="4" font-size="'+(on?13:11)+'" fill="'+(on?'#38194e':'#f4eaff')+'">'+n+'</text></g>');
+   }
+  }else{
+   const used=[];
+   for(const [j,a] of areas.entries()){
+    const r=a.r;
+    let px=r.lx,py=r.ly;
+    if(k<.58&&a.steps.length===1&&j!==t.j)continue;
+    if(j===5)py=383;
+    if(j===7)py=396;
+    if(j===10)py=360;
+    const width=a.name.length*12+14;
+    if(used.some(([x,y,v])=>Math.abs(x-px)*k<(v+width)/2&&Math.abs(y-py)*k<23))continue;
+    used.push([px,py,width]);
+    markup+=pin([px,py],'<g data-area="'+j+'"><rect x="'+(-width/2)+'" y="-11" rx="7" width="'+width+'" height="22" fill="'+(j===t.j?'#225969':'#102339e8')+'" stroke="'+(j===t.j?'#71e3db':'#476584')+'"/><text y="4" fill="#ecffff" font-size="12">'+a.name+'</text></g>');
+   }
+  }
+  if(fast&&t.via)markup+=pin(start,'<circle r="10" fill="#113355" stroke="#76eeff" stroke-width="2.5" pointer-events="none"/>');
+  markup+=pin(end,'<path pointer-events="none" d="M0 -7L7 0L0 7L-7 0Z" fill="#ff8eab" stroke="#271c32" stroke-width="2"/>');
+  $('Pins').innerHTML=markup;
  }
- map.onwheel=e=>{e.preventDefault();scale(Math.exp(-e.deltaY*.002),...local(e))};
+ function transform(){
+  $('World').setAttribute('transform','translate('+(w/2-k*cx)+' '+(h/2-k*cy)+') scale('+k+')');
+ }
+ function camera(){
+  transform();pins();position();sync();
+ }
+ function measure(){
+  w=map.clientWidth;h=map.clientHeight;
+  base=Math.max(.08,Math.min((w-38)/925,(h-105)/1050));
+ }
+ function fit(j){
+  measure();focusArea=j;
+  const full=j<0;
+  const [x,y,X,Y]=full?[25,0,950,1040]:areas[j].r.bounds;
+  view=full?'world':'area';
+  k=full?base:clamp(Math.min((w-58)/(X-x),(h-120)/(Y-y)),base,5);
+  cx=(x+X)/2;cy=(y+Y)/2-23/k;
+  if(w>h&&h<455){
+   k=Math.min(k,Math.max(.1,(w-340)/(X-x)));
+   cx=(x+X)/2-Math.min(w*.17,128)/k;cy=(y+Y)/2;
+  }
+  camera();
+ }
+ function anchoredZoom(f,x=w/2,y=h/2){
+  const next=clamp(k*f,base*.75,Math.max(12,base*22));
+  cx+=(x-w/2)*(1/k-1/next);cy+=(y-h/2)*(1/k-1/next);
+  k=next;manual=true;view='free';camera();
+ }
+ function position(){
+  const path=bridge||track;
+  if(!path)return;
+  const along=bridge?bridge.covered:progress*len;
+  const p=path.getPointAtLength(along),q=path.getPointAtLength(along+1),r=path.getPointAtLength(Math.max(0,along-1));
+  if(frame&&!manual&&view==='free'&&(Math.abs(p.x-cx)*k>w*.42||Math.abs(p.y-cy)*k>h*.35)){
+   cx=p.x;cy=p.y;transform();pins();
+  }
+  $('Player').setAttribute('transform','translate('+p.x+' '+p.y+') scale('+(1/k)+') rotate('+(Math.atan2(q.y-r.y,q.x-r.x)*180/Math.PI)+')');
+  $('Seek').value=Math.round(1000*progress);
+  const seconds=len/(2*travelSpeed());
+  $('Time').textContent=clockText(progress*seconds)+' / '+clockText(seconds);
+ }
+ function pause(){
+  cancelAnimationFrame(frame);frame=0;$('Play').textContent='播放';
+ }
+ function choose(i,mode='keep'){
+  const prev=legs[curr];curr=clamp(i,0,legs.length-1);
+  progress=0;bridge=null;hold=0;$('Tip').hidden=true;
+  const t=legs[curr];
+  if(mode==='focus')manual=false;
+  if(mode==='focus'||(mode!=='stay'&&view!=='world'&&(!manual||!frame)&&prev.j!==t.j))fit(t.j);
+  update();
+ }
+ function tick(now){
+  if(root.hidden){pause();return}
+  const dt=Math.min(.15,(now-last)/1000);last=now;
+  const step=dt*2*travelSpeed()*rate;
+  if(hold>0){
+   hold-=dt;
+   if(hold<=0)$('Tip').hidden=true;
+  }else if(bridge){
+   bridge.covered=Math.min(bridge.lengthOnMap,bridge.covered+step);
+   if(bridge.covered>=bridge.lengthOnMap)choose(curr+1);
+  }else if(progress>=1){
+   if(curr===legs.length-1){pause();return}
+   const t=legs[curr],next=legs[curr+1];
+   if(t.j!==next.j){
+    bridge=document.createElementNS('http://www.w3.org/2000/svg','path');
+    bridge.setAttribute('d','M'+line(t).at(-1)+'L'+line(next)[0]);
+    bridge.lengthOnMap=bridge.getTotalLength();bridge.covered=0;
+   }else{
+    choose(curr+1);
+    if(fast&&next.via){hold=.9;tip('↪ 傳送至'+next.station,next.title)}
+   }
+  }else progress=Math.min(1,progress+step/Math.max(.1,len));
+  position();frame=requestAnimationFrame(tick);
+ }
+ $('Play').onclick=()=>{
+  if(frame){pause();return}
+  if(curr===legs.length-1&&progress===1)choose(0);
+  $('Tip').hidden=true;manual=false;last=performance.now();
+  $('Play').textContent='暫停';frame=requestAnimationFrame(tick);
+ };
+ $('Seek').oninput=()=>{pause();bridge=null;hold=0;progress=+$('Seek').value/1000;position()};
+ $('Rate').onclick=()=>{rate=playRates[(playRates.indexOf(rate)+1)%playRates.length];sync();persist()};
+ $('Travel').onclick=()=>{pause();fast=!fast;roads();choose(curr)};
+ $('Step').onchange=()=>{pause();choose(+$('Step').value,'focus')};
+ $('Area').onchange=()=>{pause();choose(areas[+$('Area').value].start,'focus')};
+ $('Prev').onclick=()=>{pause();choose(curr-1,'focus')};
+ $('Next').onclick=()=>{pause();choose(curr+1,'focus')};
+ $('Fit').onclick=()=>{manual=false;$('Tip').hidden=true;fit(-1)};
+ $('Locate').onclick=()=>{manual=false;fit(legs[curr].j)};
+ $('Plus').onclick=()=>anchoredZoom(1.45);
+ $('Minus').onclick=()=>anchoredZoom(1/1.45);
  const fingers=new Map();
  let tap=null;
- const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+ function local(e){const b=map.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]}
+ map.onwheel=e=>{e.preventDefault();anchoredZoom(Math.exp(-e.deltaY*.002),...local(e))};
  map.onpointerdown=e=>{
-  const p=local(e);fingers.set(e.pointerId,p);map.setPointerCapture(e.pointerId);
-  tap=fingers.size===1?{p,i:e.target.closest('[data-step]')?.dataset.step}:null;
+  if(e.button>0)return;
+  const p=local(e);fingers.set(e.pointerId,p);
+  tap=fingers.size===1?{p,el:e.target.closest('[data-i],[data-area]')}:null;
+  map.setPointerCapture(e.pointerId);
  };
  map.onpointermove=e=>{
-  const old=fingers.get(e.pointerId);if(!old)return;
-  const p=local(e);fingers.set(e.pointerId,p);
-  if(tap&&dist(tap.p,p)>5)tap=null;
+  const prev=fingers.get(e.pointerId);if(!prev)return;
+  const p=local(e);
+  if(tap&&distance(tap.p,p)<5)return;
+  fingers.set(e.pointerId,p);
+  tap=null;manual=true;
   if(fingers.size===2){
    const other=[...fingers.values()].find(q=>q!==p);
-   scale(dist(p,other)/Math.max(1,dist(old,other)),...other);
-  }else if(zoom>1){
-   dx+=p[0]-old[0];dy+=p[1]-old[1];draw();
+   anchoredZoom(distance(p,other)/Math.max(1,distance(prev,other)),...other);
+  }else{
+   cx-=(p[0]-prev[0])/k;cy-=(p[1]-prev[1])/k;transform();
   }
  };
  map.onlostpointercapture=map.onpointercancel=e=>{fingers.delete(e.pointerId);tap=null};
  map.onpointerup=e=>{
   fingers.delete(e.pointerId);
-  if(tap?.i!=null)select(+tap.i);
-  tap=null;
+  const el=tap?.el;tap=null;
+  if(!el){$('Tip').hidden=true;pins();return}
+  pause();
+  const i=Number(el.dataset.i),j=legs[i]?.j??Number(el.dataset.area),n=Number(el.dataset.n);
+  if(!Number.isInteger(i)){
+   if(view==='area'&&legs[curr].j===j){$('Tip').hidden=true;return}
+   if(legs[curr].j===j)fit(j);else choose(areas[j].start,'focus');
+   return;
+  }
+  if(i>=0)choose(i,view==='world'?'focus':'stay');
+  else if(view==='world')fit(j);
+  info(i,j,n);
  };
- new ResizeObserver(draw).observe(map);
+ function show(){
+  enter();root.hidden=false;pressed(tab,true);
+  build();measure();fit(-1);update();
+ }
+ tab.onclick=()=>root.hidden?show():leave();
+ root.addEventListener('close',()=>{pause();$('Tip').hidden=true;bridge=null});
+ new ResizeObserver(()=>{
+  if(root.hidden)return;
+  if(view==='free'){measure();camera()}else fit(focusArea);
+ }).observe(map);
+ $('Player').innerHTML='<circle r="13" fill="#75f7ed" opacity=".26"/><circle r="8" fill="#86ffed" stroke="#102537" stroke-width="2"/><path d="M-3 -4L5 0L-3 4Z" fill="#16334a"/>';
  if(new URLSearchParams(location.search).get('story')==='1')show();
 };

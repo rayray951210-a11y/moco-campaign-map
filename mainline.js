@@ -18,16 +18,78 @@ window.setupMainline=function(enter,leave,shared){
  const label=t=>t.title+(t.estimate?'（推估）':'');
  const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
  const toward=(a,b,f)=>a.map((v,i)=>v+(b[i]-v)*f);
- // Round only a small neighbourhood of each turn. Keep every stop and sharp reversal.
- function rounded(points){
-  const a=points.filter((p,i)=>!i||distance(p,points[i-1])>.001);
+ // Index terrain edges by row. Test both the original grid and the bevelled
+ // outline, since the two differ slightly at the corners of narrow passages.
+ function boundary(path){
+  const rows=[];
+  for(const ring of path.split('M').slice(1)){
+   const pts=ring.slice(0,-1).split('L').map(s=>s.split(',').map(Number));
+   let [x,y]=pts.at(-1);
+   for(const [u,v] of pts){
+    if(y!==v){
+     const edge=[x,y,u,v];
+     for(let j=Math.floor(Math.min(y,v));j<=Math.floor(Math.max(y,v));j++)(rows[j]??=[]).push(edge);
+    }
+    x=u;y=v;
+   }
+  }
+  return (x,y)=>{
+   let inside=false;
+   for(const [a,b,c,d] of rows[Math.floor(y)]||[]){
+    if((b>y)!==(d>y)&&x<a+(y-b)*(c-a)/(d-b))inside=!inside;
+   }
+   return inside;
+  };
+ }
+ function clearance(r){
+  const raw=boundary(r.path),smooth=boundary(r.display);
+  return (x,y)=>raw(x,y)&&smooth(x,y);
+ }
+ // Sample with a small safety margin. Only run when a route is first drawn.
+ function fits(test,a,p,b){
+  const steps=Math.ceil((distance(a,p)+distance(p,b))*2.5);
+  for(let j=0;j<=steps;j++){
+   const t=j/steps,u=1-t;
+   const x=u*u*a[0]+2*t*u*p[0]+t*t*b[0],y=u*u*a[1]+2*t*u*p[1]+t*t*b[1];
+   if(!test(x-.23,y)||!test(x+.23,y)||!test(x,y-.23)||!test(x,y+.23))return false;
+  }
+  return true;
+ }
+ const curves=new WeakMap(),tests=new WeakMap();
+ function rounded(points,region){
+  if(curves.has(points))return curves.get(points);
+  if(!tests.has(region))tests.set(region,clearance(region));
+  const test=tests.get(region),a=[];
+  // Straight grid steps need not limit how far a bend can extend.
+  for(const p of points){
+   if(a.length&&distance(p,a.at(-1))<.001)continue;
+   while(a.length>=2){
+    const q=a.at(-2),b=a.at(-1);
+    const u=b[0]-q[0],v=b[1]-q[1],x=p[0]-b[0],y=p[1]-b[1];
+    const offset=Math.abs(u*y-v*x)/distance(p,q);
+    if(u*x+v*y<=0||offset>1)break;
+    if(offset>0&&!fits(test,q,toward(q,p,.5),p))break;
+    a.pop();
+   }
+   a.push(p);
+  }
   let s='M'+a[0];
   for(let i=1;i<a.length-1;i++){
    const p=a[i],q=a[i-1],r=a[i+1],l=distance(p,q),m=distance(p,r);
-   const radius=Math.min(3.2,l*.42,m*.42,distance(q,r)*.35);
-   s+='L'+toward(p,q,radius/l)+'Q'+p+' '+toward(p,r,radius/m);
+   // Share each straight segment between its bends. Keep sharp U-turns at
+   // their original destinations and tighten the curve near a wall.
+   let radius=Math.min(17,l*(i===1 ? .85 : .49),m*(i===a.length-2 ? .85 : .49),distance(q,r)*.42);
+   let before,after;
+   do{
+    before=toward(p,q,radius/l);after=toward(p,r,radius/m);
+    if(fits(test,before,p,after))break;
+    radius*=.78;
+   }while(radius>.25);
+   s+='L'+before+'Q'+p+' '+after;
   }
-  return s+'L'+a.at(-1);
+  s+='L'+a.at(-1);
+  curves.set(points,s);
+  return s;
  }
  let curr=0,fast=true,rate=3,frame=0,progress=0,built=false,track,len=0;
  let view='world',k=1,cx=487,cy=528,w=0,h=0,base=.5,focusArea=-1;
@@ -58,7 +120,7 @@ window.setupMainline=function(enter,leave,shared){
   if(built)return;
   let land='',clouds='';
   for(const [j,a] of areas.entries()){
-   land+='<path d="'+a.r.display+'" data-area="'+j+'"/>';
+   land+='<path class="terrain" d="'+a.r.display+'" data-area="'+j+'"/>';
    const sites=window.fogSites[a.id];
    for(const [id,x,y] of sites){
     const n=+id.slice(1),t=a.steps.find(t=>t.fog.includes(n));
@@ -75,11 +137,11 @@ window.setupMainline=function(enter,leave,shared){
  }
  function line(t){return fast&&t.via?t.via:t.line}
  function stroke(t){
-  const path=rounded(line(t)),extra=t.estimate?' guess':'';
+  const path=rounded(line(t),areas[t.j].r),extra=t.estimate?' guess':'';
   return '<path class="shadow'+extra+'" d="'+path+'"/><path class="line'+extra+'" d="'+path+'"/>';
  }
  function roads(){
-  $('Roads').innerHTML=legs.map(t=>'<g>'+stroke(t)+'<path data-i="'+t.i+'" class="target" d="'+rounded(line(t))+'"/></g>').join('');
+  $('Roads').innerHTML=legs.map(t=>'<g>'+stroke(t)+'<path data-i="'+t.i+'" class="target" d="'+rounded(line(t),areas[t.j].r)+'"/></g>').join('');
  }
  function sync(){
   const t=legs[curr],a=areas[t.j],transfer=fast&&t.via;
@@ -170,10 +232,10 @@ window.setupMainline=function(enter,leave,shared){
     const width=a.name.length*12+14;
     if(used.some(([x,y,v])=>Math.abs(x-px)*k<(v+width)/2&&Math.abs(y-py)*k<23))continue;
     used.push([px,py,width]);
-    markup+=pin([px,py],'<g data-area="'+j+'"><rect x="'+(-width/2)+'" y="-11" rx="7" width="'+width+'" height="22" fill="'+(j===t.j?'#225969':'#102339e8')+'" stroke="'+(j===t.j?'#71e3db':'#476584')+'"/><text y="4" fill="#ecffff" font-size="12">'+a.name+'</text></g>');
+    markup+=pin([px,py],'<g data-area="'+j+'"><rect x="'+(-width/2)+'" y="-11" rx="7" width="'+width+'" height="22" fill="'+(j===t.j?'#254e85':'#102339e8')+'" stroke="'+(j===t.j?'#95cfff':'#476584')+'"/><text y="4" fill="#ecffff" font-size="12">'+a.name+'</text></g>');
    }
   }
-  if(fast&&t.via)markup+=pin(start,'<circle r="10" fill="#113355" stroke="#76eeff" stroke-width="2.5" pointer-events="none"/>');
+  if(fast&&t.via)markup+=pin(start,'<circle r="10" fill="#113355" stroke="#82c9ff" stroke-width="2.5" pointer-events="none"/>');
   markup+=pin(end,'<path pointer-events="none" d="M0 -7L7 0L0 7L-7 0Z" fill="#ff8eab" stroke="#271c32" stroke-width="2"/>');
   $('Pins').innerHTML=markup;
  }
@@ -320,6 +382,6 @@ window.setupMainline=function(enter,leave,shared){
   if(root.hidden)return;
   if(view==='free'){measure();camera()}else fit(focusArea);
  }).observe(map);
- $('Player').innerHTML='<circle r="13" fill="#75f7ed" opacity=".26"/><circle r="8" fill="#86ffed" stroke="#102537" stroke-width="2"/><path d="M-3 -4L5 0L-3 4Z" fill="#16334a"/>';
+ $('Player').innerHTML='<circle r="13" fill="#72baff" opacity=".26"/><circle r="8" fill="#a7dbff" stroke="#102537" stroke-width="2"/><path d="M-3 -4L5 0L-3 4Z" fill="#16334a"/>';
  if(new URLSearchParams(location.search).get('story')==='1')show();
 };

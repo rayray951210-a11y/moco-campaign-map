@@ -130,7 +130,7 @@ window.setupMainline=function(enter,leave,shared){
     markup+=pin([p.x,p.y],'<g transform="rotate('+angle+')" fill="none" pointer-events="none"><path d="M-3 -4L2 0L-3 4" stroke="#132336" stroke-width="5"/><path d="M-3 -4L2 0L-3 4" stroke="#fff4c7" stroke-width="2.5"/></g>');
    }
   }
-  const zoomed=k>=1.05||view==='area';
+  const zoomed=view!=='world'&&(k>=.9||view==='area');
   if(zoomed){
    const used=[start,end];
    for(const f of [...fog].sort((a,b)=>Number(b.i===curr)-Number(a.i===curr))){
@@ -138,19 +138,29 @@ window.setupMainline=function(enter,leave,shared){
     if(i<0||Math.abs(x-cx)*k>w/2+30||Math.abs(y-cy)*k>h/2+30)continue;
     if(areas[j].id==='tunnels'&&(n===23)!==(t.j===j&&t.n===3)&&[2,3,4,5,23].includes(n))continue;
     const on=i===curr,rad=on?10:8.5;
-    if(used.some(p=>distance(p,[x,y])*k<(on?14:18)))continue;
-    used.push([x,y]);
-    markup+=pin([x,y],'<g data-i="'+i+'" data-area="'+j+'" data-n="'+n+'"><circle r="12" fill="transparent"/><circle r="'+rad+'" fill="'+(on?'#f2defe':'#4e3674')+'" stroke="'+(on?'#fff':'#d5bbff')+'" stroke-width="1.3"/><text y="4" font-size="'+(on?13:11)+'" fill="'+(on?'#38194e':'#f4eaff')+'">'+n+'</text></g>');
+    // Keep the original anchor. If a stop covers it, offset just the badge.
+    const original=[x,y];
+    let pos=original;
+    if(used.some(p=>distance(p,original)*k<19)){
+     if(!on&&Math.min(distance(start,original),distance(end,original))*k>=19)continue;
+     const choices=[[21,0],[-21,0],[0,-21],[0,21],[16,-16],[-16,-16],[16,16],[-16,16]];
+     pos=choices.map(([u,v])=>[x+u/k,y+v/k]).find(q=>used.every(p=>distance(p,q)*k>=19));
+     if(!pos){if(!on)continue;pos=original}
+     markup+='<path d="M'+original+'L'+pos+'" stroke="#e1cbfd" stroke-width="1.5" pointer-events="none"/>';
+    }
+    used.push(pos);
+    markup+=pin(pos,'<g data-i="'+i+'" data-area="'+j+'" data-n="'+n+'"><circle r="12" fill="transparent"/><circle r="'+rad+'" fill="'+(on?'#f2defe':'#4e3674')+'" stroke="'+(on?'#fff':'#d5bbff')+'" stroke-width="1.3"/><text y="4" font-size="'+(on?13:11)+'" fill="'+(on?'#38194e':'#f4eaff')+'">'+n+'</text></g>');
    }
   }else{
    const used=[];
-   for(const [j,a] of areas.entries()){
+   for(const [j,a] of [...areas.entries()].sort(([a],[b])=>Number(b===t.j)-Number(a===t.j))){
     const r=a.r;
     let px=r.lx,py=r.ly;
     if(k<.58&&a.steps.length===1&&j!==t.j)continue;
     if(j===5)py=383;
     if(j===7)py=396;
     if(j===10)py=360;
+    if(j===4)px=973;
     const width=a.name.length*12+14;
     if(used.some(([x,y,v])=>Math.abs(x-px)*k<(v+width)/2&&Math.abs(y-py)*k<23))continue;
     used.push([px,py,width]);
@@ -255,7 +265,7 @@ window.setupMainline=function(enter,leave,shared){
  $('Plus').onclick=()=>anchoredZoom(1.45);
  $('Minus').onclick=()=>anchoredZoom(1/1.45);
  const fingers=new Map();
- let tap=null;
+ let tap=null,panFrame=0;
  function local(e){const b=map.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]}
  map.onwheel=e=>{e.preventDefault();anchoredZoom(Math.exp(-e.deltaY*.002),...local(e))};
  map.onpointerdown=e=>{
@@ -274,7 +284,8 @@ window.setupMainline=function(enter,leave,shared){
    const other=[...fingers.values()].find(q=>q!==p);
    anchoredZoom(distance(p,other)/Math.max(1,distance(prev,other)),...other);
   }else{
-   cx-=(p[0]-prev[0])/k;cy-=(p[1]-prev[1])/k;transform();
+   cx-=(p[0]-prev[0])/k;cy-=(p[1]-prev[1])/k;
+   if(!panFrame)panFrame=requestAnimationFrame(()=>{panFrame=0;transform()});
   }
  };
  map.onlostpointercapture=map.onpointercancel=e=>{fingers.delete(e.pointerId);tap=null};

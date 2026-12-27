@@ -1,8 +1,8 @@
 # mo.co 戰役地圖 · 五大支柱
 
-v0.15.0 [全戰役主線](https://rayray951210-a11y.github.io/moco-campaign-map/?story=1) 支援拖曳、縮放及連續播放。點路線看任務，點紫霧看單處體力。下方可跳段、調速或切換傳送。播放只示意移動，略過戰鬥和對話。
+v0.15.2 移除未核實的體力估算。主線 105 處中，上游明列 56 處共 800 點。HX 影片中青翠廢墟 12、14、15、20 號入口各顯示 10 點。已知小計 840 點，另有 45 處待確認。只計首次開霧，不扣回復與獎勵。
 
-體力按第一次開霧累計。上游明列 56 處共 800 點。HX 影片中青翠廢墟 12、14、15、20 的入口各標示 10 點。其餘 45 處按 10 點估算，以「約」標示。全線 105 處約 1290 點，不扣回復與獎勵。資料見 `mainline-data.js` 的 `cost` 和 `estimatedCost`。
+v0.15.0 [全戰役主線](https://rayray951210-a11y.github.io/moco-campaign-map/?story=1) 支援拖曳、縮放及連續播放。點路線看任務，點紫霧看單處體力。下方可跳段、調速或切換傳送。播放只示意移動，略過戰鬥和對話。
 
 v0.14.0 [主線路線](https://rayray951210-a11y.github.io/moco-campaign-map/?story=1) 收錄 11 區 55 段。按地圖編號可跳到對應步驟。傳送僅建議先前經過的站點，未解鎖可選步行。開霧能量依 [Megacharged 區域資料](https://mocodb-api.titan.tf/api/entities/area/temples-edge) 的 `map script.encounters.energyCost` 加總，未列值略過，不含任務獎勵。路線沿用 r11 實測與推算，站點解鎖依遊戲進度為準。
 

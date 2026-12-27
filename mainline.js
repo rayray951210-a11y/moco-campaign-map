@@ -6,7 +6,13 @@ window.setupMainline=function(enter,leave,shared){
  const root=document.getElementById('mainline'),tab=document.getElementById('mainlineTab');
  const map=$('Map'),areas=window.mainlineRoutes,legs=[],fog=[],key='moco-mainline-v1';
  const sum=a=>a.reduce((v,t)=>v+t.energy,0);
- const energy=a=>(a.some(t=>t.estimatedCost)?'約':'')+'⚡'+sum(a);
+ const missing=a=>a.reduce((n,t)=>n+t.fog.filter(id=>t.cost?.[id]==null).length,0);
+ function energy(a,short=false){
+  const gaps=missing(a),value=sum(a);
+  if(!gaps)return '⚡'+value;
+  if(short)return value?'⚡'+value+'＋？':'⚡？';
+  return (value?'已知⚡'+value+' · ':'')+'缺 '+gaps+' 處';
+ }
  const pressed=(e,b)=>e.setAttribute('aria-pressed',String(b));
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
  const label=t=>t.title+(t.estimate?'（推估）':'');
@@ -79,10 +85,10 @@ window.setupMainline=function(enter,leave,shared){
   const t=legs[curr],a=areas[t.j],transfer=fast&&t.via;
   $('Area').value=t.j;$('Step').value=curr;
   $('Prev').disabled=curr===0;$('Next').disabled=curr===legs.length-1;
-  $('Cost').textContent=t.fog.length?energy([t]):'';
-  $('Cost').title='本段首次開霧體力';
+  $('Cost').textContent=t.fog.length?energy([t],true):'';
+  $('Cost').title='本段 '+energy([t]);
   $('Sum').textContent=view==='world'?'全程 '+energy(legs):'本區 '+energy(a.steps);
-  $('Sum').title='僅計首次開霧，約為含推估的合計';
+  $('Sum').title='只計已確認的首次開霧體力，缺值不計入';
   $('Travel').textContent=transfer?'↪ '+t.station:fast?'可傳送':'步行';
   $('Travel').title=transfer?'已解鎖可傳送到'+t.station+'，點此改步行':'切換已開站傳送或全程步行';
   pressed($('Travel'),fast);pressed($('Fit'),view==='world');
@@ -109,8 +115,8 @@ window.setupMainline=function(enter,leave,shared){
  function info(i,j,n){
   const a=areas[j],t=legs[i];
   if(n){
-   const v=t?.cost[n]??a.optionalCost?.[n],estimated=t?.estimatedCost?.includes(n);
-   tip(a.name+' · 迷霧 '+n+'　'+(estimated?'約':'')+'⚡'+(v??'？'),t?label(t):'主線可略過');
+   const v=t?.cost?.[n]??a.optionalCost?.[n];
+   tip(a.name+' · 迷霧 '+n+'　'+(v==null?'體力待確認':'⚡'+v),t?label(t):'主線可略過');
   }else if(t){
    const fogOrder=t.fog.join(' → '),warp=fast&&t.via?'傳送至'+t.station:'';
    tip(label(t),[warp,fogOrder,t.fog.length?energy([t]):''].filter(Boolean).join('　')||a.name);

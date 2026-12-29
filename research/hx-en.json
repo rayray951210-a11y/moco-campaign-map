@@ -1,7 +1,7 @@
 {
   "source": "HX Day 1 · 玩家提供的 2 倍速錄影，時間以錄影為準",
   "scope": "英文介面可讀片段，並非完整劇本。英文標題和句首大小寫已統一。中文為摘要，非官方譯名。",
-  "routeVersion": "0.15.5",
+  "routeVersion": "0.15.6",
   "fields": {
     "id": "穩定的取樣編號",
     "area": "戰役區域 ID",
@@ -10,7 +10,8 @@
     "context": "任務名、角色名，未顯示則留空",
     "kind": "quest 黃色任務卡、side 紫色任務卡、hud 任務追蹤、dialogue 對話、message 通知、turnin 交付畫面",
     "en": "畫面可讀的英文目標或句子",
-    "zhNote": "參考摘要"
+    "zhNote": "參考摘要",
+    "track": "main 黃色驚嘆號或金色任務框，side 紫色驚嘆號，null 單獨對話或提示尚未分類。steps 只用於定位當時的進度。"
   },
   "entries": [
     {
@@ -23,7 +24,8 @@
       "kind": "quest",
       "context": "Portal Problems",
       "en": "Clear the Chaos Fog ahead",
-      "zhNote": "清除前方的混沌迷霧"
+      "zhNote": "清除前方的混沌迷霧",
+      "track": "main"
     },
     {
       "id": "hx1-506",
@@ -35,7 +37,8 @@
       "kind": "quest",
       "context": "Portal Problems",
       "en": "Bring 1 Prism Chip",
-      "zhNote": "交付稜鏡晶片"
+      "zhNote": "交付稜鏡晶片",
+      "track": "main"
     },
     {
       "id": "hx1-664",
@@ -47,7 +50,8 @@
       "kind": "quest",
       "context": "Portal Problems",
       "en": "Bring 1 Frequency Tuner",
-      "zhNote": "交付頻率調諧器"
+      "zhNote": "交付頻率調諧器",
+      "track": "main"
     },
     {
       "id": "hx1-898",
@@ -59,7 +63,8 @@
       "kind": "quest",
       "context": "Portal Problems",
       "en": "Bring 1 Chaos Cell",
-      "zhNote": "交付混沌電池"
+      "zhNote": "交付混沌電池",
+      "track": "main"
     },
     {
       "id": "hx1-1026",
@@ -71,7 +76,8 @@
       "kind": "quest",
       "context": "Protect the Spirit",
       "en": "Protect the Spirit",
-      "zhNote": "保護精靈"
+      "zhNote": "保護精靈",
+      "track": "main"
     },
     {
       "id": "hx1-1231",
@@ -83,7 +89,8 @@
       "kind": "message",
       "context": "Tikku",
       "en": "I see your Weapon is out of Energy. Here's some to help you explore!",
-      "zhNote": "蒂庫補給能量"
+      "zhNote": "蒂庫補給能量",
+      "track": null
     },
     {
       "id": "hx1-1240",
@@ -95,7 +102,8 @@
       "kind": "quest",
       "context": "Site Unseen",
       "en": "Scout the area ahead",
-      "zhNote": "偵察前方區域"
+      "zhNote": "偵察前方區域",
+      "track": "main"
     },
     {
       "id": "hx1-1267",
@@ -107,7 +115,8 @@
       "kind": "side",
       "context": "Scanner Search",
       "en": "Hello again! Can you activate my Scanners here, please?",
-      "zhNote": "啟用掃描器"
+      "zhNote": "啟用掃描器",
+      "track": "side"
     },
     {
       "id": "hx1-1485",
@@ -119,7 +128,8 @@
       "kind": "dialogue",
       "context": "Tikku",
       "en": "More monsters? There are always more...",
-      "zhNote": "蒂庫感嘆怪物沒完沒了"
+      "zhNote": "蒂庫感嘆怪物沒完沒了",
+      "track": null
     },
     {
       "id": "hx1-1591",
@@ -131,7 +141,8 @@
       "kind": "hud",
       "context": null,
       "en": "Free the Caged Spirits",
-      "zhNote": "救出被關的精靈"
+      "zhNote": "救出被關的精靈",
+      "track": "main"
     },
     {
       "id": "hx1-1778",
@@ -143,7 +154,8 @@
       "kind": "hud",
       "context": null,
       "en": "Restore the first sacred site",
-      "zhNote": "修復第一座聖地"
+      "zhNote": "修復第一座聖地",
+      "track": "main"
     },
     {
       "id": "hx1-1989",
@@ -155,7 +167,8 @@
       "kind": "dialogue",
       "context": "Tikku",
       "en": "The next sacred site is northwest of here. We must go.",
-      "zhNote": "蒂庫指示下一座聖地在西北方"
+      "zhNote": "蒂庫指示下一座聖地在西北方",
+      "track": null
     },
     {
       "id": "hx1-1992",
@@ -167,7 +180,8 @@
       "kind": "message",
       "context": "Tikku",
       "en": "Here's some Nexus Energy to help you get there.",
-      "zhNote": "蒂庫補給儲備能量"
+      "zhNote": "蒂庫補給儲備能量",
+      "track": null
     },
     {
       "id": "hx1-2608",
@@ -179,7 +193,8 @@
       "kind": "hud",
       "context": null,
       "en": "Restore the second sacred site",
-      "zhNote": "修復第二座聖地"
+      "zhNote": "修復第二座聖地",
+      "track": "main"
     },
     {
       "id": "hx1-3128",
@@ -191,7 +206,8 @@
       "kind": "hud",
       "context": null,
       "en": "Meet Tikku at the northern station",
-      "zhNote": "到北站與蒂庫會合"
+      "zhNote": "到北站與蒂庫會合",
+      "track": "main"
     },
     {
       "id": "hx1-3608",
@@ -203,7 +219,8 @@
       "kind": "hud",
       "context": null,
       "en": "Restore the third sacred site",
-      "zhNote": "修復第三座聖地"
+      "zhNote": "修復第三座聖地",
+      "track": "main"
     },
     {
       "id": "hx1-39445f",
@@ -215,7 +232,8 @@
       "kind": "hud",
       "context": null,
       "en": "Defeat the Boss",
-      "zhNote": "擊敗首領"
+      "zhNote": "擊敗首領",
+      "track": "main"
     },
     {
       "id": "hx1-4046",
@@ -227,7 +245,34 @@
       "kind": "quest",
       "context": "Maskless and Afraid",
       "en": "Bring 5 Spirit Masks",
-      "zhNote": "收集面具，任務提示提到 Slashers"
+      "zhNote": "收集面具，任務提示提到 Slashers",
+      "track": "main"
+    },
+    {
+      "id": "hx1-4052",
+      "area": "ruins",
+      "steps": [
+        1
+      ],
+      "time": "00:22:30.7",
+      "kind": "side",
+      "context": "Scanner Search",
+      "en": "Hello again! Can you activate my Scanners here, please?",
+      "zhNote": "紫色掃描器支線，和 5 個面具同時顯示。",
+      "track": "side"
+    },
+    {
+      "id": "hx1-4067",
+      "area": "ruins",
+      "steps": [
+        1
+      ],
+      "time": "00:22:35.7",
+      "kind": "side",
+      "context": "The Runaway",
+      "en": "Bring 15 Slasher Blades",
+      "zhNote": "紫色任務，收集 15 把刀刃。畫面 13/15 與主線面具進度無關。",
+      "track": "side"
     },
     {
       "id": "hx1-4347",
@@ -239,7 +284,21 @@
       "kind": "quest",
       "context": "Maskless and Afraid",
       "en": "Bring 7 Spirit Masks",
-      "zhNote": "收集面具，任務提示提到 Boomers"
+      "zhNote": "收集面具，任務提示提到 Boomers",
+      "track": "main"
+    },
+    {
+      "id": "hx1-4569",
+      "area": "ruins",
+      "steps": [
+        1
+      ],
+      "time": "00:25:23.0",
+      "kind": "side",
+      "context": "The Runaway",
+      "en": "Bring 20 Boomer Tails",
+      "zhNote": "紫色任務，收集 20 條尾巴。",
+      "track": "side"
     },
     {
       "id": "hx1-4822",
@@ -251,7 +310,8 @@
       "kind": "quest",
       "context": "Maskless and Afraid",
       "en": "Bring 10 Spirit Masks",
-      "zhNote": "收集面具，任務提示提到 Jumpers"
+      "zhNote": "收集面具，任務提示提到 Jumpers",
+      "track": "main"
     },
     {
       "id": "hx1-5060",
@@ -263,7 +323,8 @@
       "kind": "hud",
       "context": null,
       "en": "Ask Manny about the Corrupt Spirit",
-      "zhNote": "向曼尼詢問墮落精靈"
+      "zhNote": "向曼尼詢問墮落精靈",
+      "track": "main"
     },
     {
       "id": "hx1-5336",
@@ -275,7 +336,8 @@
       "kind": "dialogue",
       "context": "Manny",
       "en": "Hey! I heard we have a pretty big fight ahead of us, for the final Mask?",
-      "zhNote": "曼尼提起最後一張面具前的大戰"
+      "zhNote": "曼尼提起最後一張面具前的大戰",
+      "track": null
     },
     {
       "id": "hx1-5346",
@@ -287,7 +349,8 @@
       "kind": "quest",
       "context": "Mech Building",
       "en": "Bring 3 Big-T Batteries",
-      "zhNote": "收集三顆電池"
+      "zhNote": "收集三顆電池",
+      "track": "main"
     },
     {
       "id": "hx1-6353",
@@ -299,7 +362,8 @@
       "kind": "quest",
       "context": "Maskless and Afraid",
       "en": "Use Big-T to defeat the Corrupt Spirit!",
-      "zhNote": "使用 Big-T 擊敗墮落精靈"
+      "zhNote": "使用 Big-T 擊敗墮落精靈",
+      "track": "main"
     },
     {
       "id": "hx1-6649",
@@ -311,7 +375,8 @@
       "kind": "hud",
       "context": null,
       "en": "Search for Jax",
-      "zhNote": "搜尋賈克斯"
+      "zhNote": "搜尋賈克斯",
+      "track": "main"
     },
     {
       "id": "hx1-7008",
@@ -323,7 +388,8 @@
       "kind": "quest",
       "context": "Jax's Lesson",
       "en": "Bring 20 Spear Heads",
-      "zhNote": "交付槍頭 20 個"
+      "zhNote": "交付槍頭 20 個",
+      "track": "main"
     },
     {
       "id": "hx1-7401",
@@ -335,7 +401,8 @@
       "kind": "hud",
       "context": null,
       "en": "Escort the Spirit to the cave",
-      "zhNote": "護送精靈到洞穴"
+      "zhNote": "護送精靈到洞穴",
+      "track": "main"
     },
     {
       "id": "hx1-7569",
@@ -347,7 +414,8 @@
       "kind": "dialogue",
       "context": "Spirit",
       "en": "Bad, bad!",
-      "zhNote": "精靈示警"
+      "zhNote": "精靈示警",
+      "track": null
     },
     {
       "id": "hx1-7578",
@@ -359,7 +427,8 @@
       "kind": "quest",
       "context": "Jax's Lesson",
       "en": "0/3",
-      "zhNote": "岩石圖示，任務說明有遮擋"
+      "zhNote": "岩石圖示，任務說明有遮擋",
+      "track": "main"
     },
     {
       "id": "hx1-7895",
@@ -371,7 +440,8 @@
       "kind": "hud",
       "context": null,
       "en": "Meet Jax at the next station",
-      "zhNote": "到下一站與賈克斯會合"
+      "zhNote": "到下一站與賈克斯會合",
+      "track": "main"
     },
     {
       "id": "hx1-7981",
@@ -383,7 +453,8 @@
       "kind": "hud",
       "context": null,
       "en": "Rescue Hefty Spirits",
-      "zhNote": "救出強壯精靈"
+      "zhNote": "救出強壯精靈",
+      "track": "main"
     },
     {
       "id": "hx1-8389",
@@ -395,7 +466,8 @@
       "kind": "hud",
       "context": null,
       "en": "Defeat Big Red with the Plump Spirits",
-      "zhNote": "與精靈一起擊敗大紅怪"
+      "zhNote": "與精靈一起擊敗大紅怪",
+      "track": "main"
     },
     {
       "id": "hx1-8550",
@@ -407,7 +479,8 @@
       "kind": "hud",
       "context": null,
       "en": "Meet Luna",
-      "zhNote": "找露娜"
+      "zhNote": "找露娜",
+      "track": "main"
     },
     {
       "id": "hx1-9357",
@@ -419,7 +492,8 @@
       "kind": "dialogue",
       "context": "Luna",
       "en": "We're here! Let's light this place up!",
-      "zhNote": "露娜提議點火"
+      "zhNote": "露娜提議點火",
+      "track": null
     },
     {
       "id": "hx1-9588",
@@ -431,7 +505,8 @@
       "kind": "quest",
       "context": "Vine Bother",
       "en": "Talk to The Head Groundskeeper",
-      "zhNote": "找園丁主管"
+      "zhNote": "找園丁主管",
+      "track": "main"
     },
     {
       "id": "hx1-9771",
@@ -446,7 +521,8 @@
       "kind": "quest",
       "context": "Vine Bother",
       "en": "Defeat Overgrown Vines",
-      "zhNote": "清除四株藤蔓，恢復水位"
+      "zhNote": "清除四株藤蔓，恢復水位",
+      "track": "main"
     },
     {
       "id": "hx1-10509",
@@ -458,7 +534,8 @@
       "kind": "quest",
       "context": "Vine Bother",
       "en": "Bring 20 Toxic Seeds",
-      "zhNote": "交付劇毒種子 20 個，獎勵 50 儲備能量"
+      "zhNote": "交付劇毒種子 20 個，獎勵 50 儲備能量",
+      "track": "main"
     },
     {
       "id": "hx1-10980",
@@ -470,7 +547,8 @@
       "kind": "quest",
       "context": "Vine Bother",
       "en": "Defeat the final Overgrown Vine",
-      "zhNote": "前往北方洞穴擊敗最後一株"
+      "zhNote": "前往北方洞穴擊敗最後一株",
+      "track": "main"
     },
     {
       "id": "hx1-22392",
@@ -482,7 +560,8 @@
       "kind": "hud",
       "context": null,
       "en": "Talk to Luna",
-      "zhNote": "找露娜"
+      "zhNote": "找露娜",
+      "track": "main"
     },
     {
       "id": "hx1-22581",
@@ -494,7 +573,8 @@
       "kind": "quest",
       "context": "Collect 20 Soldier Masks",
       "en": "Bring 20 Soldier Masks",
-      "zhNote": "黃色任務，交付 20 個士兵面具"
+      "zhNote": "黃色任務，交付 20 個士兵面具",
+      "track": "main"
     },
     {
       "id": "hx1-22607",
@@ -506,7 +586,8 @@
       "kind": "side",
       "context": "Stickin' It",
       "en": "Bring 40 Soldier Masks",
-      "zhNote": "紫色任務，另需 40 個士兵面具"
+      "zhNote": "紫色任務，另需 40 個士兵面具",
+      "track": "side"
     },
     {
       "id": "hx1-22769",
@@ -518,7 +599,8 @@
       "kind": "turnin",
       "context": "Collect 20 Soldier Masks",
       "en": "Bring 20 Soldier Masks",
-      "zhNote": "黃色任務顯示交付按鈕"
+      "zhNote": "黃色任務顯示交付按鈕",
+      "track": "main"
     },
     {
       "id": "hx1-23461",
@@ -530,7 +612,8 @@
       "kind": "side",
       "context": "Stickin' It",
       "en": "Bring 7 Shaman Orbs",
-      "zhNote": "紫色任務，交付薩滿寶珠 7 個"
+      "zhNote": "紫色任務，交付薩滿寶珠 7 個",
+      "track": "side"
     },
     {
       "id": "hx1-24489",
@@ -542,7 +625,8 @@
       "kind": "side",
       "context": "Stickin' It",
       "en": "Bring 3 Fiery Teeth",
-      "zhNote": "紫色任務，交付尖牙 3 個"
+      "zhNote": "紫色任務，交付尖牙 3 個",
+      "track": "side"
     },
     {
       "id": "hx1-32666",
@@ -552,7 +636,8 @@
       "kind": "hud",
       "context": null,
       "en": "Clear the Fog around the bell",
-      "zhNote": "清除鐘周圍迷霧，片尾進度 0/2，路段未核定"
+      "zhNote": "清除鐘周圍迷霧，片尾進度 0/2，路段未核定",
+      "track": "main"
     }
   ]
 }

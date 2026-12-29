@@ -123,14 +123,12 @@ window.setupMainline=function(enter,leave,shared){
   let land='',clouds='';
   for(const [j,a] of areas.entries()){
    land+='<path class="terrain" d="'+a.r.display+'" data-area="'+j+'"/>';
-   a.masks=new Map();
    const sites=window.fogSites[a.id];
    for(const [id,x,y] of sites){
     const n=+id.slice(1),t=a.steps.find(t=>t.fog.includes(n));
     const rings=window.fogRings[a.id][id];
     const shape=displayPath(rings.map(r=>'M'+Array.from({length:r.length/2},(_,i)=>r[2*i]+','+r[2*i+1]).join('L')+'Z').join(''));
     const i=t?.i??-1;
-    if(t)a.masks.set(n,boundary(shape));
     fog.push({i,j,n,x,y});
     clouds+='<path d="'+shape+'" data-i="'+i+'" data-n="'+n+'" data-area="'+j+'"/>';
    }
@@ -140,60 +138,36 @@ window.setupMainline=function(enter,leave,shared){
   built=true;roads();
  }
  function line(t){return fast&&t.via?t.via:t.line}
- // A marker denotes the first crossing of the displayed fog boundary, never
- // the centre of the badge or an inferred list of mandatory prerequisites.
- const entryCache=new WeakMap();
- function entries(t){
-  const points=line(t);
-  if(entryCache.has(points))return entryCache.get(points);
-  const result=new Map(),a=areas[t.j];
-  const pending=t.fog.map(n=>[n,a.masks.get(n)]);
-  let p;
-  for(const cmd of rounded(points,a.r).match(/[MLQ][^MLQ]*/g)){
-   if(!pending.length)break;
-   const pts=cmd.slice(1).split(' ').map(s=>s.split(',').map(Number)),q=pts.at(-1);
-   if(p){
-    const ctrl=pts.length===2?pts[0]:toward(p,q,.5);
-    const steps=Math.ceil((distance(p,ctrl)+distance(ctrl,q))*5);
-    const point=u=>toward(toward(p,ctrl,u),toward(ctrl,q,u),u);
-    let prev=p;
-    for(let s=1;s<=steps&&pending.length;s++){
-     const now=point(s/steps);
-     for(let m=pending.length-1;m>=0;m--){
-      const [n,inside]=pending[m];
-      if(!inside(...now)||inside(...prev))continue;
-      let lo=prev,hi=now;
-      for(let h=0;h<9;h++){
-       const mid=toward(lo,hi,.5);
-       if(inside(...mid))hi=mid;else lo=mid;
-      }
-      const angle=Math.atan2(now[1]-prev[1],now[0]-prev[0])*180/Math.PI;
-      result.set(n,{pos:hi,angle});
-      pending.splice(m,1);
-     }
-     prev=now;
-    }
-   }
-   p=q;
+ // Only manually reviewed yellow bars are gates. A path crossing fog,
+ // the fog's badge or an objective icon never creates an entrance.
+ const gates=(a,n)=>window.fogDoors[a.id]?.[n]||[];
+ const side={N:'北',E:'東',S:'南',W:'西'};
+ function approach(a,n,m=0){
+  const list=gates(a,n),note=window.mainlineGuide[a.id].doors?.[n];
+  if(!list.length)return ['門位待確認',note].filter(Boolean).join(' · ');
+  const names=list.map(([x,y,d])=>side[d]);
+  let name=names[m]+'側';
+  if(names.length>1&&names.every(s=>s===names[0])){
+   const k='東西'.includes(names[0])?1:0;
+   name+=list[m][k]<list[1-m][k]?(k?'偏北':'偏西'):(k?'偏南':'偏東');
   }
-  entryCache.set(points,result);
-  return result;
- }
- function approach(t,n){
-  const note=window.mainlineGuide[areas[t.j].id].doors?.[n],entry=entries(t).get(n);
-  if(note)return note+'（玩家校正）';
-  if(!entry)return '入口待確認';
-  const side=['西','西北','北','東北','東','東南','南','西南'][(Math.round(entry.angle/45)+8)%8];
-  return '建議從'+side+'側進入（推算）';
+  return name+'黃門'+(list.length>1?'（已標 '+list.length+' 道）':'');
  }
  function focusDoor(t,n){
   choose(t.i,'focus');
-  const door=entries(t).get(n);
+  const a=areas[t.j],door=gates(a,n)[0];
+  // No gate evidence → frame the whole fog, never zoom in on a guess.
   if(door){
    view='free';manual=true;k=Math.min(Math.max(5,k),Math.max(12,base*22));
-   [cx,cy]=door.pos;camera();
+   [cx,cy]=door;
+  }else{
+   const r=window.fogRings[a.id]['e'+n].flat();
+   const xs=r.filter((_,i)=>!(i%2)),ys=r.filter((_,i)=>i%2);
+   const x=Math.min(...xs),X=Math.max(...xs),y=Math.min(...ys),Y=Math.max(...ys);
+   view='free';manual=true;k=clamp(Math.min((w-80)/(X-x),(h-180)/(Y-y)),k,5);
+   cx=(x+X)/2;cy=(y+Y)/2+14/k;
   }
-  info(t.i,t.j,n);
+  camera();info(t.i,t.j,n);
  }
  const panel=$('Panel');
  panel.onkeydown=e=>{if(e.key==='Escape')e.stopPropagation()};
@@ -206,7 +180,7 @@ window.setupMainline=function(enter,leave,shared){
   $('Budget').textContent='本段起至本區結束 '+energy(a.steps.slice(t.n))+'　至全程結束 '+energy(legs.slice(curr));
   $('Steps').innerHTML=a.steps.map(s=>{
    const via=s.via?(fast?'↪ '+s.station:'可傳至'+s.station):'';
-   const doors=s.fog.map(n=>'<button data-door="'+n+'" data-leg="'+s.i+'" title="'+approach(s,n)+'" aria-label="定位迷霧 '+n+'，'+approach(s,n)+'">'+n+'</button>').join('<span>›</span>');
+   const doors=s.fog.map(n=>'<button class="'+(gates(a,n).length?'known':'')+'" data-door="'+n+'" data-leg="'+s.i+'" title="'+approach(a,n)+'" aria-label="定位迷霧 '+n+'，'+approach(a,n)+'">'+n+'</button>').join('<span>›</span>');
    return '<section'+(s===t?' class="here"':'')+'><button class="jump" data-leg="'+s.i+'"'+(s===t?' aria-current="step"':'')+'><b>'+(s.n+1)+'　'+label(s)+'</b><span>'+(s.fog.length?energy([s]):'')+'</span></button>'+
     (doors?'<div class="doors">'+doors+'</div>':'')+
     (via||s.hint?'<p>'+[via,s.hint].filter(Boolean).join(' · ')+'</p>':'')+'</section>';
@@ -258,11 +232,11 @@ window.setupMainline=function(enter,leave,shared){
  function tip(title,detail){
   $('Name').textContent=title;$('Detail').textContent=detail;$('Tip').hidden=false;
  }
- function info(i,j,n){
+ function info(i,j,n,m=0){
   const a=areas[j],t=legs[i];
   if(n){
    const v=t?.cost?.[n]??a.optionalCost?.[n];
-   tip(a.name+' · 迷霧 '+n+'　'+(v==null?'體力待確認':'⚡'+v),t?[approach(t,n),t.fog.length>1?t.fog.map(id=>id===n?'【'+id+'】':id).join(' → '):'',label(t),t.hint].filter(Boolean).join(' · '):a.id==='edge'&&n===22?'HX 往東側出口時經過，是否必開待確認':'未列入建議路線');
+   tip(a.name+' · 迷霧 '+n+'　'+(v==null?'體力待確認':'⚡'+v),[approach(a,n,m),gates(a,n).length?'在門口查看體力、換武器或進入挑戰':'',t?.fog.length>1?t.fog.map(id=>id===n?'【'+id+'】':id).join(' → '):'',t?label(t):a.id==='edge'&&n===22?'HX 往東側出口時經過，是否必開待確認':'未列入建議路線'].filter(Boolean).join(' · '));
   }else if(t){
    const fogOrder=t.fog.join(' → '),warp=fast&&t.via?'傳送至'+t.station:'';
    tip(label(t),[warp,fogOrder,t.fog.length?energy([t]):'',t.hint].filter(Boolean).join('　')||a.name);
@@ -284,8 +258,15 @@ window.setupMainline=function(enter,leave,shared){
   }
   const zoomed=view!=='world'&&(k>=.9||view==='area');
   if(zoomed){
-   const used=[start,end],doors=entries(t);
-   for(const {pos} of doors.values())used.push(pos);
+   const used=[start,end],doors=[];
+   for(const {i,j,n} of fog){
+    if(j!==t.j)continue;
+    if(areas[j].id==='tunnels'&&[2,3,4,5,23].includes(n)&&(n===23)!==(t.n===3))continue;
+    gates(areas[j],n).forEach(([x,y,d],m)=>{
+     if(Math.abs(x-cx)*k>w/2+28||Math.abs(y-cy)*k>h/2+28)return;
+     const pos=[x,y];used.push(pos);doors.push({i,j,n,m,pos,d});
+    });
+   }
    for(const f of [...fog].sort((a,b)=>Number(b.i===curr)-Number(a.i===curr))){
     const {i,j,n,x,y}=f;
     if(i<0||Math.abs(x-cx)*k>w/2+30||Math.abs(y-cy)*k>h/2+30)continue;
@@ -304,9 +285,11 @@ window.setupMainline=function(enter,leave,shared){
     used.push(pos);
     markup+=pin(pos,'<g data-i="'+i+'" data-area="'+j+'" data-n="'+n+'"><circle r="12" fill="transparent"/><circle r="'+rad+'" fill="'+(on?'#f2defe':'#4e3674')+'" stroke="'+(on?'#fff':'#d5bbff')+'" stroke-width="1.3"/><text y="4" font-size="'+(on?13:11)+'" fill="'+(on?'#38194e':'#f4eaff')+'">'+n+'</text></g>');
    }
-   for(const [n,{pos,angle}] of doors){
-    const checked=window.mainlineGuide[areas[t.j].id].doors?.[n];
-    markup+=pin(pos,'<g data-area="'+t.j+'" data-i="'+curr+'" data-n="'+n+'" class="door"><title>迷霧 '+n+' · '+approach(t,n)+'</title><circle r="10" fill="#0b2636" stroke="#06232a" stroke-width="1.5"/><path d="M7 0L-4.5 -5.5L-4.5 5.5Z" transform="rotate('+angle+')" stroke="#6effbb" stroke-width="2" fill="'+(checked?'#6effbb':'none')+'"/></g>');
+   for(const {i,j,n,m,pos,d} of doors){
+    const on=i===curr;
+    const length=clamp(5.8*k,on?14:10,34),width=clamp(1.9*k,on?6:4,10);
+    const rot=d==='E'||d==='W'?90:0;
+    markup+=pin(pos,'<g data-area="'+j+'" data-i="'+i+'" data-n="'+n+'" data-door="'+m+'" class="door" transform="rotate('+rot+')"><title>迷霧 '+n+' · '+approach(areas[j],n,m)+'</title><rect x="'+(-length/2-2)+'" y="-9" width="'+(length+4)+'" height="18" fill="transparent"/><rect x="'+(-length/2)+'" y="'+(-width/2)+'" width="'+length+'" height="'+width+'" rx="1" fill="'+(on?'#fff361':'#ffda43')+'" stroke="#39260b" stroke-width="1.4"/></g>');
    }
   }else{
    const used=[];
@@ -459,7 +442,7 @@ window.setupMainline=function(enter,leave,shared){
   }
   if(i>=0)choose(i,view==='world'?'focus':'stay');
   else if(view==='world')fit(j);
-  info(i,j,n);
+  info(i,j,n,Number(el.dataset.door)||0);
  };
  function show(){
   enter();root.hidden=false;pressed(tab,true);
@@ -477,6 +460,10 @@ window.setupMainline=function(enter,leave,shared){
   show();
   const a=areas.find(a=>a.id===params.get('area')),n=Number(params.get('fog'));
   const t=a?.steps.find(t=>t.fog.includes(n));
-  if(t)focusDoor(t,n);else if(a)choose(a.start,'focus');
+  if(t)focusDoor(t,n);
+  else if(a){
+   choose(a.start,'focus');
+   if(fog.some(f=>f.j===legs[curr].j&&f.n===n))info(-1,legs[curr].j,n);
+  }
  }
 };

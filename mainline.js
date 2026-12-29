@@ -96,6 +96,8 @@ window.setupMainline=function(enter,leave,shared){
  let last=0,hold=0,bridge=null,manual=false;
  let saved={};
  try{saved=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{}
+ // Before v0.15.4 the garden had five legs. Preserve the selected task.
+ if(!saved.gardenV2&&areas[saved.area]?.id==='garden')saved.index=[0,1,3,4,6][saved.index]??0;
  areas.forEach((a,j)=>{
   a.r=native.find(t=>t.id===a.id);
   a.start=legs.length;
@@ -114,7 +116,7 @@ window.setupMainline=function(enter,leave,shared){
  if(playRates.includes(saved.rate))rate=saved.rate;
  function persist(){
   const {j:area,n:index}=legs[curr];
-  try{localStorage.setItem(key,JSON.stringify({area,index,fast,rate}))}catch{}
+  try{localStorage.setItem(key,JSON.stringify({area,index,fast,rate,gardenV2:true}))}catch{}
  }
  function build(){
   if(built)return;
@@ -150,7 +152,7 @@ window.setupMainline=function(enter,leave,shared){
   $('Cost').textContent=t.fog.length?energy([t],true):'';
   $('Cost').title='本段 '+energy([t]);
   $('Sum').textContent=view==='world'?'全程 '+energy(legs):'本區 '+energy(a.steps);
-  $('Sum').title='只計已確認的首次開霧體力，缺值不計入';
+  $('Sum').title='只計建議路線首次開霧，不扣任務贈送與自然回復';
   $('Travel').textContent=transfer?'↪ '+t.station:fast?'可傳送':'步行';
   $('Travel').title=transfer?'已解鎖可傳送到'+t.station+'，點此改步行':'切換已開站傳送或全程步行';
   pressed($('Travel'),fast);pressed($('Fit'),view==='world');
@@ -178,10 +180,10 @@ window.setupMainline=function(enter,leave,shared){
   const a=areas[j],t=legs[i];
   if(n){
    const v=t?.cost?.[n]??a.optionalCost?.[n];
-   tip(a.name+' · 迷霧 '+n+'　'+(v==null?'體力待確認':'⚡'+v),t?label(t):'主線可略過');
+   tip(a.name+' · 迷霧 '+n+'　'+(v==null?'體力待確認':'⚡'+v),t?[label(t),t.hint].filter(Boolean).join(' · '):a.id==='edge'&&n===22?'HX 往東側出口時經過，是否必開待確認':'未列入建議路線');
   }else if(t){
    const fogOrder=t.fog.join(' → '),warp=fast&&t.via?'傳送至'+t.station:'';
-   tip(label(t),[warp,fogOrder,t.fog.length?energy([t]):''].filter(Boolean).join('　')||a.name);
+   tip(label(t),[warp,fogOrder,t.fog.length?energy([t]):'',t.hint].filter(Boolean).join('　')||a.name);
   }
  }
  $('Dismiss').onclick=()=>$('Tip').hidden=true;

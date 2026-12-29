@@ -71,3 +71,25 @@
 }
 @media(min-width:721px) and (max-width:850px){.header .brand small{display:none}#tasks button{padding-inline:9px}}
 @media(min-width:721px){.header:has(#finishMark:not([hidden])) .brand small{display:none}}
+#mainline #mlGuide{color:#9ef8df;border-color:#468d83;font-weight:650}
+#mlPanel{padding:0;background:#102338;color:#f0f6ff;width:min(416px,calc(100% - 24px));max-height:88vh;max-height:88dvh;border:1px solid #496486;border-radius:17px;overscroll-behavior:contain;box-shadow:0 18px 66px #01101a91}
+#mlPanel::backdrop{background:#04101db0}
+#mlPanel header{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;background:#142d45;border-bottom:1px solid #37536e;padding:7px 12px 7px 16px;font-size:16px}
+#mainline #mlClose{font-size:20px;line-height:1;min-width:36px}
+#mlContent{padding:14px 16px 16px;line-height:1.55}
+#mlPanel p{margin:0 0 8px}
+#mlPanel strong,#mlPanel summary{color:#79efbf}
+#mlPanel details{margin:10px 0;border-block:1px solid #334b65;font-size:13px}
+#mlPanel summary{cursor:pointer;padding:9px 0;font-weight:600}
+#mlBudget,#mlSteps .jump span{color:#ffdc88;font-size:13px}
+#mlPanel .mlNote{font-size:12px;color:#b4cbe0;margin:5px 0}
+#mlSteps section{border:1px solid #365069;background:#172e46;border-radius:10px;margin-top:9px;padding:2px 9px}
+#mlSteps section.here{border-color:#ffdc88;background:#233a50}
+#mlSteps .jump{display:flex;align-items:center;justify-content:space-between;gap:4px;width:100%;text-align:left;border:0;padding:5px 0;background:none}
+#mlSteps .jump b{white-space:normal}
+#mlSteps .jump:hover b{text-decoration:underline}
+#mlSteps p{color:#c4d6ed;font-size:13px}
+#mlSteps .doors{display:flex;align-items:center;gap:4px;flex-wrap:wrap;color:#92aac5;margin-bottom:7px}
+#mlSteps .doors button{border-radius:50%;background:#413566;border-color:#9679ca;min-width:34px;min-height:34px;padding:2px;font-weight:650}
+#mlSteps .doors button:hover{background:#655191}
+@media(max-width:365px){#mlTools{gap:2px}#mlSum{font-size:11px}#mlTools select{padding-inline:2px}}

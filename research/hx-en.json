@@ -1,0 +1,558 @@
+{
+  "source": "HX Day 1 · 玩家提供的 2 倍速錄影，時間以錄影為準",
+  "scope": "英文介面可讀片段，並非完整劇本。英文標題和句首大小寫已統一。中文為摘要，非官方譯名。",
+  "routeVersion": "0.15.5",
+  "fields": {
+    "id": "穩定的取樣編號",
+    "area": "戰役區域 ID",
+    "steps": "對應攻略段次，從 1 起算。代表觀察時機，非必經條件。空陣列表示尚待定位。",
+    "time": "錄影時間 hh:mm:ss.s",
+    "context": "任務名、角色名，未顯示則留空",
+    "kind": "quest 黃色任務卡、side 紫色任務卡、hud 任務追蹤、dialogue 對話、message 通知、turnin 交付畫面",
+    "en": "畫面可讀的英文目標或句子",
+    "zhNote": "參考摘要"
+  },
+  "entries": [
+    {
+      "id": "hx1-458",
+      "area": "landing",
+      "steps": [
+        1
+      ],
+      "time": "00:02:32.7",
+      "kind": "quest",
+      "context": "Portal Problems",
+      "en": "Clear the Chaos Fog ahead",
+      "zhNote": "清除前方的混沌迷霧"
+    },
+    {
+      "id": "hx1-506",
+      "area": "landing",
+      "steps": [
+        2
+      ],
+      "time": "00:02:48.7",
+      "kind": "quest",
+      "context": "Portal Problems",
+      "en": "Bring 1 Prism Chip",
+      "zhNote": "交付稜鏡晶片"
+    },
+    {
+      "id": "hx1-664",
+      "area": "landing",
+      "steps": [
+        3
+      ],
+      "time": "00:03:41.3",
+      "kind": "quest",
+      "context": "Portal Problems",
+      "en": "Bring 1 Frequency Tuner",
+      "zhNote": "交付頻率調諧器"
+    },
+    {
+      "id": "hx1-898",
+      "area": "landing",
+      "steps": [
+        3
+      ],
+      "time": "00:04:59.3",
+      "kind": "quest",
+      "context": "Portal Problems",
+      "en": "Bring 1 Chaos Cell",
+      "zhNote": "交付混沌電池"
+    },
+    {
+      "id": "hx1-1026",
+      "area": "landing",
+      "steps": [
+        4
+      ],
+      "time": "00:05:42.0",
+      "kind": "quest",
+      "context": "Protect the Spirit",
+      "en": "Protect the Spirit",
+      "zhNote": "保護精靈"
+    },
+    {
+      "id": "hx1-1231",
+      "area": "edge",
+      "steps": [
+        1
+      ],
+      "time": "00:06:50.3",
+      "kind": "message",
+      "context": "Tikku",
+      "en": "I see your Weapon is out of Energy. Here's some to help you explore!",
+      "zhNote": "蒂庫補給能量"
+    },
+    {
+      "id": "hx1-1240",
+      "area": "edge",
+      "steps": [
+        1
+      ],
+      "time": "00:06:53.3",
+      "kind": "quest",
+      "context": "Site Unseen",
+      "en": "Scout the area ahead",
+      "zhNote": "偵察前方區域"
+    },
+    {
+      "id": "hx1-1267",
+      "area": "edge",
+      "steps": [
+        1
+      ],
+      "time": "00:07:02.3",
+      "kind": "side",
+      "context": "Scanner Search",
+      "en": "Hello again! Can you activate my Scanners here, please?",
+      "zhNote": "啟用掃描器"
+    },
+    {
+      "id": "hx1-1485",
+      "area": "edge",
+      "steps": [
+        1
+      ],
+      "time": "00:08:15.0",
+      "kind": "dialogue",
+      "context": "Tikku",
+      "en": "More monsters? There are always more...",
+      "zhNote": "蒂庫感嘆怪物沒完沒了"
+    },
+    {
+      "id": "hx1-1591",
+      "area": "edge",
+      "steps": [
+        2
+      ],
+      "time": "00:08:50.3",
+      "kind": "hud",
+      "context": null,
+      "en": "Free the Caged Spirits",
+      "zhNote": "救出被關的精靈"
+    },
+    {
+      "id": "hx1-1778",
+      "area": "edge",
+      "steps": [
+        3
+      ],
+      "time": "00:09:52.7",
+      "kind": "hud",
+      "context": null,
+      "en": "Restore the first sacred site",
+      "zhNote": "修復第一座聖地"
+    },
+    {
+      "id": "hx1-1989",
+      "area": "edge",
+      "steps": [
+        3
+      ],
+      "time": "00:11:03.0",
+      "kind": "dialogue",
+      "context": "Tikku",
+      "en": "The next sacred site is northwest of here. We must go.",
+      "zhNote": "蒂庫指示下一座聖地在西北方"
+    },
+    {
+      "id": "hx1-1992",
+      "area": "edge",
+      "steps": [
+        3
+      ],
+      "time": "00:11:04.0",
+      "kind": "message",
+      "context": "Tikku",
+      "en": "Here's some Nexus Energy to help you get there.",
+      "zhNote": "蒂庫補給儲備能量"
+    },
+    {
+      "id": "hx1-2608",
+      "area": "edge",
+      "steps": [
+        4
+      ],
+      "time": "00:14:29.3",
+      "kind": "hud",
+      "context": null,
+      "en": "Restore the second sacred site",
+      "zhNote": "修復第二座聖地"
+    },
+    {
+      "id": "hx1-3128",
+      "area": "edge",
+      "steps": [
+        5
+      ],
+      "time": "00:17:22.7",
+      "kind": "hud",
+      "context": null,
+      "en": "Meet Tikku at the northern station",
+      "zhNote": "到北站與蒂庫會合"
+    },
+    {
+      "id": "hx1-3608",
+      "area": "edge",
+      "steps": [
+        6
+      ],
+      "time": "00:20:02.7",
+      "kind": "hud",
+      "context": null,
+      "en": "Restore the third sacred site",
+      "zhNote": "修復第三座聖地"
+    },
+    {
+      "id": "hx1-39445f",
+      "area": "interior",
+      "steps": [
+        1
+      ],
+      "time": "00:21:54.8",
+      "kind": "hud",
+      "context": null,
+      "en": "Defeat the Boss",
+      "zhNote": "擊敗首領"
+    },
+    {
+      "id": "hx1-4046",
+      "area": "ruins",
+      "steps": [
+        1
+      ],
+      "time": "00:22:28.7",
+      "kind": "quest",
+      "context": "Maskless and Afraid",
+      "en": "Bring 5 Spirit Masks",
+      "zhNote": "收集面具，任務提示提到 Slashers"
+    },
+    {
+      "id": "hx1-4347",
+      "area": "ruins",
+      "steps": [
+        1
+      ],
+      "time": "00:24:09.0",
+      "kind": "quest",
+      "context": "Maskless and Afraid",
+      "en": "Bring 7 Spirit Masks",
+      "zhNote": "收集面具，任務提示提到 Boomers"
+    },
+    {
+      "id": "hx1-4822",
+      "area": "ruins",
+      "steps": [
+        1
+      ],
+      "time": "00:26:47.3",
+      "kind": "quest",
+      "context": "Maskless and Afraid",
+      "en": "Bring 10 Spirit Masks",
+      "zhNote": "收集面具，任務提示提到 Jumpers"
+    },
+    {
+      "id": "hx1-5060",
+      "area": "ruins",
+      "steps": [
+        2
+      ],
+      "time": "00:28:06.7",
+      "kind": "hud",
+      "context": null,
+      "en": "Ask Manny about the Corrupt Spirit",
+      "zhNote": "向曼尼詢問墮落精靈"
+    },
+    {
+      "id": "hx1-5336",
+      "area": "ruins",
+      "steps": [
+        2
+      ],
+      "time": "00:29:38.7",
+      "kind": "dialogue",
+      "context": "Manny",
+      "en": "Hey! I heard we have a pretty big fight ahead of us, for the final Mask?",
+      "zhNote": "曼尼提起最後一張面具前的大戰"
+    },
+    {
+      "id": "hx1-5346",
+      "area": "ruins",
+      "steps": [
+        3
+      ],
+      "time": "00:29:42.0",
+      "kind": "quest",
+      "context": "Mech Building",
+      "en": "Bring 3 Big-T Batteries",
+      "zhNote": "收集三顆電池"
+    },
+    {
+      "id": "hx1-6353",
+      "area": "corrupt",
+      "steps": [
+        1
+      ],
+      "time": "00:35:17.7",
+      "kind": "quest",
+      "context": "Maskless and Afraid",
+      "en": "Use Big-T to defeat the Corrupt Spirit!",
+      "zhNote": "使用 Big-T 擊敗墮落精靈"
+    },
+    {
+      "id": "hx1-6649",
+      "area": "tunnels",
+      "steps": [
+        1
+      ],
+      "time": "00:36:56.3",
+      "kind": "hud",
+      "context": null,
+      "en": "Search for Jax",
+      "zhNote": "搜尋賈克斯"
+    },
+    {
+      "id": "hx1-7008",
+      "area": "tunnels",
+      "steps": [
+        3
+      ],
+      "time": "00:38:56.0",
+      "kind": "quest",
+      "context": "Jax's Lesson",
+      "en": "Bring 20 Spear Heads",
+      "zhNote": "交付槍頭 20 個"
+    },
+    {
+      "id": "hx1-7401",
+      "area": "tunnels",
+      "steps": [
+        4
+      ],
+      "time": "00:41:07.0",
+      "kind": "hud",
+      "context": null,
+      "en": "Escort the Spirit to the cave",
+      "zhNote": "護送精靈到洞穴"
+    },
+    {
+      "id": "hx1-7569",
+      "area": "tunnels",
+      "steps": [
+        5
+      ],
+      "time": "00:42:03.0",
+      "kind": "dialogue",
+      "context": "Spirit",
+      "en": "Bad, bad!",
+      "zhNote": "精靈示警"
+    },
+    {
+      "id": "hx1-7578",
+      "area": "tunnels",
+      "steps": [
+        5
+      ],
+      "time": "00:42:06.0",
+      "kind": "quest",
+      "context": "Jax's Lesson",
+      "en": "0/3",
+      "zhNote": "岩石圖示，任務說明有遮擋"
+    },
+    {
+      "id": "hx1-7895",
+      "area": "tunnels",
+      "steps": [
+        6
+      ],
+      "time": "00:43:51.7",
+      "kind": "hud",
+      "context": null,
+      "en": "Meet Jax at the next station",
+      "zhNote": "到下一站與賈克斯會合"
+    },
+    {
+      "id": "hx1-7981",
+      "area": "tunnels",
+      "steps": [
+        7
+      ],
+      "time": "00:44:20.3",
+      "kind": "hud",
+      "context": null,
+      "en": "Rescue Hefty Spirits",
+      "zhNote": "救出強壯精靈"
+    },
+    {
+      "id": "hx1-8389",
+      "area": "tunnels",
+      "steps": [
+        8
+      ],
+      "time": "00:46:36.3",
+      "kind": "hud",
+      "context": null,
+      "en": "Defeat Big Red with the Plump Spirits",
+      "zhNote": "與精靈一起擊敗大紅怪"
+    },
+    {
+      "id": "hx1-8550",
+      "area": "tunnels",
+      "steps": [
+        9
+      ],
+      "time": "00:47:30.0",
+      "kind": "hud",
+      "context": null,
+      "en": "Meet Luna",
+      "zhNote": "找露娜"
+    },
+    {
+      "id": "hx1-9357",
+      "area": "tunnels",
+      "steps": [
+        10
+      ],
+      "time": "00:51:59.0",
+      "kind": "dialogue",
+      "context": "Luna",
+      "en": "We're here! Let's light this place up!",
+      "zhNote": "露娜提議點火"
+    },
+    {
+      "id": "hx1-9588",
+      "area": "garden",
+      "steps": [
+        1
+      ],
+      "time": "00:53:16.0",
+      "kind": "quest",
+      "context": "Vine Bother",
+      "en": "Talk to The Head Groundskeeper",
+      "zhNote": "找園丁主管"
+    },
+    {
+      "id": "hx1-9771",
+      "area": "garden",
+      "steps": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "time": "00:54:17.0",
+      "kind": "quest",
+      "context": "Vine Bother",
+      "en": "Defeat Overgrown Vines",
+      "zhNote": "清除四株藤蔓，恢復水位"
+    },
+    {
+      "id": "hx1-10509",
+      "area": "garden",
+      "steps": [
+        6
+      ],
+      "time": "00:58:23.0",
+      "kind": "quest",
+      "context": "Vine Bother",
+      "en": "Bring 20 Toxic Seeds",
+      "zhNote": "交付劇毒種子 20 個，獎勵 50 儲備能量"
+    },
+    {
+      "id": "hx1-10980",
+      "area": "garden",
+      "steps": [
+        7
+      ],
+      "time": "01:01:00.0",
+      "kind": "quest",
+      "context": "Vine Bother",
+      "en": "Defeat the final Overgrown Vine",
+      "zhNote": "前往北方洞穴擊敗最後一株"
+    },
+    {
+      "id": "hx1-22392",
+      "area": "idols",
+      "steps": [
+        6
+      ],
+      "time": "02:04:24.0",
+      "kind": "hud",
+      "context": null,
+      "en": "Talk to Luna",
+      "zhNote": "找露娜"
+    },
+    {
+      "id": "hx1-22581",
+      "area": "idols",
+      "steps": [
+        6
+      ],
+      "time": "02:05:27.0",
+      "kind": "quest",
+      "context": "Collect 20 Soldier Masks",
+      "en": "Bring 20 Soldier Masks",
+      "zhNote": "黃色任務，交付 20 個士兵面具"
+    },
+    {
+      "id": "hx1-22607",
+      "area": "idols",
+      "steps": [
+        6
+      ],
+      "time": "02:05:35.7",
+      "kind": "side",
+      "context": "Stickin' It",
+      "en": "Bring 40 Soldier Masks",
+      "zhNote": "紫色任務，另需 40 個士兵面具"
+    },
+    {
+      "id": "hx1-22769",
+      "area": "idols",
+      "steps": [
+        6
+      ],
+      "time": "02:06:29.7",
+      "kind": "turnin",
+      "context": "Collect 20 Soldier Masks",
+      "en": "Bring 20 Soldier Masks",
+      "zhNote": "黃色任務顯示交付按鈕"
+    },
+    {
+      "id": "hx1-23461",
+      "area": "idols",
+      "steps": [
+        6
+      ],
+      "time": "02:10:20.3",
+      "kind": "side",
+      "context": "Stickin' It",
+      "en": "Bring 7 Shaman Orbs",
+      "zhNote": "紫色任務，交付薩滿寶珠 7 個"
+    },
+    {
+      "id": "hx1-24489",
+      "area": "idols",
+      "steps": [
+        6
+      ],
+      "time": "02:16:03.0",
+      "kind": "side",
+      "context": "Stickin' It",
+      "en": "Bring 3 Fiery Teeth",
+      "zhNote": "紫色任務，交付尖牙 3 個"
+    },
+    {
+      "id": "hx1-32666",
+      "area": "idols",
+      "steps": [],
+      "time": "03:01:28.7",
+      "kind": "hud",
+      "context": null,
+      "en": "Clear the Fog around the bell",
+      "zhNote": "清除鐘周圍迷霧，片尾進度 0/2，路段未核定"
+    }
+  ]
+}

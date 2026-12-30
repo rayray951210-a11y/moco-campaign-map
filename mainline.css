@@ -27,9 +27,9 @@
 #mlRoads .edge{stroke:#dcf5ff;stroke-width:6.6}
 #mlRoads .pass{stroke:#062957;stroke-width:4.6;stroke-opacity:.54}
 #mlRoads .target{stroke:transparent;stroke-width:16;pointer-events:stroke}
-#mlActive .shadow{stroke:#101f37;stroke-width:8.4;stroke-opacity:.79}
-#mlActive .line{stroke:#fff7bf;stroke-width:6;stroke-opacity:.94}
-#mlActive .pass{stroke:#f48608;stroke-width:6;stroke-opacity:.37}
+#mlActive .shadow{stroke:#fff1ed;stroke-width:8.8;stroke-opacity:.97}
+#mlActive .line{stroke:#ff4347;stroke-width:6;stroke-opacity:1}
+#mlActive .pass{stroke:#b10023;stroke-width:6;stroke-opacity:.35}
 #mlMap .guess{stroke-dasharray:6 4}
 #mlPins text{font-weight:650;text-anchor:middle;pointer-events:none}
 #mlPlayer,#mlActive{pointer-events:none}
@@ -150,3 +150,67 @@
 #mlMarkState{max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #mlBook button,#mlActions button{touch-action:manipulation}
 #mlBook #mlGo{min-width:85px}
+
+/* Route guide and current leg share the same numbered controls. */
+#mainline #mlFit{display:grid;place-items:center;min-width:37px;padding:4px}
+#mainline #mlGuide{background:#66efd5;color:#092337;border-color:#7effea}
+#mlGuide:hover{filter:brightness(1.1)}
+#mlBar{width:min(600px,calc(100% - 18px))}
+#mlBar select{width:0;min-width:0}
+#mlCost,#mlSum{font-size:14px;font-weight:700}
+#mlPanel{width:min(468px,calc(100% - 16px));font-variant-numeric:tabular-nums}
+#mlPanel header{display:grid;padding:11px 15px;gap:10px;grid-template-columns:minmax(0,1fr);z-index:2;background:#122b43}
+.guideRow,#mlTabs,#mlStations{display:flex;align-items:center;gap:6px}
+.guideRow{justify-content:space-between}
+#mainline #mlRegionPick{font-size:17px;font-weight:700;min-width:0;flex:1;padding-block:4px}
+#mlTabs{gap:2px;background:#0b1b30;padding:3px;border-radius:11px}
+#mlTabs button{border:none;min-height:32px;background:transparent;color:#becee3;font-weight:650}
+#mlTabs button[aria-pressed=true]{background:#2c5866;color:#a7fff1}
+.balance{white-space:nowrap;font-size:12px;color:#c8d9ee}
+#mlBudget{font-size:21px;vertical-align:middle}
+#mainline #mlGoNext{background:transparent;border:0;color:#8bf9df;font-weight:650;padding-inline:3px}
+#mlContent{padding:2px 15px 10px}
+#mlSteps section{border:0;border-radius:0;background:transparent;margin:0;padding:6px 0;border-bottom:1px solid #2d455f}
+#mlSteps section.here{margin-inline:-15px;padding-inline:15px;box-shadow:inset 3px 0 #ff636a;background:#203951}
+#mlSteps .jump{justify-content:start;gap:9px;font-size:14px}
+#mlSteps .serial{font-size:12px;font-weight:700;color:#8faac2;min-width:18px}
+#mlSteps .here .serial{color:#ff9295}
+#mlSteps .jump span:last-child{margin-left:auto;white-space:nowrap;font-weight:650}
+.flow:not([hidden]){display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.flow i{color:#a4b9d4;font:20px/1 system-ui}
+#mlSteps .flow{margin:2px 0 6px 26px}
+#mlSteps .extra{margin:14px 0;gap:8px}
+#mainline .gateChip{display:grid;place-items:center;background:#3b3264;border:1px solid #907ac1;line-height:1.1;min-width:44px;min-height:48px;padding:4px;gap:2px;font-size:16px;border-radius:10px}
+#mainline .gateChip small{font-size:11px;color:#ffe194;font-weight:600}
+#mainline .gateChip.done{background:#14483f;border-color:#498d84;color:#b8ffec}
+#mainline .gateChip.done small{color:#89ffe0}
+#mainline .gateChip:hover{border-color:#fff;background:#534583}
+.travelChip{color:#76ede7;font-size:12px;font-weight:650;white-space:nowrap}
+#mlStations{flex-wrap:wrap;padding-bottom:12px}
+#mlStationBox #mlMode{float:right;color:#9abacf}
+#mlPanel details{border:0;margin:2px 0}
+#mlPanel summary{padding:10px 0;color:#a9cede}
+#mlPanel p{color:#cee0f0}
+#mlFlow:not([hidden]){flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#56708e transparent}
+#mainline #mlFlow .gateChip{display:flex;justify-content:center;gap:4px;font-size:14px;padding:5px 8px;min-height:35px;min-width:max-content}
+#mainline #mlFlow .gateChip small{font-size:12px}
+#mlFlow .travelChip{font-size:13px}
+#mlPlay{min-width:42px}
+@media(max-width:560px){
+ #mlBar{width:calc(100% - 12px);gap:5px}
+ #mlSum{display:inline;font-size:12px}
+ #mlTools{width:calc(100% - 14px)}
+ #mainline #mlArea{padding-inline:3px}
+ #mlSteps .flow{margin-left:0;gap:5px}
+ #mlPanel header{padding:9px 11px}
+ #mlBudget{font-size:18px}
+ #mlFlow{gap:4px}
+ #mainline #mlFlow .gateChip{padding:4px 6px}
+}
+@media(max-width:370px){#mlSum{display:none}.balance{font-size:0}#mlBudget{font-size:17px}}
+@media(max-height:510px) and (orientation:landscape){
+ #mlBar{width:300px}
+ #mlTip{bottom:144px;max-height:calc(100% - 205px);overflow:auto}
+ #mlPanel header{gap:4px;padding-block:5px}
+ #mlPanel{max-height:98dvh}
+}

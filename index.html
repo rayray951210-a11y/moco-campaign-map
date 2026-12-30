@@ -174,12 +174,12 @@
 @media(max-width:370px){#sweepPanel button{min-width:26px}#sweepPanel #playRate{width:32px}}
 @media(max-width:340px){#sweepPanel .line{gap:2px}#sweepPanel button{padding-inline:3px}#sweepPanel input[type=range]{min-width:28px}}
 </style>
-<link rel="stylesheet" href="mainline.css?v=0161">
+<link rel="stylesheet" href="mainline.css?v=0170">
 </head>
 <body>
 <div class="app">
 <header class="header">
-<div class="brand">mo.co 戰役地圖<small>非官方 · v0.16.1</small></div><div class="spacer"></div>
+<div class="brand">mo.co 戰役地圖<small>非官方 · v0.17.0</small></div><div class="spacer"></div>
 <button id="finishMark" hidden>結束標記</button><nav id="tasks" aria-label="工具"><button id="huntTab" aria-pressed="true"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20l-5-5M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0"/></svg>探索</button><button id="mainlineTab" aria-pressed="false" aria-controls="mainline"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 5Q9 2 13 4T21 4V14Q17 16 13 14T5 15"/></svg>主線</button><button id="ownTab" aria-pressed="false"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22S4 15 4 10a8 8 0 1 1 16 0c0 5-8 12-8 12ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg>標記</button><button id="moreTab" aria-pressed="false"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7l10-5 10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>圖層</button></nav>
 </header>
 <div class="workspace" id="workspace">
@@ -189,7 +189,7 @@
    <g id="mlWorld"><g id="mlLand"></g><g id="mlFog"></g><g id="mlRoads"></g><g id="mlActive"></g><g id="mlPins"></g><g id="mlPlayer"></g></g>
   </svg>
   <div id="mlTools">
-   <button id="mlFit">全戰役</button>
+   <button id="mlFit" title="全戰役 / 本區" aria-label="切換全戰役或本區"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"/></svg></button>
    <select id="mlArea" aria-label="定位區域"></select>
    <span id="mlSum"></span>
    <button id="mlProgress" aria-haspopup="dialog">進度</button>
@@ -214,19 +214,22 @@
     </details>
    </div>
   </dialog>
-  <dialog id="mlPanel" aria-labelledby="mlTitle">
-   <header><b id="mlTitle"></b><button id="mlClose" aria-label="關閉攻略">×</button></header>
+  <dialog id="mlPanel" aria-label="解鎖攻略">
+   <header>
+    <div class="guideRow"><select id="mlRegionPick" aria-label="攻略區域"></select><button id="mlClose" aria-label="關閉攻略">×</button></div>
+    <div class="guideRow"><div id="mlTabs"><button id="mlMain">主線</button><button id="mlExtra">其他</button></div>
+     <button id="mlGoNext" title="定位下一片未開迷霧"></button>
+     <span class="balance">剩餘 <b id="mlBudget"></b></span></div>
+   </header>
    <div id="mlContent">
-    <p id="mlAdvice"></p>
-    <div id="mlBudget"></div>
-    <div class="mlNote">只計首次開霧，未扣回復和獎勵。以少開霧為目標，尚未證明是最低消耗。</div>
-    <details><summary>如何分配體力？</summary>
-     <p>先輪用幾把武器，讓它們同時回復。再用順手的武器打到底，讓儲備降到 50 以下，開始自然回復。</p>
-     <p>每把武器上限 30，每 50 分鐘回 1，未裝備也會回復。優先扣當前武器，不足才扣共用儲備。儲備每 30 分鐘回 1，任務贈送可超過 50。可延後領取時，先用掉部分儲備。</p>
-    </details>
-    <div class="mlNote"><b class="mlGold">！黃色主線</b> 優先解　<b class="mlPurple">！紫色支線</b> 可稍後解</div>
-    <div class="mlNote"><b id="mlCoverage"></b><br><i class="mlGate"></i> 迷霧入口<br>點編號定位。門口可查看體力、換武器或進入挑戰。</div>
     <div id="mlSteps"></div>
+    <details id="mlStationBox"><summary>傳送站 <span id="mlMode"></span></summary><div id="mlStations"></div></details>
+    <details id="mlTips"><summary>提示</summary>
+     <p id="mlAdvice"></p><div id="mlHints"></div>
+     <p>黃色驚嘆號優先。黃條是迷霧入口，可換武器或查看體力。</p>
+     <p>體力只計未開迷霧，未扣獎勵和回復。先輪用武器，讓每把都開始回復，再用一把消耗儲備。</p>
+     <p>每把上限 30，每 50 分鐘回 1。儲備每 30 分鐘回 1，任務獎勵可超過 50。</p>
+    </details>
    </div>
   </dialog>
   <div id="mlZoom"><button id="mlPlus" aria-label="放大">＋</button><button id="mlMinus" aria-label="縮小">−</button><button id="mlLocate" aria-label="定位目前路段" title="定位目前路段">⌖</button></div>
@@ -234,9 +237,10 @@
  </div>
  <div id="mlBar">
   <div id="mlTask"><select id="mlStep" aria-label="選擇任務"></select><span id="mlCost"></span><button id="mlTravel" title="已開站傳送或全程步行"></button></div>
+  <div class="flow" id="mlFlow"></div>
   <div id="mlControls">
    <button id="mlPrev" aria-label="上一段" title="上一段">‹</button>
-   <button id="mlPlay" class="primary">播放</button>
+   <button id="mlPlay" aria-label="播放" class="primary">▶</button>
    <button id="mlNext" aria-label="下一段" title="下一段">›</button>
    <input id="mlSeek" aria-label="本段進度" type="range" min="0" max="1000" value="0">
    <span id="mlTime"></span><button id="mlRate" aria-label="切換播放倍速">3×</button>
@@ -288,7 +292,7 @@
 </div>
 <div id="warpBox" hidden><div class="routeGrid">
 <label class="field"><span id="jumpLabel">途中傳送上限</span><select id="jumpCap"><option value="4">最多 4 次</option><option value="3">最多 3 次</option><option value="2">最多 2 次</option><option value="1">最多 1 次</option><option id="zeroJumps" value="0">不傳送</option></select></label>
-<label class="field">每次傳送（秒）<input type="number" id="jumpTime" value="3" min="0" max="120" step="0.1"></label></div>
+<label class="field">跨圖載入（秒）<input type="number" id="jumpTime" value="3" min="0" max="120" step="0.1"></label></div>
 <div id="warpStats"></div>
 </div>
 <div id="targets" aria-label="選擇最低覆蓋率"></div>
@@ -328,5 +332,5 @@
 <label class="field">將這筆對齊附近的標記（儲存後生效）<select id="snap"></select></label></div><div class="actions"><button type="button" id="delete" class="danger">刪除</button><button type="button" id="move">移動</button><button type="button" id="cancelEdit">取消</button><button type="submit" class="primary">儲存</button></div></form></dialog>
 <dialog id="groupDialog" class="dialog"><form id="groupForm"><h2>批次修改同名標記</h2><div class="stack"><label class="field">名稱<input id="groupName" maxlength="80" required></label><label class="field">統一顏色<input id="groupColor" type="color"></label><div class="hint">將更新此名稱下的所有圓點。</div></div><div class="actions"><button type="button" id="cancelGroup">取消</button><button class="primary">儲存</button></div></form></dialog>
 <dialog id="importDialog" class="dialog"><form id="importForm"><h2>匯入備份</h2><div class="stack"><button type="button" id="chooseFile">選擇 JSON 檔案</button><label class="field">或貼上備份文字<textarea id="importText" rows="6" required></textarea></label><label class="field">匯入方式<select id="importMode"><option value="merge">合併（保留已有標記，依 ID 去重）</option><option value="replace">取代全部標記</option></select></label></div><div class="actions"><button type="button" id="cancelImport">取消</button><button class="primary">匯入</button></div></form></dialog>
-<script src="map-data.js?v=0150"></script><script src="fog-sites.js?v=0150"></script><script src="campaign.js?v=0150"></script><script src="hunt.js?v=0150"></script><script src="warp.js?v=0150"></script><script src="routes.js?v=0150"></script><script src="patrol.js?v=0150"></script><script src="mainline-data.js?v=0161"></script><script src="mainline.js?v=0161"></script><script src="app.js?v=0150"></script>
+<script src="map-data.js?v=0150"></script><script src="fog-sites.js?v=0150"></script><script src="campaign.js?v=0150"></script><script src="hunt.js?v=0150"></script><script src="warp.js?v=0150"></script><script src="routes.js?v=0150"></script><script src="patrol.js?v=0150"></script><script src="mainline-data.js?v=0161"></script><script src="mainline-transfers.js?v=0170"></script><script src="mainline.js?v=0170"></script><script src="app.js?v=0170"></script>
 </body></html>

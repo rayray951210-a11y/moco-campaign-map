@@ -1636,7 +1636,7 @@ function crossOptions(){
  const targeted=$('trip').value==='3',style=targeted?targetStyle:+$('trip').value;
  const rad=+$('radius').value,reach=targeted?rad-+$('marginTiles').value:rad;
  const cap=+$('jumpCap').value,goal=+$('targets').dataset.goal;
- return {targeted,style,rad,reach,goal,cap,penalty:clamp(+$('jumpTime').value,0,120)*travelSpeed()};
+ return {targeted,style,rad,reach,goal,cap,penalty:0};
 }
 function paintCampaign(){
  const options=crossOptions(),{targeted,style,rad,reach}=options;
@@ -1655,7 +1655,7 @@ function paintCampaign(){
  $('prevLeg').hidden=$('nextLeg').hidden=plan.legs.length<2;
  const {legs}=plan,bg=$('sweepFootprint'),fg=$('sweepPath');
  const areas=new Map(),colors=['#ffe085','#8fe4ff','#ff9bc8','#c6aeff','#b3f68a'];
- let len=0,walk=0,jumps=0;
+ let len=0,walk=0,jumps=0,loads=0,previousId;
  for(const leg of legs){
   const {id,pts,jump,bridge}=leg,r=native.find(r=>r.id===id);
   if(!areas.has(id)){
@@ -1667,7 +1667,8 @@ function paintCampaign(){
    bg.append(layer);areas.set(id,{layer,r});
   }
   const {layer}=areas.get(id),[x,y]=pts[0],d=walkLength(pts)*2,path='M'+pts.join('L');
-  if(jump){len+=speed*delay*2;jumps++}
+  if(jump){jumps++;if(previousId!==id){len+=speed*delay*2;loads++}}
+  previousId=id;
   const color=bridge?'#a2ffff':colors[jumps%colors.length];
   if(!bridge)layer.append(d?node('path',{d:path,fill:'none',stroke:'#357a78','stroke-width':4*reach,'stroke-linejoin':'round','stroke-linecap':'round'}):node('circle',{cx:x,cy:y,r:2*reach,fill:'#357a78'}));
   const stroke=(c,w)=>node('path',{d:path,fill:'none',stroke:c,'stroke-width':w,'stroke-linecap':'round','stroke-linejoin':'round','vector-effect':'non-scaling-stroke'});
@@ -1694,7 +1695,7 @@ function paintCampaign(){
  }
  const bounds=[...areas.values()].map(a=>a.r.bounds);
  region.bounds=[0,1,2,3].map(i=>(i<2?Math.min:Math.max)(...bounds.map(b=>b[i])));
- $('outcome').textContent='移動 '+walk.toFixed(1)+' 格 · 約 '+(walk/speed+delay*jumps).toFixed(1)+' 秒';
+ $('outcome').textContent='移動 '+walk.toFixed(1)+' 格 · 約 '+(walk/speed+delay*loads).toFixed(1)+' 秒';
  const traveller=radarMarker(rad,reach);
  Object.assign(sweep,{legs,len,traveller,partial:plan.partial});
  initTimeline(speed);
@@ -1750,6 +1751,7 @@ function paintSweep(){
  const cross=id==='cross';
  $('prevLeg').hidden=$('nextLeg').hidden=true;
  $('zoneFilter').hidden=!cross;
+ $('jumpTime').closest('label').hidden=!cross;
  $('jumpLabel').textContent=cross?'每區額外傳送上限':'途中傳送上限';
  $('zeroJumps').textContent=cross?'區內不傳送':'不傳送';
  if(!id){sweep=null;return}
@@ -1772,7 +1774,7 @@ function paintSweep(){
  $('autoStart').setAttribute('aria-pressed',String(!customStart&&!!info));
  $('pickStart').setAttribute('aria-pressed',String(pickStart||!!customStart));
  $('stepList').replaceChildren();$('warpStats').textContent='';
- const cap=+$('jumpCap').value,delay=clamp(+$('jumpTime').value||0,0,120),speed=travelSpeed();
+ const cap=+$('jumpCap').value,delay=0,speed=travelSpeed();
  const time=a=>a[0]/speed+delay*(a[3].length-1);
  const candidates=g=>info.db[rad+'-'+g];
  const row=g=>warp?candidates(g).filter(a=>a[3].length<=cap+1).reduce((a,b)=>time(a)<=time(b)?a:b):db[rad+'-'+mode+'-'+g];

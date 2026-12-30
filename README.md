@@ -1,6 +1,8 @@
 # mo.co 戰役地圖 · 五大支柱
 
-**[主線交接 · v0.21.1](research/mainline-handoff.md)**　11 區任務索引、玩家校正的入口與解鎖條件、錄影查證與網站維護。新對話處理主線時先讀這份。
+**[主線交接 · v0.21.2](research/mainline-handoff.md)**　11 區任務索引、玩家校正的入口與解鎖條件、錄影查證與網站維護。新對話處理主線時先讀這份。
+
+v0.21.2 依 HX 截圖修正[神廟邊緣 9 號](https://rayray951210-a11y.github.io/moco-campaign-map/?story=1&area=edge&no=9)與[精靈洞穴 6 號](https://rayray951210-a11y.github.io/moco-campaign-map/?story=1&area=cave&no=6)的水晶估位及開霧後路線。
 
 v0.21.1 主線迷霧、狩獵任務、交付與移動分區顯示。共用路段仍同步高亮，體力只計迷霧。
 

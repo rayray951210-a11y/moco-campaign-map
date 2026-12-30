@@ -33,7 +33,7 @@ names = {
 }
 # Reuse the reviewed door crossings from mainline-data. Walk from each
 # door to the fog marker before allowing the next goal or a station jump.
-# The two lobby-like markers outside their own polygons stay unresolved.
+# fog-sites.js applies two documented HX estimates before routing.
 def build(a):
     i = a['id']
     starts = stations.get(i,{}).get('starts',[])
@@ -105,7 +105,7 @@ def build(a):
                     points.extend(link[1:])
                     hubs[task] = len(points)-1
                 else:
-                    assert (i,task) in [('edge',11),('cave',4)]
+                    raise ValueError((i,task,'core outside fog',marker))
             anchors.append(len(points)-1)
         if t.get('endAtHub'):
             assert hubs[key] == len(points)-1 and points[-1] == markers[key]

@@ -91,7 +91,21 @@ el.mlProgress.onclick()
 assert.deepEqual([...el.mlChecklist.innerHTML.matchAll(/<b>(\d+)<\/b>/g)].map(m=>+m[1]),groups[t.j].flat().map((n,i)=>i+1))
 el.mlGuide.onclick()
 }
-assert.equal(hubs,144)
+assert.equal(hubs,146)
+for(const [area,n,no,stamp] of [['edge',11,9,'31:53'],['cave',4,6,'25:09']]){
+ const j=areas.findIndex(a=>a.id===area),f=test.site(j,n)
+ const {raw,point}=fogCoreEstimates[area]['e'+n]
+ assert.equal(campaignNumber(area,n),no)
+ assert(!f.raw(...raw)&&!f.inside(...raw))
+ assert(f.raw(...point)&&f.inside(...point))
+ assert.deepEqual([f.x,f.y],point)
+ const t=legs[f.i]
+ assert.deepEqual(t.line[t.hubs[n]],point)
+ test.locateFog(j,n)
+ assert(el.mlDetail.textContent.includes(stamp))
+ el.mlDismiss.onclick()
+}
+assert.equal(legs.reduce((a,t)=>a+Object.keys(t.hubs).length,0),108)
 assert.equal(legs.length,60)
 assert.equal(legs.reduce((a,t)=>a+t.energy,0),1325)
 assert.deepEqual(areas[3].steps.slice(0,3).map(t=>mainlineTasks.ruins.hunts[t.n][0]),[2,3,4])

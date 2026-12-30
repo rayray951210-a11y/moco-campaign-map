@@ -692,6 +692,8 @@ window.setupMainline=function(enter,leave,shared){
   $('DoorSpot').disabled=!door;
   $('DoorSpot').title='定位入口';
   $('DoorSpot').onclick=()=>{if(door){selected.anchor=door;focusSpot(door)}};
+  const estimate=window.fogCoreEstimates?.[a.id]?.['e'+n];
+  if(estimate&&f.x===estimate.point[0]&&f.y===estimate.point[1])$('Detail').textContent+=' · HX '+estimate.hx+' 截圖估位';
   if(!hasCore(f))$('Detail').textContent+=' · 原標記在霧區外，水晶位置待確認';
   $('CoreSpot').disabled=!hasCore(f);
   $('CoreSpot').textContent=hasCore(f)?'推估樞紐':'樞紐待確認';

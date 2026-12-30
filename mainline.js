@@ -98,6 +98,8 @@ window.setupMainline=function(enter,leave,shared){
  try{saved=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{}
  // Before v0.15.4 the garden had five legs. Preserve the selected task.
  if(!saved.gardenV2&&areas[saved.area]?.id==='garden')saved.index=[0,1,3,4,6][saved.index]??0;
+ // Preserve the last two saved Cave tasks after splitting the return trip.
+ if(!saved.caveV2&&areas[saved.area]?.id==='cave'&&saved.index===6)saved.index=7;
  areas.forEach((a,j)=>{
   a.r=native.find(t=>t.id===a.id);
   a.start=legs.length;
@@ -116,7 +118,7 @@ window.setupMainline=function(enter,leave,shared){
  if(playRates.includes(saved.rate))rate=saved.rate;
  function persist(){
   const {j:area,n:index}=legs[curr];
-  try{localStorage.setItem(key,JSON.stringify({area,index,fast,rate,gardenV2:true}))}catch{}
+  try{localStorage.setItem(key,JSON.stringify({area,index,fast,rate,gardenV2:true,caveV2:true}))}catch{}
  }
  function build(){
   if(built)return;
@@ -139,7 +141,7 @@ window.setupMainline=function(enter,leave,shared){
   built=true;roads();
  }
  function line(t){return fast&&t.via?t.via:t.line}
- // Only manually reviewed yellow bars are gates. A path crossing fog,
+ // Gates come from reviewed yellow bars or recorded portal entries. A path crossing fog,
  // the fog's badge or an objective icon never creates an entrance.
  const gates=(a,n)=>window.fogDoors[a.id]?.[n]||[];
  const guesses=(a,n)=>window.fogCandidates[a.id]?.[n]||[];
@@ -192,8 +194,16 @@ window.setupMainline=function(enter,leave,shared){
   }).join('');
   const extra=fog.filter(f=>f.j===t.j&&f.i<0);
   if(extra.length){
+   const costs=extra.map(({n})=>a.optionalCost?.[n]);
+   const total=costs.every(Number.isFinite)?' · 共 ⚡'+costs.reduce((x,y)=>x+y,0):'';
    const buttons=extra.map(({n})=>'<button class="'+(gates(a,n).length?'known':'guessDoor')+'" data-leg="-1" data-door="'+n+'" aria-label="定位迷霧 '+n+'，'+approach(a,n)+'">'+n+'</button>');
-   $('Steps').innerHTML+='<section><b>其他迷霧</b><div class="doors">'+buttons.join('')+'</div></section>';
+   $('Steps').innerHTML+='<section><b>其他迷霧'+total+'</b><div class="doors">'+buttons.join('')+'</div></section>';
+  }
+  const counts=window.areaDiscovery[a.id];
+  if(counts){
+   const {stations,quests,helpful}=counts;
+   const goals=['迷霧 '+sites.length,stations&&'站點 '+stations,quests&&'任務 '+quests,helpful&&'支線 '+helpful].filter(Boolean);
+   $('Steps').innerHTML+='<section><b>區域探索 100%</b><p>'+goals.join(' · ')+'</p></section>';
   }
   panel.showModal();panel.scrollTop=0;
  };
@@ -246,7 +256,7 @@ window.setupMainline=function(enter,leave,shared){
   const a=areas[j],t=legs[i];
   if(n){
    const v=t?.cost?.[n]??a.optionalCost?.[n];
-   tip(a.name+' · 迷霧 '+n+'　'+(v==null?'體力待確認':'⚡'+v),[approach(a,n,m),gates(a,n).length?'在門口查看體力、換武器或進入挑戰':'',t?.fog.length>1?t.fog.map(id=>id===n?'【'+id+'】':id).join(' → '):'',t?label(t):a.id==='edge'&&n===22?'HX 往東側出口時經過，是否必開待確認':'未列入建議路線'].filter(Boolean).join(' · '));
+   tip(a.name+' · 迷霧 '+n+'　'+(v==null?'體力待確認':'⚡'+v),[approach(a,n,m),gates(a,n).length?'在門口查看體力、換武器或進入挑戰':'',t?.fog.length>1?t.fog.map(id=>id===n?'【'+id+'】':id).join(' → '):'',t?label(t):a.id==='cave'&&n===20?'HX 在 1 號前另開此霧，能否略過待驗證':a.id==='edge'&&n===22?'HX 往東側出口時經過，是否必開待確認':'未列入建議路線'].filter(Boolean).join(' · '));
   }else if(t){
    const fogOrder=t.fog.join(' → '),warp=fast&&t.via?'傳送至'+t.station:'';
    tip(label(t),[warp,fogOrder,t.fog.length?energy([t]):'',t.hint].filter(Boolean).join('　')||a.name);
@@ -508,7 +518,7 @@ window.setupMainline=function(enter,leave,shared){
   if(t)focusDoor(t,n);
   else if(a){
    choose(a.start,'focus');
-   if(fog.some(f=>f.j===legs[curr].j&&f.n===n))info(-1,legs[curr].j,n);
+   if(fog.some(f=>f.j===legs[curr].j&&f.n===n))focusDoor(null,n,legs[curr].j);
   }
  }
 };

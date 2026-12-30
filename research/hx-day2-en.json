@@ -1,0 +1,476 @@
+{
+  "source": "HX Day 2 · 以玩家提供的錄影為準",
+  "routeVersion": "0.15.9",
+  "scope": "可辨認的英文片段。標點及大小寫略有統一，中文僅摘要。區域指畫面位置，未必是唯一蒐集地。steps 與 hx-en.json 同為當時攻略段次。",
+  "entries": [
+    {
+      "id": "hx2-753",
+      "area": "idols",
+      "steps": [
+        8
+      ],
+      "time": "00:04:11.0",
+      "kind": "hud",
+      "context": null,
+      "en": "Clear the Fog around the bell",
+      "zhNote": "鐘周圍進度 0/2",
+      "track": "main"
+    },
+    {
+      "id": "hx2-951",
+      "area": "idols",
+      "steps": [
+        8
+      ],
+      "time": "00:05:17.0",
+      "kind": "hud",
+      "context": null,
+      "en": "Clear the Fog around the bell",
+      "zhNote": "18 號後進度 1/2",
+      "track": "main"
+    },
+    {
+      "id": "hx2-1086",
+      "area": "idols",
+      "steps": [
+        9
+      ],
+      "time": "00:06:02.0",
+      "kind": "hud",
+      "context": null,
+      "en": "Talk to Tikku",
+      "zhNote": "到東北出口找蒂庫",
+      "track": "main"
+    },
+    {
+      "id": "hx2-1143",
+      "area": "idols",
+      "steps": [
+        9
+      ],
+      "time": "00:06:21.0",
+      "kind": "hud",
+      "context": null,
+      "en": "Travel to Cave of Spirits",
+      "zhNote": "前往精靈洞穴",
+      "track": "main"
+    },
+    {
+      "id": "hx2-1157",
+      "area": "idols",
+      "steps": [],
+      "time": "00:06:25.7",
+      "kind": "side",
+      "context": null,
+      "en": "Bring 20 Soldier Masks",
+      "zhNote": "這張是紫色收集任務，與第一天的黃色面具任務分開",
+      "track": "side"
+    },
+    {
+      "id": "hx2-1665",
+      "area": "cave",
+      "steps": [
+        1
+      ],
+      "time": "00:09:15.0",
+      "kind": "hud",
+      "context": null,
+      "en": "Clear a path to the Central Station",
+      "zhNote": "打通前往中央站的路",
+      "track": "main"
+    },
+    {
+      "id": "hx2-1665",
+      "area": "cave",
+      "steps": [],
+      "time": "00:09:15.0",
+      "kind": "hud",
+      "context": null,
+      "en": "Hunt down 3 Chaos Bosses",
+      "zhNote": "擊敗 3 隻混沌首領，位置為追蹤時所在區域",
+      "track": "side"
+    },
+    {
+      "id": "hx2-1950",
+      "area": "cave",
+      "steps": [],
+      "time": "00:10:50.0",
+      "kind": "side",
+      "context": "Hot and Cold",
+      "en": "Bring 30 Frost Horns",
+      "zhNote": "收集 30 個號角",
+      "track": "side"
+    },
+    {
+      "id": "hx2-1982",
+      "area": "cave",
+      "steps": [
+        1
+      ],
+      "time": "00:11:00.7",
+      "kind": "quest",
+      "context": "The Five Pillars",
+      "en": "Find the Head Groundskeeper",
+      "zhNote": "找園丁主管",
+      "track": "main"
+    },
+    {
+      "id": "hx2-1995",
+      "area": "cave",
+      "steps": [
+        1
+      ],
+      "time": "00:11:05.0",
+      "kind": "hud",
+      "context": null,
+      "en": "Find the Head Groundskeeper",
+      "zhNote": "找到園丁主管",
+      "track": "main"
+    },
+    {
+      "id": "hx2-2200",
+      "area": "cave",
+      "steps": [
+        2
+      ],
+      "time": "00:12:13.3",
+      "kind": "quest",
+      "context": "The Five Pillars",
+      "en": "Bring 5 Shaman Orbs",
+      "zhNote": "交薩滿寶珠 5 顆",
+      "track": "main"
+    },
+    {
+      "id": "hx2-2376",
+      "area": "cave",
+      "steps": [
+        3
+      ],
+      "time": "00:13:12.0",
+      "kind": "hud",
+      "context": null,
+      "en": "Find Manny",
+      "zhNote": "找曼尼",
+      "track": "main"
+    },
+    {
+      "id": "hx2-2427",
+      "area": "cave",
+      "steps": [
+        3
+      ],
+      "time": "00:13:29.0",
+      "kind": "quest",
+      "context": "The Five Pillars",
+      "en": "Bring 3 Big-T Batteries",
+      "zhNote": "交大泰瑞電池 3 顆",
+      "track": "main"
+    },
+    {
+      "id": "hx2-2436",
+      "area": "cave",
+      "steps": [],
+      "time": "00:13:32.0",
+      "kind": "side",
+      "context": "Scanner Search",
+      "en": "Can you activate my Scanners here, please?",
+      "zhNote": "啟用掃描器，畫面進度 4/10",
+      "track": "side"
+    },
+    {
+      "id": "hx2-2580",
+      "area": "cave",
+      "steps": [
+        4
+      ],
+      "time": "00:14:20.0",
+      "kind": "hud",
+      "context": null,
+      "en": "Talk to Luna",
+      "zhNote": "找露娜",
+      "track": "main"
+    },
+    {
+      "id": "hx2-2760",
+      "area": "cave",
+      "steps": [
+        4
+      ],
+      "time": "00:15:20.0",
+      "kind": "hud",
+      "context": null,
+      "en": "Talk to Jax",
+      "zhNote": "找賈克斯",
+      "track": "main"
+    },
+    {
+      "id": "hx2-2970",
+      "area": "cave",
+      "steps": [
+        5
+      ],
+      "time": "00:16:30.0",
+      "kind": "hud",
+      "context": null,
+      "en": "Defeat the Heavy Jumper",
+      "zhNote": "擊敗巨型跳跳龍",
+      "track": "main"
+    },
+    {
+      "id": "hx2-3219",
+      "area": "cave",
+      "steps": [
+        8
+      ],
+      "time": "00:17:53.0",
+      "kind": "quest",
+      "context": "The Five Pillars",
+      "en": "Find Tikku",
+      "zhNote": "在密室入口找蒂庫",
+      "track": "main"
+    },
+    {
+      "id": "hx2-3243",
+      "area": "cave",
+      "steps": [
+        8
+      ],
+      "time": "00:18:01.0",
+      "kind": "hud",
+      "context": null,
+      "en": "Find Tikku",
+      "zhNote": "去南邊找蒂庫",
+      "track": "main"
+    },
+    {
+      "id": "hx2-3458",
+      "area": "vapor",
+      "steps": [
+        1
+      ],
+      "time": "00:19:12.7",
+      "kind": "quest",
+      "context": "Dancing in the Moonlight",
+      "en": "To the ritual!",
+      "zhNote": "前往儀式地點",
+      "track": "main"
+    },
+    {
+      "id": "hx2-3658",
+      "area": "vapor",
+      "steps": [
+        2
+      ],
+      "time": "00:20:19.3",
+      "kind": "quest",
+      "context": "Dancing in the Moonlight",
+      "en": "Ring the Bell",
+      "zhNote": "敲鐘",
+      "track": "main"
+    },
+    {
+      "id": "hx2-3705",
+      "area": "vapor",
+      "steps": [
+        2
+      ],
+      "time": "00:20:35.0",
+      "kind": "hud",
+      "context": null,
+      "en": "Defend the Chamber",
+      "zhNote": "防守密室",
+      "track": "main"
+    },
+    {
+      "id": "hx2-3992",
+      "area": "vapor",
+      "steps": [
+        2
+      ],
+      "time": "00:22:10.7",
+      "kind": "quest",
+      "context": "Luna",
+      "en": "I named this little guy Pyro. Give it a try!",
+      "zhNote": "露娜提供新武器 Pyro",
+      "track": "main"
+    },
+    {
+      "id": "hx2-4011",
+      "area": "vapor",
+      "steps": [
+        2
+      ],
+      "time": "00:22:17.0",
+      "kind": "message",
+      "context": null,
+      "en": "TO BE CONTINUED...",
+      "zhNote": "本階段主線到此結束",
+      "track": null
+    },
+    {
+      "id": "hx2-4644",
+      "area": "cave",
+      "steps": [],
+      "time": "00:25:48.0",
+      "kind": "side",
+      "context": null,
+      "en": "Bring 20 Boomer Tails",
+      "zhNote": "交 20 條爆爆獸尾巴",
+      "track": "side"
+    },
+    {
+      "id": "hx2-4797",
+      "area": "cave",
+      "steps": [],
+      "time": "00:26:39.0",
+      "kind": "side",
+      "context": null,
+      "en": "Bring 20 Soldier Masks",
+      "zhNote": "交 20 張士兵面具",
+      "track": "side"
+    },
+    {
+      "id": "hx2-4959",
+      "area": "cave",
+      "steps": [],
+      "time": "00:27:33.0",
+      "kind": "side",
+      "context": null,
+      "en": "Bring 20 Frost Horns",
+      "zhNote": "交 20 個號角，與 30 個的任務分開",
+      "track": "side"
+    },
+    {
+      "id": "hx2-5579",
+      "area": "garden",
+      "steps": [],
+      "time": "00:30:59.7",
+      "kind": "side",
+      "context": null,
+      "en": "Bring 5 Shaman Orbs",
+      "zhNote": "花園紫色任務，與洞穴黃色任務分開",
+      "track": "side"
+    },
+    {
+      "id": "hx2-5606",
+      "area": "garden",
+      "steps": [],
+      "time": "00:31:08.7",
+      "kind": "side",
+      "context": null,
+      "en": "Bring 20 Boomer Tails",
+      "zhNote": "交 20 條爆爆獸尾巴",
+      "track": "side"
+    },
+    {
+      "id": "hx2-5618",
+      "area": "garden",
+      "steps": [],
+      "time": "00:31:12.7",
+      "kind": "side",
+      "context": null,
+      "en": "Bring 20 Charger Horns",
+      "zhNote": "交 20 個衝擊怪號角",
+      "track": "side"
+    },
+    {
+      "id": "hx2-6887",
+      "area": "garden",
+      "steps": [],
+      "time": "00:38:15.7",
+      "kind": "side",
+      "context": null,
+      "en": "Bring 20 Jumper Wings",
+      "zhNote": "交 20 個跳跳龍翅膀",
+      "track": "side"
+    },
+    {
+      "id": "hx2-6894",
+      "area": "garden",
+      "steps": [],
+      "time": "00:38:18.0",
+      "kind": "side",
+      "context": null,
+      "en": "Bring 20 Slasher Blades",
+      "zhNote": "交 20 個刀刃",
+      "track": "side"
+    },
+    {
+      "id": "hx2-14720",
+      "area": "ruins",
+      "steps": [],
+      "time": "01:21:46.7",
+      "kind": "side",
+      "context": null,
+      "en": "Bring 100 Drog Scales",
+      "zhNote": "交 100 個鱗片",
+      "track": "side"
+    },
+    {
+      "id": "hx2-14729",
+      "area": "ruins",
+      "steps": [],
+      "time": "01:21:49.7",
+      "kind": "side",
+      "context": null,
+      "en": "Bring 20 Slasher Blades",
+      "zhNote": "交 20 個刀刃",
+      "track": "side"
+    },
+    {
+      "id": "hx2-15024",
+      "area": "ruins",
+      "steps": [],
+      "time": "01:23:28.0",
+      "kind": "side",
+      "context": null,
+      "en": "Bring 5 Broken Masks",
+      "zhNote": "交 5 張破損面具",
+      "track": "side"
+    },
+    {
+      "id": "hx2-15035",
+      "area": "ruins",
+      "steps": [],
+      "time": "01:23:31.7",
+      "kind": "side",
+      "context": null,
+      "en": "Bring 5 Big Boomer Eyes",
+      "zhNote": "交 5 個巨型爆爆獸眼球",
+      "track": "side"
+    },
+    {
+      "id": "hx2-15952",
+      "area": "tunnels",
+      "steps": [],
+      "time": "01:28:37.3",
+      "kind": "side",
+      "context": null,
+      "en": "Bring 5 Heavy Horns",
+      "zhNote": "交 5 個號角",
+      "track": "side"
+    },
+    {
+      "id": "hx2-18327",
+      "area": "cave",
+      "steps": [],
+      "time": "01:41:49.0",
+      "kind": "side",
+      "context": "Hot and Cold",
+      "en": "Bring 30 Scorcher Fangs",
+      "zhNote": "交 30 個噴火怪尖牙",
+      "track": "side"
+    },
+    {
+      "id": "hx2-18338",
+      "area": "cave",
+      "steps": [],
+      "time": "01:41:52.7",
+      "kind": "side",
+      "context": "Hot and Cold",
+      "en": "Bring 15 Shaman Orbs",
+      "zhNote": "交 15 顆薩滿寶珠",
+      "track": "side"
+    }
+  ]
+}

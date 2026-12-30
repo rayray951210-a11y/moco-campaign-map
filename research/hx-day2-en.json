@@ -67,6 +67,17 @@
       "track": "side"
     },
     {
+      "id": "hx2-1664",
+      "area": "cave",
+      "steps": [],
+      "time": "00:09:14.7",
+      "kind": "hud",
+      "context": null,
+      "en": "Hunt down 3 Chaos Bosses",
+      "zhNote": "擊敗 3 隻混沌首領，位置為追蹤時所在區域",
+      "track": "side"
+    },
+    {
       "id": "hx2-1665",
       "area": "cave",
       "steps": [
@@ -78,17 +89,6 @@
       "en": "Clear a path to the Central Station",
       "zhNote": "打通前往中央站的路",
       "track": "main"
-    },
-    {
-      "id": "hx2-1665",
-      "area": "cave",
-      "steps": [],
-      "time": "00:09:15.0",
-      "kind": "hud",
-      "context": null,
-      "en": "Hunt down 3 Chaos Bosses",
-      "zhNote": "擊敗 3 隻混沌首領，位置為追蹤時所在區域",
-      "track": "side"
     },
     {
       "id": "hx2-1950",

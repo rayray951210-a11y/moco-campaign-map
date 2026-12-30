@@ -495,7 +495,7 @@ window.setupMainline=function(enter,leave,shared){
   if(opened(j,n)&&hasCore(f))landAt(f);
  }
  const panel=$('Panel');
- let preview=null,shown=-1;
+ let preview=null,shown=-1,markedCore=null;
  const site=(j,n)=>fog.find(f=>f.j===j&&f.n===n);
  const hasCore=f=>!!f&&f.inside(f.x,f.y);
  function dismiss(){
@@ -640,12 +640,14 @@ window.setupMainline=function(enter,leave,shared){
   const tag='L'+[f.x,f.y];
   const d=track.getAttribute('d')||'';
   const pos=d.search(new RegExp(tag+'(?=[LMQ]|$)'));
-  if(f.i===curr&&pos>=0&&len){
+  if(f.i===curr&&legs[curr].hubs[f.n]===legs[curr].line.length-1){
+   progress=1;
+  }else if(f.i===curr&&pos>=0&&len){
    const part=document.createElementNS('http://www.w3.org/2000/svg','path');
    part.setAttribute('d',d.slice(0,pos+tag.length));
    progress=clamp(part.getTotalLength()/len,0,1);
   }
-  preview=[f.x,f.y];position();
+  markedCore=f;preview=[f.x,f.y];position();
  }
  // Anchor the small card to the clicked map point. Never pan in response to inspection.
  function placeTip(){
@@ -790,7 +792,9 @@ window.setupMainline=function(enter,leave,shared){
    markup+=pin(pos,'<g data-area="'+j+'" data-i="'+i+'" data-n="'+n+'" data-door="'+m+'" class="door" '+(zoomed?'':'pointer-events="none" ')+'transform="rotate('+rot+')"><title>迷霧 '+number(j,n)+' · '+approach(areas[j],n,m)+'</title><rect x="'+(-length/2-2)+'" y="-9" width="'+(length+4)+'" height="18" fill="transparent"/><rect x="'+(-length/2)+'" y="'+(-width/2)+'" width="'+length+'" height="'+width+'" rx="1" fill="'+(guess?'#14354d':on?'#fff361':'#ffda43')+'" stroke="'+(guess?'#9adfee':'#39260b')+'" '+(guess&&zoomed?'stroke-dasharray="3 1.7" ':'')+'stroke-width="'+(zoomed?1.4:.8)+'"/></g>');
   }
   for(const o of jumps(t))markup+=pin(o.path[0],'<g pointer-events="none"><circle r="10" fill="#113355" stroke="#66f6f3" stroke-width="2"/><path d="M3 -6L-4 1H2L-3 7" fill="none" stroke="#80fffc" stroke-width="2.3"/></g>');
-  markup+=pin(end,'<path pointer-events="none" d="M0 -7L7 0L0 7L-7 0Z" fill="#ff8eab" stroke="#271c32" stroke-width="2"/>');
+  // When this leg ends at a crystal, show the crystal only.
+  const lastHub=t.hubs[t.fog.at(-1)];
+  if(!zoomed||lastHub!==t.line.length-1)markup+=pin(end,'<path pointer-events="none" d="M0 -7L7 0L0 7L-7 0Z" fill="#ff8eab" stroke="#271c32" stroke-width="2"/>');
   $('Pins').innerHTML=markup;
  }
  function transform(){
@@ -868,6 +872,12 @@ window.setupMainline=function(enter,leave,shared){
  }
  $('Play').onclick=()=>{
   if(frame){pause();return}
+  // Inspecting a fog keeps the current leg. Resume a marked mainline hub
+  // only on explicit playback, keeping the camera where the user left it.
+  if(preview&&markedCore?.i>=0&&markedCore.i!==curr&&opened(markedCore.j,markedCore.n)){
+   const f=markedCore;
+   choose(f.i,'stay');landAt(f);
+  }
   if(curr===legs.length-1&&progress===1)choose(0);
   preview=null;dismiss();manual=false;last=performance.now();
   $('Play').setAttribute('aria-label','暫停');frame=requestAnimationFrame(tick);

@@ -48,6 +48,13 @@ def build(a):
         if escort:
             blocked.add(23)
         line = list(map(tuple,t['line']))
+        # A combat spawn belongs to the challenge, not the post-clear walk.
+        # Keep the two walking legs joined at the nexus. A station option
+        # may still replace the following approach, never the final hub.
+        if t.get('endAtHub'):
+            key = t['fog'][-1]
+            assert line[-1] == markers[key], (i,j,'invalid hub endpoint')
+            assert a['steps'][j+1]['line'][0] == list(markers[key]), (i,j,'wrong departure')
         locks = [0,*t.get('lineStops',[]),len(line)-1]
         tasks = [*g['stops'].get((i,j),t['fog']),None]
         assert len(locks) == len(tasks)+1
@@ -100,6 +107,8 @@ def build(a):
                 else:
                     assert (i,task) in [('edge',11),('cave',4)]
             anchors.append(len(points)-1)
+        if t.get('endAtHub'):
+            assert hubs[key] == len(points)-1 and points[-1] == markers[key]
         assert all(dist(u,v)>0.001 for u,v in zip(points,points[1:]))
         steps.append(dict(line=list(map(fmt,points)),locks=anchors[:-1],options=options,hubs=hubs))
     print(i,'done',flush=True)

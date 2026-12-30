@@ -102,3 +102,48 @@
 
 #mlSteps .doors button.guessDoor{border:2px dashed #9adfee}
 .mlGuess{display:inline-block;width:17px;height:7px;border:1.5px dashed #9adfee;margin:0 4px;border-radius:1px;background:#14354d}
+
+#mlFog path[data-cleared=true]{fill:#268d82;stroke:#93f5c6;stroke-opacity:1}
+#mlSteps .doors button.done{background:#135846;color:#c6ffe4;border-color:#69e3ba}
+#mlSteps .doors button.done::after{content:'✓';font-size:10px}
+#mlActions:not([hidden]){display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:7px}
+#mlActions small{color:#b3d4df}
+#mainline #mlMark{border-color:#55ae98;color:#9df6ce}
+#mainline #mlMark[aria-pressed=true]{background:#155948}
+#mlProgress{font-weight:700;color:#addefe}
+#mlBook{background:#102237;color:#f3f8ff;overscroll-behavior:contain;width:min(446px,calc(100% - 18px));max-height:90vh;max-height:90dvh;padding:0;border:1px solid #496486;border-radius:17px;box-shadow:0 18px 64px #0006;font-variant-numeric:tabular-nums}
+#mlBook::backdrop{background:#04101dbd}
+#mlBook header,.bookRow{display:flex;align-items:center;gap:7px;justify-content:space-between}
+#mlBook header{position:sticky;top:0;z-index:1;background:#142e47;border-bottom:1px solid #34506c;padding:9px 12px}
+#mlBook header b{white-space:nowrap;font-size:16px;margin-right:auto}
+#mlBook select{text-overflow:ellipsis;font-weight:650}
+#mlBook #mlProfile{width:42%;color:#c4e2fa}
+#mainline #mlBook header button,#mainline #mlCounters button{font-size:18px;min-width:36px;padding:2px}
+.bookBody{padding:12px 15px 14px}
+#mlBook .bookStats{padding:12px;background:linear-gradient(115deg,#184555,#1c3657);border:1px solid #386274;border-radius:12px;margin:11px 0 6px}
+#mlPercent{font-size:16px;color:#91ffdf}
+#mlCount,#mlTotals,#mlSaveState{font-size:12px;color:#b5cce2}
+#mlTotals{margin:6px 2px 14px}
+#mlMeter{display:block;width:100%;height:7px;margin:9px 0 11px;border:0;border-radius:10px;overflow:hidden;appearance:none;background:#0e2336;accent-color:#73e2c6}
+#mlMeter::-webkit-progress-bar{background:#0e2336}
+#mlMeter::-webkit-progress-value{background:#73e2c6;border-radius:10px}
+#mlRemain{color:#ffe59e;font-size:13px}
+#mlBook label{display:flex;align-items:center;gap:3px;color:#cce2f5;font-size:13px;cursor:pointer;min-height:32px}
+#mlChecklist section{border-top:1px solid #304863;padding:3px 0 10px}
+#mlChecklist .bookRow{color:#c0d5ec;font-size:13px}
+#mlChecklist .bookRow button{background:none;border:0;color:#93def2}
+.fogChecks{display:grid;grid-template-columns:repeat(auto-fill,minmax(45px,1fr));gap:6px}
+#mlChecklist .fogChecks button{display:grid;gap:1px;place-items:center;padding:4px;background:#382d57;border-color:#685089;min-height:46px;font-size:15px;line-height:1.2}
+#mlChecklist .fogChecks small{font-size:11px;color:#ffde90}
+#mlChecklist .fogChecks button[aria-pressed=true]{background:#155447;border-color:#5dbea3}
+#mlChecklist .fogChecks button[aria-pressed=true] small{color:#97ffce}
+#mlCounters .bookRow{justify-content:flex-end;border-top:1px solid #324964;padding:4px 0}
+#mlCounters b{margin-right:auto;font-weight:550;font-size:13px}
+#mlCounters span{min-width:55px;text-align:center}
+#mlBook summary{color:#9de5ee;cursor:pointer;font-size:13px;padding:6px 0}
+#mlBook details .bookRow{flex-wrap:wrap}
+@media(max-width:520px){#mlSum{display:none}#mlTools{width:calc(100% - 14px)}#mlTip{gap:3px;padding:8px}#mlDetail{font-size:12px}#mlTip #mlDismiss{padding:2px 5px;align-self:flex-start;min-width:28px}#mlActions{gap:4px}#mlActions button{padding-inline:5px}}
+@media(max-height:440px) and (orientation:landscape){#mlTip{left:8px;max-width:300px;bottom:102px;max-height:calc(100% - 163px);overflow:auto;padding:6px;gap:5px}#mlDetail{font-size:12px}#mlActions:not([hidden]){margin-top:3px}}
+#mlMarkState{max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mlBook button,#mlActions button{touch-action:manipulation}
+#mlBook #mlGo{min-width:85px}

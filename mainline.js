@@ -120,6 +120,168 @@ window.setupMainline=function(enter,leave,shared){
   const {j:area,n:index}=legs[curr];
   try{localStorage.setItem(key,JSON.stringify({area,index,fast,rate,gardenV2:true,caveV2:true}))}catch{}
  }
+ // Progress is independent of the route cursor, old exploration quests and map pins.
+ const book=$('Book'),saveKey='moco-discovery-v1',types={stations:'站點',quests:'主線任務',helpful:'支線任務'};
+ const groups=areas.map(a=>[a.steps.flatMap(s=>s.fog),Object.keys(a.optionalCost||{}).map(Number)]);
+ const prices=areas.map(a=>Object.assign({},a.optionalCost,...a.steps.map(t=>t.cost)));
+ const ids=groups.map(g=>g.flat());
+ const limits=areas.map(a=>window.areaDiscovery[a.id]);
+ function cleanProfile(p){
+  if(!p||typeof p.name!=='string'||!p.zones||typeof p.zones!=='object')throw Error('Invalid profile');
+  const zones={};
+  areas.forEach((a,j)=>{
+   const z=p.zones[a.id],v=zones[a.id]={};
+   if(!Array.isArray(z?.opened))throw Error('Invalid area');
+   v.opened=ids[j].filter(n=>z.opened.includes(n));
+   for(const key in types)v[key]=Number.isInteger(z[key])?clamp(z[key],0,limits[j][key]):0;
+  });
+  return {name:p.name.trim().slice(0,24)||'我的進度',zones};
+ }
+ function fresh(name){
+  return cleanProfile({name,zones:Object.fromEntries(areas.map(a=>[a.id,{opened:[]}]))});
+ }
+ function loadBook(raw){
+  const data=JSON.parse(raw);
+  if(!Array.isArray(data?.slots)||!data.slots.length)throw Error('Invalid slots');
+  return {slots:data.slots.map(cleanProfile),active:Number.isInteger(data.active)?clamp(data.active,0,data.slots.length-1):0};
+ }
+ let db={slots:[fresh('我的進度')],active:0},bookArea=0,selected=null,volatile=false;
+ try{const raw=localStorage.getItem(saveKey);if(raw)db=loadBook(raw)}catch{volatile=true}
+ const account=()=>db.slots[db.active];
+ const zone=j=>account().zones[areas[j].id];
+ const opened=(j,n)=>zone(j).opened.includes(n);
+ const pending=(j,ns)=>ns.filter(n=>!opened(j,n));
+ const left=(j,ns)=>pending(j,ns).reduce((s,n)=>s+prices[j][n],0);
+ const unspent=steps=>steps.reduce((s,t)=>s+left(t.j,t.fog),0);
+ function score(j){
+  let current=zone(j).opened.length,total=ids[j].length;
+  for(const field in types){current+=zone(j)[field];total+=limits[j][field]}
+  return {current,total,pct:Math.round(current*100/total)};
+ }
+ function save(){
+  try{localStorage.setItem(saveKey,JSON.stringify(db));volatile=false}catch{volatile=true}
+  refreshProgress();
+ }
+ function refreshProgress(){
+  if(built){
+   fog.forEach(({j,n},f)=>$('Fog').children[f].setAttribute('data-cleared',String(opened(j,n))));
+   pins();sync();
+   if(selected&&!$('Tip').hidden)updateActions();
+  }
+  if(book.open)renderBook();
+ }
+ function mark(j,ns,state){
+  const v=zone(j),set=new Set(v.opened);
+  for(const n of ns)if(state)set.add(n);else set.delete(n);
+  v.opened=ids[j].filter(n=>set.has(n));save();
+ }
+ function firstMissing(j,after){
+  const list=ids[j],i=list.indexOf(after);
+  return [...list.slice(i+1),...list.slice(0,i+1)].find(n=>!opened(j,n)&&n!==after);
+ }
+ function locateFog(j,n){
+  if(n==null)return;
+  pause();
+  if(book.open)book.close();
+  const t=areas[j].steps.find(s=>s.fog.includes(n));
+  if(!t&&(legs[curr].j!==j||areas[j].id==='tunnels'&&legs[curr].n===3))choose(areas[j].start,'focus');
+  focusDoor(t,n,j);
+ }
+ function updateActions(){
+  const {j,n}=selected,ok=opened(j,n),next=firstMissing(j,n);
+  $('Mark').textContent=ok?'✓ 已開':'標為已開';
+  pressed($('Mark'),ok);
+  $('Mark').title=ok?'取消已開標記':'記錄這片迷霧';
+  $('Other').hidden=next==null;
+  $('Other').textContent='下一片 '+(next??'')+' ›';
+  $('MarkState').textContent=volatile?'僅暫存':(db.slots.length>1?account().name+' · ':'')+zone(j).opened.length+'/'+ids[j].length;
+ }
+ $('Mark').onclick=()=>{if(selected)mark(selected.j,[selected.n],!opened(selected.j,selected.n))};
+ $('Other').onclick=()=>{if(selected)locateFog(selected.j,firstMissing(selected.j,selected.n))};
+ function renderBook(){
+  const j=bookArea,a=areas[j],z=zone(j),p=score(j),next=firstMissing(j);
+  const active=document.activeElement?.dataset?.key;
+  $('Profile').replaceChildren(...db.slots.map((s,i)=>new Option(s.name,i)));
+  $('Profile').value=db.active;
+  $('Region').replaceChildren(...areas.map((a,i)=>new Option(a.name+'　'+score(i).pct+'%',i)));
+  $('Region').value=j;
+  $('Percent').textContent='探索約 '+p.pct+'%';
+  $('Meter').max=p.total;$('Meter').value=p.current;
+  $('Count').textContent=p.current+' / '+p.total+' 項';
+  $('Go').textContent=next==null?'已全開':'定位 '+next+' 號';
+  $('Go').disabled=next==null;
+  $('Remain').textContent='本區剩餘　主線 ⚡'+left(j,groups[j][0])+'　全開 ⚡'+left(j,ids[j]);
+  const all=ids.reduce((s,ns,i)=>s+left(i,ns),0);
+  $('Totals').textContent='全戰役已開 '+areas.reduce((s,a,i)=>s+zone(i).opened.length,0)+' / '+fog.length+'　剩餘主線 ⚡'+unspent(legs)+'　全開 ⚡'+all;
+  $('Checklist').innerHTML=groups[j].map((ns,g)=>{
+   if(!ns.length)return '';
+   const todo=pending(j,ns),list=$('Only').checked?todo:ns;
+   const buttons=list.map(n=>'<button data-key="n'+n+'" data-fog="'+n+'" aria-pressed="'+opened(j,n)+'" aria-label="迷霧 '+n+'，體力 '+prices[j][n]+'"><b>'+n+'</b><small>'+(opened(j,n)?'✓':'⚡'+prices[j][n])+'</small></button>').join('');
+   return '<section><div class="bookRow"><span>'+['建議路線','其他迷霧'][g]+'　'+(ns.length-todo.length)+' / '+ns.length+'</span><button data-key="g'+g+'" data-group="'+g+'">'+(todo.length?'整組勾選':'整組取消')+'</button></div><div class="fogChecks">'+buttons+'</div></section>';
+  }).join('');
+  $('Counters').innerHTML=Object.entries(types).map(([f,title])=>{
+   const cap=limits[j][f];if(!cap)return '';
+   const btn=d=>'<button data-key="'+f+d+'" data-field="'+f+'" data-delta="'+d+'" aria-label="'+title+(d>0?'增加':'減少')+'" '+(z[f]+d<0||z[f]+d>cap?'disabled':'')+'>'+(d>0?'＋':'−')+'</button>';
+   return '<div class="bookRow"><b>'+title+'</b>'+btn(-1)+'<span>'+z[f]+' / '+cap+'</span>'+btn(1)+'</div>';
+  }).join('');
+  $('SaveState').textContent=volatile?'無法寫入瀏覽器，請先匯出備份。':'本機儲存 · 點編號勾選。探索度按四項計數估算。';
+  if(active)book.querySelector('[data-key="'+active+'"]')?.focus({preventScroll:true});
+ }
+ $('Progress').onclick=()=>{
+  pause();bookArea=selected&&!$('Tip').hidden?selected.j:legs[curr].j;
+  renderBook();book.showModal();book.scrollTop=0;
+ };
+ $('BookClose').onclick=()=>book.close();
+ book.onkeydown=e=>{if(e.key==='Escape')e.stopPropagation()};
+ $('Go').onclick=()=>locateFog(bookArea,firstMissing(bookArea));
+ $('Only').onchange=renderBook;
+ $('Region').onchange=()=>{bookArea=+$('Region').value;renderBook()};
+ $('Checklist').onclick=e=>{
+  const btn=e.target.closest('button');if(!btn)return;
+  const j=bookArea,n=Number(btn.dataset.fog);
+  if(n){mark(j,[n],!opened(j,n));return}
+  const ns=groups[j][+btn.dataset.group],on=!!pending(j,ns).length;
+  if(confirm(areas[j].name+' · '+['建議路線','其他迷霧'][btn.dataset.group]+'，'+(on?'整組標為已開？':'取消這組所有勾選？')))mark(j,ns,on);
+ };
+ $('Counters').onclick=e=>{
+  const {field,delta}=e.target.dataset;if(!field)return;
+  const z=zone(bookArea);z[field]=clamp(z[field]+Number(delta),0,limits[bookArea][field]);save();
+ };
+ function nameSlot(initial,skip=-1){
+  const name=prompt('存檔名稱',initial)?.trim().slice(0,24);
+  if(!name)return;
+  if(db.slots.some((a,i)=>i!==skip&&a.name===name))return alert('已有同名存檔，請換個名稱。');
+  return name;
+ }
+ $('Profile').onchange=()=>{db.active=+$('Profile').value;save()};
+ $('AddProfile').onclick=()=>{
+  const name=nameSlot('存檔 '+(db.slots.length+1));if(!name)return;
+  db.active=db.slots.push(fresh(name))-1;save();
+ };
+ $('Rename').onclick=()=>{const name=nameSlot(account().name,db.active);if(name){account().name=name;save()}};
+ $('Delete').onclick=()=>{
+  if(!confirm('刪除「'+account().name+'」的全部探索進度？此操作無法復原。'))return;
+  db.slots.splice(db.active,1);if(!db.slots.length)db.slots.push(fresh('我的進度'));
+  db.active=0;save();
+ };
+ $('Backup').onclick=()=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({format:saveKey,profile:account()})],{type:'application/json'}));
+  a.download='mo.co-'+account().name+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+ };
+ $('Restore').onclick=()=>$('File').click();
+ $('File').onchange=async()=>{
+  const file=$('File').files[0];$('File').value='';if(!file)return;
+  try{
+   if(file.size>100000)throw Error();
+   const obj=JSON.parse(await file.text());if(obj.format!==saveKey)throw Error();
+   const slot=cleanProfile(obj.profile),name=nameSlot(slot.name.slice(0,20)+' 副本');if(!name)return;
+   slot.name=name;db.active=db.slots.push(slot)-1;save();
+  }catch{alert('無法讀取，請選擇戰役進度匯出的 JSON 檔。')}
+ };
+ window.addEventListener('storage',e=>{
+  if(e.key===saveKey&&e.newValue){try{db=loadBook(e.newValue);refreshProgress()}catch{}}
+ });
  function build(){
   if(built)return;
   let land='',clouds='';
@@ -184,19 +346,19 @@ window.setupMainline=function(enter,leave,shared){
   $('Advice').textContent=g.tip;
   const sites=window.fogSites[a.id],known=sites.map(([id])=>gates(a,+id.slice(1)).length).filter(Boolean);
   $('Coverage').textContent='本區 '+sites.length+' 片迷霧 · 錄影對位 '+known.length+' 片'+(known.length?'（'+known.reduce((x,y)=>x+y,0)+' 道門）':'')+(known.length<sites.length?' · 推測 '+(sites.length-known.length)+' 片':'');
-  $('Budget').textContent='本段起至本區結束 '+energy(a.steps.slice(t.n))+'　至全程結束 '+energy(legs.slice(curr));
+  $('Budget').textContent='未開主線　本區 ⚡'+unspent(a.steps)+'　全戰役 ⚡'+unspent(legs);
   $('Steps').innerHTML=a.steps.map(s=>{
    const via=s.via?(fast?'↪ '+s.station:'可傳至'+s.station):'';
-   const doors=s.fog.map(n=>'<button class="'+(gates(a,n).length?'known':'guessDoor')+'" data-door="'+n+'" data-leg="'+s.i+'" title="'+approach(a,n)+'" aria-label="定位迷霧 '+n+'，'+approach(a,n)+'">'+n+'</button>').join('<span>›</span>');
-   return '<section'+(s===t?' class="here"':'')+'><button class="jump" data-leg="'+s.i+'"'+(s===t?' aria-current="step"':'')+'><b>'+(s.n+1)+'　'+label(s)+'</b><span>'+(s.fog.length?energy([s]):'')+'</span></button>'+
+   const doors=s.fog.map(n=>'<button class="'+(opened(t.j,n)?'done':gates(a,n).length?'known':'guessDoor')+'" data-door="'+n+'" data-leg="'+s.i+'" title="'+approach(a,n)+'" aria-label="定位迷霧 '+n+'，'+approach(a,n)+'">'+n+'</button>').join('<span>›</span>');
+   return '<section'+(s===t?' class="here"':'')+'><button class="jump" data-leg="'+s.i+'"'+(s===t?' aria-current="step"':'')+'><b>'+(s.n+1)+'　'+label(s)+'</b><span>'+(s.fog.length?(left(t.j,s.fog)?'⚡'+left(t.j,s.fog):'✓'):'')+'</span></button>'+
     (doors?'<div class="doors">'+doors+'</div>':'')+
     (via||s.hint?'<p>'+[via,s.hint].filter(Boolean).join(' · ')+'</p>':'')+'</section>';
   }).join('');
   const extra=fog.filter(f=>f.j===t.j&&f.i<0);
   if(extra.length){
-   const costs=extra.map(({n})=>a.optionalCost?.[n]);
-   const total=costs.every(Number.isFinite)?' · 共 ⚡'+costs.reduce((x,y)=>x+y,0):'';
-   const buttons=extra.map(({n})=>'<button class="'+(gates(a,n).length?'known':'guessDoor')+'" data-leg="-1" data-door="'+n+'" aria-label="定位迷霧 '+n+'，'+approach(a,n)+'">'+n+'</button>');
+   const costs=extra.filter(({n})=>!opened(t.j,n)).map(({n})=>a.optionalCost?.[n]);
+   const total=costs.every(Number.isFinite)?' · 剩 ⚡'+costs.reduce((x,y)=>x+y,0):'';
+   const buttons=extra.map(({n})=>'<button class="'+(opened(t.j,n)?'done':gates(a,n).length?'known':'guessDoor')+'" data-leg="-1" data-door="'+n+'" aria-label="定位迷霧 '+n+'，'+approach(a,n)+'">'+n+'</button>');
    $('Steps').innerHTML+='<section><b>其他迷霧'+total+'</b><div class="doors">'+buttons.join('')+'</div></section>';
   }
   const counts=window.areaDiscovery[a.id];
@@ -225,9 +387,11 @@ window.setupMainline=function(enter,leave,shared){
   const t=legs[curr],a=areas[t.j],transfer=fast&&t.via;
   $('Area').value=t.j;$('Step').value=curr;
   $('Prev').disabled=curr===0;$('Next').disabled=curr===legs.length-1;
-  $('Cost').textContent=t.fog.length?energy([t],true):'';
+  $('Cost').textContent=t.fog.length?(left(t.j,t.fog)?'⚡'+left(t.j,t.fog):'✓'):'';
   $('Cost').title='本段 '+energy([t]);
-  $('Sum').textContent=view==='world'?'全程 '+energy(legs):'本區 '+energy(a.steps);
+  $('Sum').textContent=(view==='world'?'全程':'本區')+'剩 ⚡'+unspent(view==='world'?legs:a.steps);
+  $('Progress').title=account().name+' · '+a.name+'已開 '+zone(t.j).opened.length+'/'+ids[t.j].length;
+  $('Progress').textContent=volatile?'暫存':'進度';
   $('Sum').title='只計建議路線首次開霧，不扣任務贈送與自然回復';
   $('Travel').textContent=transfer?'↪ '+t.station:fast?'可傳送':'步行';
   $('Travel').title=transfer?'已解鎖可傳送到'+t.station+'，點此改步行':'切換已開站傳送或全程步行';
@@ -242,6 +406,7 @@ window.setupMainline=function(enter,leave,shared){
    // The new escort fog replaces the initial southern fog only during the escort.
    const escort=areas[j].id==='tunnels'&&t.j===j&&t.n===3;
    e.style.display=areas[j].id==='tunnels'&&(n===23?!escort:escort&&[2,3,4,5].includes(n))?'none':'';
+   e.setAttribute('data-cleared',String(opened(j,n)));
    e.setAttribute('class',i<0?'optional':i===curr?'current':i<curr?'past':'');
   });
   $('Active').innerHTML=stroke(t);
@@ -250,6 +415,7 @@ window.setupMainline=function(enter,leave,shared){
   sync();pins();position();persist();
  }
  function tip(title,detail){
+  selected=null;$('Actions').hidden=true;
   $('Name').textContent=title;$('Detail').textContent=detail;$('Tip').hidden=false;
  }
  function info(i,j,n,m=0){
@@ -257,6 +423,7 @@ window.setupMainline=function(enter,leave,shared){
   if(n){
    const v=t?.cost?.[n]??a.optionalCost?.[n];
    tip(a.name+' · 迷霧 '+n+'　'+(v==null?'體力待確認':'⚡'+v),[approach(a,n,m),gates(a,n).length?'在門口查看體力、換武器或進入挑戰':'',t?.fog.length>1?t.fog.map(id=>id===n?'【'+id+'】':id).join(' → '):'',t?label(t):a.id==='cave'&&n===20?'HX 在 1 號前另開此霧，能否略過待驗證':a.id==='edge'&&n===22?'HX 往東側出口時經過，是否必開待確認':'未列入建議路線'].filter(Boolean).join(' · '));
+   selected={j,n};$('Actions').hidden=false;updateActions();
   }else if(t){
    const fogOrder=t.fog.join(' → '),warp=fast&&t.via?'傳送至'+t.station:'';
    tip(label(t),[warp,fogOrder,t.fog.length?energy([t]):'',t.hint].filter(Boolean).join('　')||a.name);
@@ -332,7 +499,8 @@ window.setupMainline=function(enter,leave,shared){
      markup+='<path d="M'+original+'L'+pos+'" stroke="#e1cbfd" stroke-width="1.5" pointer-events="none"/>';
     }
     used.push(pos);
-    markup+=pin(pos,'<g data-i="'+i+'" data-area="'+j+'" data-n="'+n+'"><circle r="12" fill="transparent"/><circle r="'+rad+'" fill="'+(on?'#f2defe':'#4e3674')+'" stroke="'+(on?'#fff':'#d5bbff')+'" stroke-width="1.3"/><text y="4" font-size="'+(on?13:11)+'" fill="'+(on?'#38194e':'#f4eaff')+'">'+n+'</text></g>');
+    const done=opened(j,n);
+    markup+=pin(pos,'<g data-i="'+i+'" data-area="'+j+'" data-n="'+n+'"><circle r="12" fill="transparent"/><circle r="'+rad+'" fill="'+(done?'#135846':on?'#f2defe':'#4e3674')+'" stroke="'+(done?'#7df3c1':on?'#fff':'#d5bbff')+'" stroke-width="1.3"/><text y="4" font-size="'+(on?13:11)+'" fill="'+(done?'#dcfff2':on?'#38194e':'#f4eaff')+'">'+n+'</text>'+(done?'<path d="M4 -9l2.5 2.5L11 -12" fill="none" stroke="#84ffcf" stroke-width="2.5"/>':'')+'</g>');
    }
   }else{
    const used=[];
@@ -494,6 +662,7 @@ window.setupMainline=function(enter,leave,shared){
    return;
   }
   if(i>=0)choose(i,view==='world'?'focus':'stay');
+  else if(view!=='world'&&legs[curr].j!==j)choose(areas[j].start,'stay');
   else if(view==='world'){
    if(legs[curr].j!==j)choose(areas[j].start,'focus');else fit(j);
   }
@@ -504,7 +673,7 @@ window.setupMainline=function(enter,leave,shared){
   build();measure();fit(-1);update();
  }
  tab.onclick=()=>root.hidden?show():leave();
- root.addEventListener('close',()=>{if(panel.open)panel.close();pause();$('Tip').hidden=true;bridge=null});
+ root.addEventListener('close',()=>{if(panel.open)panel.close();if(book.open)book.close();pause();$('Tip').hidden=true;bridge=null});
  new ResizeObserver(()=>{
   if(root.hidden)return;
   if(view==='free'){measure();camera()}else fit(focusArea);

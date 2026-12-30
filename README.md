@@ -1,6 +1,8 @@
 # mo.co 戰役地圖 · 五大支柱
 
-**[主線交接 · v0.15.9](research/mainline-handoff.md)**　11 區任務索引、玩家校正的入口與解鎖條件、錄影查證與網站維護。新對話處理主線時先讀這份。
+**[主線交接 · v0.16.0](research/mainline-handoff.md)**　11 區任務索引、玩家校正的入口與解鎖條件、錄影查證與網站維護。新對話處理主線時先讀這份。
+
+v0.16.0 在[主線地圖](https://rayray951210-a11y.github.io/moco-campaign-map/?story=1&area=cave)點「進度」可勾選迷霧、記錄各區探索、定位未開入口及查看剩餘體力預算。支援多份本機存檔及 JSON 備份。
 
 v0.15.9 全 11 區、146 片霧均已標入口與體力，共 154 道門。[精靈洞穴 1 號](https://rayray951210-a11y.github.io/moco-campaign-map/?story=1&area=cave&fog=1)可直接定位。建議主線 58 段、108 片共 1,325 點，另 38 片共 260 點。各區攻略列出 100% 計數。[第二場流程、門位與時間](research/hx-day2.md) · [第一場英文紀錄](research/hx-en.json) · [第二場英文紀錄](research/hx-day2-en.json)
 

@@ -129,7 +129,8 @@ window.setupMainline=function(enter,leave,shared){
     const rings=window.fogRings[a.id][id];
     const shape=displayPath(rings.map(r=>'M'+Array.from({length:r.length/2},(_,i)=>r[2*i]+','+r[2*i+1]).join('L')+'Z').join(''));
     const i=t?.i??-1;
-    fog.push({i,j,n,x,y});
+    const xs=rings.flat().filter((_,k)=>!(k%2)),ys=rings.flat().filter((_,k)=>k%2);
+    fog.push({i,j,n,x,y,inside:boundary(shape),box:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]});
     clouds+='<path d="'+shape+'" data-i="'+i+'" data-n="'+n+'" data-area="'+j+'"/>';
    }
   }
@@ -141,10 +142,12 @@ window.setupMainline=function(enter,leave,shared){
  // Only manually reviewed yellow bars are gates. A path crossing fog,
  // the fog's badge or an objective icon never creates an entrance.
  const gates=(a,n)=>window.fogDoors[a.id]?.[n]||[];
+ const guesses=(a,n)=>window.fogCandidates[a.id]?.[n]||[];
+ const markers=(a,n)=>gates(a,n).length?gates(a,n):guesses(a,n);
  const side={N:'北',E:'東',S:'南',W:'西'};
  function approach(a,n,m=0){
   const list=gates(a,n),note=window.mainlineGuide[a.id].doors?.[n];
-  if(!list.length)return ['門位待確認',note].filter(Boolean).join(' · ');
+  if(!list.length)return [guesses(a,n).length?side[guesses(a,n)[0][2]]+'側推測入口，門位待確認':'門位待確認',note].filter(Boolean).join(' · ');
   const names=list.map(([x,y,d])=>side[d]);
   let name=names[m]+'側';
   if(names.length>1&&names.every(s=>s===names[0])){
@@ -153,10 +156,10 @@ window.setupMainline=function(enter,leave,shared){
   }
   return name+'黃門'+(list.length>1?'（已標 '+list.length+' 道）':'');
  }
- function focusDoor(t,n){
-  choose(t.i,'focus');
-  const a=areas[t.j],door=gates(a,n)[0];
-  // No gate evidence → frame the whole fog, never zoom in on a guess.
+ function focusDoor(t,n,j=t?.j??legs[curr].j){
+  if(t)choose(t.i,'focus');
+  const a=areas[j],door=markers(a,n)[0];
+  // Candidates are shown with an outline and a warning in the detail card.
   if(door){
    view='free';manual=true;k=Math.min(Math.max(5,k),Math.max(12,base*22));
    [cx,cy]=door;
@@ -167,7 +170,7 @@ window.setupMainline=function(enter,leave,shared){
    view='free';manual=true;k=clamp(Math.min((w-80)/(X-x),(h-180)/(Y-y)),k,5);
    cx=(x+X)/2;cy=(y+Y)/2+14/k;
   }
-  camera();info(t.i,t.j,n);
+  camera();info(t?.i??-1,j,n);
  }
  const panel=$('Panel');
  panel.onkeydown=e=>{if(e.key==='Escape')e.stopPropagation()};
@@ -178,15 +181,20 @@ window.setupMainline=function(enter,leave,shared){
   $('Title').textContent=a.name+' · 主線攻略';
   $('Advice').textContent=g.tip;
   const sites=window.fogSites[a.id],known=sites.map(([id])=>gates(a,+id.slice(1)).length).filter(Boolean);
-  $('Coverage').textContent=known.length?'本區 '+known.length+' / '+sites.length+' 片迷霧已標入口，共 '+known.reduce((x,y)=>x+y,0)+' 道門。':'本區 '+sites.length+' 片迷霧的門位都待確認。';
+  $('Coverage').textContent='本區 '+sites.length+' 片迷霧 · 錄影對位 '+known.length+' 片'+(known.length?'（'+known.reduce((x,y)=>x+y,0)+' 道門）':'')+(known.length<sites.length?' · 推測 '+(sites.length-known.length)+' 片':'');
   $('Budget').textContent='本段起至本區結束 '+energy(a.steps.slice(t.n))+'　至全程結束 '+energy(legs.slice(curr));
   $('Steps').innerHTML=a.steps.map(s=>{
    const via=s.via?(fast?'↪ '+s.station:'可傳至'+s.station):'';
-   const doors=s.fog.map(n=>'<button class="'+(gates(a,n).length?'known':'')+'" data-door="'+n+'" data-leg="'+s.i+'" title="'+approach(a,n)+'" aria-label="定位迷霧 '+n+'，'+approach(a,n)+'">'+n+'</button>').join('<span>›</span>');
+   const doors=s.fog.map(n=>'<button class="'+(gates(a,n).length?'known':'guessDoor')+'" data-door="'+n+'" data-leg="'+s.i+'" title="'+approach(a,n)+'" aria-label="定位迷霧 '+n+'，'+approach(a,n)+'">'+n+'</button>').join('<span>›</span>');
    return '<section'+(s===t?' class="here"':'')+'><button class="jump" data-leg="'+s.i+'"'+(s===t?' aria-current="step"':'')+'><b>'+(s.n+1)+'　'+label(s)+'</b><span>'+(s.fog.length?energy([s]):'')+'</span></button>'+
     (doors?'<div class="doors">'+doors+'</div>':'')+
     (via||s.hint?'<p>'+[via,s.hint].filter(Boolean).join(' · ')+'</p>':'')+'</section>';
   }).join('');
+  const extra=fog.filter(f=>f.j===t.j&&f.i<0);
+  if(extra.length){
+   const buttons=extra.map(({n})=>'<button class="'+(gates(a,n).length?'known':'guessDoor')+'" data-leg="-1" data-door="'+n+'" aria-label="定位迷霧 '+n+'，'+approach(a,n)+'">'+n+'</button>');
+   $('Steps').innerHTML+='<section><b>其他迷霧</b><div class="doors">'+buttons.join('')+'</div></section>';
+  }
   panel.showModal();panel.scrollTop=0;
  };
  $('Steps').onclick=e=>{
@@ -263,26 +271,54 @@ window.setupMainline=function(enter,leave,shared){
   const escort=areas[t.j].id==='tunnels'&&t.n===3;
   for(const {i,j,n} of fog){
    if(areas[j].id==='tunnels'&&[2,3,4,5,23].includes(n)&&(n===23)!==escort)continue;
-   gates(areas[j],n).forEach(([x,y,d],m)=>{
+   markers(areas[j],n).forEach(([x,y,d,source],m)=>{
     if(Math.abs(x-cx)*k>w/2+28||Math.abs(y-cy)*k>h/2+28)return;
-    doors.push({i,j,n,m,pos:[x,y],d});
+    doors.push({i,j,n,m,pos:[x,y],d,guess:source==='?'});
    });
   }
   if(zoomed){
    const used=[start,end,...doors.map(g=>g.pos)];
    for(const f of [...fog].sort((a,b)=>Number(b.i===curr)-Number(a.i===curr))){
     const {i,j,n,x,y}=f;
-    if(i<0||Math.abs(x-cx)*k>w/2+30||Math.abs(y-cy)*k>h/2+30)continue;
+    const inView=([u,v])=>Math.abs(u-cx)*k<=w/2-12&&Math.abs(v-cy)*k<=h/2-12;
+    // Keep a number beside an on-screen gate if zoom has moved its anchor off screen.
+    let anchor=inView([x,y])?[x,y]:doors.find(g=>g.j===j&&g.n===n&&inView(g.pos))?.pos;
+    if(!anchor){
+     // A large fog can fill the screen even when its gate and original number are outside.
+     const [l,u,r,b]=f.box;
+     const left=Math.max(l,cx-(w/2-16)/k),right=Math.min(r,cx+(w/2-16)/k);
+     const top=Math.max(u,cy-(h/2-16)/k),bottom=Math.min(b,cy+(h/2-16)/k);
+     if(right-left<14/k||bottom-top<14/k)continue;
+     let best=Infinity;
+     for(let X=left+5/k;X<right;X+=3)for(let Y=top+5/k;Y<bottom;Y+=3){
+      const dist=Math.hypot(X-x,Y-y);
+      if(dist<best&&f.inside(X,Y)){best=dist;anchor=[X,Y]}
+     }
+     if(!anchor)continue;
+    }
     if(areas[j].id==='tunnels'&&(n===23)!==(t.j===j&&t.n===3)&&[2,3,4,5,23].includes(n))continue;
     const on=i===curr,rad=on?10:8.5;
     // Keep the original anchor. If a stop covers it, offset just the badge.
-    const original=[x,y];
+    const original=anchor;
     let pos=original;
-    if(used.some(p=>distance(p,original)*k<19)){
-     if(!on&&Math.min(distance(start,original),distance(end,original))*k>=19)continue;
-     const choices=[[21,0],[-21,0],[0,-21],[0,21],[16,-16],[-16,-16],[16,16],[-16,16]];
-     pos=choices.map(([u,v])=>[x+u/k,y+v/k]).find(q=>used.every(p=>distance(p,q)*k>=19));
-     if(!pos){if(!on)continue;pos=original}
+    const gapAt=q=>Math.min(...used.map(p=>distance(p,q)*k),...doors.map(({pos,d})=>{
+     const dx=Math.abs(pos[0]-q[0])*k,dy=Math.abs(pos[1]-q[1])*k;
+     const [along,across]='EW'.includes(d)?[dy,dx]:[dx,dy];
+     return Math.hypot(Math.max(0,along-Math.min(17,2.9*k)),across)+3;
+    }));
+    const available=q=>inView(q)&&gapAt(q)>=20;
+    if(!available(pos)){
+     let best=-Infinity;
+     outer:for(const r of [22,31,42,54,68]){
+      for(let b=0;b<16;b++){
+       const angle=b*Math.PI/8;
+       const q=[anchor[0]+r*Math.cos(angle)/k,anchor[1]+r*Math.sin(angle)/k];
+       if(!inView(q))continue;
+       const gap=gapAt(q);
+       if(gap>best){best=gap;pos=q}
+       if(gap>=20)break outer;
+      }
+     }
      markup+='<path d="M'+original+'L'+pos+'" stroke="#e1cbfd" stroke-width="1.5" pointer-events="none"/>';
     }
     used.push(pos);
@@ -307,12 +343,12 @@ window.setupMainline=function(enter,leave,shared){
     markup+=pin([px,py],'<g data-area="'+j+'"><rect x="'+(-width/2)+'" y="-11" rx="7" width="'+width+'" height="22" fill="'+(j===t.j?'#254e85':'#102339e8')+'" stroke="'+(j===t.j?'#95cfff':'#476584')+'"/><text y="4" fill="#ecffff" font-size="12">'+a.name+'</text></g>');
    }
   }
-  for(const {i,j,n,m,pos,d} of doors){
+  for(const {i,j,n,m,pos,d,guess} of doors){
    const on=i===curr;
    const length=zoomed?clamp(5.8*k,on?14:10,34):clamp(7*k,5,9);
    const width=zoomed?clamp(1.9*k,on?6:4,10):clamp(3*k,2.6,4);
    const rot=d==='E'||d==='W'?90:0;
-   markup+=pin(pos,'<g data-area="'+j+'" data-i="'+i+'" data-n="'+n+'" data-door="'+m+'" class="door" '+(zoomed?'':'pointer-events="none" ')+'transform="rotate('+rot+')"><title>迷霧 '+n+' · '+approach(areas[j],n,m)+'</title><rect x="'+(-length/2-2)+'" y="-9" width="'+(length+4)+'" height="18" fill="transparent"/><rect x="'+(-length/2)+'" y="'+(-width/2)+'" width="'+length+'" height="'+width+'" rx="1" fill="'+(on?'#fff361':'#ffda43')+'" stroke="#39260b" stroke-width="'+(zoomed?1.4:.8)+'"/></g>');
+   markup+=pin(pos,'<g data-area="'+j+'" data-i="'+i+'" data-n="'+n+'" data-door="'+m+'" class="door" '+(zoomed?'':'pointer-events="none" ')+'transform="rotate('+rot+')"><title>迷霧 '+n+' · '+approach(areas[j],n,m)+'</title><rect x="'+(-length/2-2)+'" y="-9" width="'+(length+4)+'" height="18" fill="transparent"/><rect x="'+(-length/2)+'" y="'+(-width/2)+'" width="'+length+'" height="'+width+'" rx="1" fill="'+(guess?'#14354d':on?'#fff361':'#ffda43')+'" stroke="'+(guess?'#9adfee':'#39260b')+'" '+(guess&&zoomed?'stroke-dasharray="3 1.7" ':'')+'stroke-width="'+(zoomed?1.4:.8)+'"/></g>');
   }
   if(fast&&t.via)markup+=pin(start,'<circle r="10" fill="#113355" stroke="#82c9ff" stroke-width="2.5" pointer-events="none"/>');
   markup+=pin(end,'<path pointer-events="none" d="M0 -7L7 0L0 7L-7 0Z" fill="#ff8eab" stroke="#271c32" stroke-width="2"/>');
@@ -412,7 +448,7 @@ window.setupMainline=function(enter,leave,shared){
  $('Plus').onclick=()=>anchoredZoom(1.45);
  $('Minus').onclick=()=>anchoredZoom(1/1.45);
  const fingers=new Map();
- let tap=null,panFrame=0;
+ let tap=null,panFrame=0,lastPins=0;
  function local(e){const b=map.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]}
  map.onwheel=e=>{e.preventDefault();anchoredZoom(Math.exp(-e.deltaY*.002),...local(e))};
  map.onpointerdown=e=>{
@@ -432,7 +468,7 @@ window.setupMainline=function(enter,leave,shared){
    anchoredZoom(distance(p,other)/Math.max(1,distance(prev,other)),...other);
   }else{
    cx-=(p[0]-prev[0])/k;cy-=(p[1]-prev[1])/k;
-   if(!panFrame)panFrame=requestAnimationFrame(()=>{panFrame=0;transform()});
+   if(!panFrame)panFrame=requestAnimationFrame(now=>{panFrame=0;transform();if(now-lastPins>90){pins();lastPins=now}});
   }
  };
  map.onlostpointercapture=map.onpointercancel=e=>{fingers.delete(e.pointerId);tap=null};

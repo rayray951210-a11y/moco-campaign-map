@@ -205,3 +205,14 @@ input[type=checkbox]{width:18px;height:18px;margin:0;flex:none;cursor:pointer}
  #mlRailHead{padding-top:0}
  #mlTools{top:3px}
 }
+
+#huntBadge{color:var(--text);border-color:var(--line);background:var(--panel)}
+#huntBadge:hover{background:var(--surface);border-color:var(--accent)}
+#mlTip #mlMark[aria-pressed=true]{background:#33324f;color:var(--text);border-color:#645a83;box-shadow:none}
+#mlTip #mlMark[aria-pressed=true]:hover{border-color:var(--accent)}
+#bossDialog #zoneInfo>div{display:flex;gap:6px;flex-wrap:wrap}
+@media(max-width:720px){
+ #huntOverlayTools{max-width:calc(100% - 18px)}
+ #huntOverlayTools button{padding-inline:8px}
+ #mlActions button{min-height:40px}
+}

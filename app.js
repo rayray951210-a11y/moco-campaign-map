@@ -22,7 +22,7 @@ function snapshot(){history.push(JSON.stringify({markers,types:prefs.types||[],q
 function changed(){store();render()}
 function undo(){if(!history.length)return;let a=JSON.parse(history.pop());markers=a.markers;prefs.types=a.types;$('quickName').value=prefs.quickName=a.quickName;setQuickColor(a.quickColor);hidden=new Set(a.hidden);$('undo').disabled=!history.length;selectedId=null;setMode('browse');changed();toast('已復原')}
 function setMode(m){mode=m;$('finishMark').hidden=m==='browse';if(m!=='move')movingId=null;$('browse').setAttribute('aria-pressed',String(m==='browse'));$('add').setAttribute('aria-pressed',String(m==='add'));$('map').classList.toggle('placing',m!=='browse');$('modeNote').textContent=m==='add'?'連續標記 · '+(quick()||'未命名'):m==='move'?'點選新位置':''}
-function panel(open){$('panelToggle').textContent=open?'收合':'展開';$('panel').classList.toggle('closed',!open);$('workspace').classList.toggle('panel-open',open);$('panelToggle').setAttribute('aria-expanded',String(open))}
+function panel(open){$('panelToggle').textContent=open?'收合':'展開';$('panelToggle').setAttribute('aria-label',open?'收合面板':'展開面板');$('panel').classList.toggle('closed',!open);$('workspace').classList.toggle('panel-open',open);$('panelToggle').setAttribute('aria-expanded',String(open))}
 const viewport=$('mapViewport'),scene=$('mapScene');
 let anchor=null,panX=0,panY=0;
 function currentFit(r=viewport.getBoundingClientRect()){return Math.min(Math.max(1,r.width)/(W+40),Math.max(1,r.height)/(H+40))}
@@ -30,6 +30,8 @@ function currentFit(r=viewport.getBoundingClientRect()){return Math.min(Math.max
 let queuedView=false,settleView=0,paintedScale=0;
 function paintView(moving){
  if(activeFog)pinCard(activeFog);
+ const boss=$('bossDialog');
+ if(boss.open&&boss.dataset.x)pinCard(boss,boss);
  // Pan the whole prepainted scene together. The viewport and controls never move.
  if(moving&&anchor&&anchor.s===scale&&box.w===anchor.w&&box.h===anchor.h){
   const dx=(anchor.left-box.left)*scale,dy=(anchor.top-box.top)*scale;
@@ -136,8 +138,8 @@ function showFogOutlines(){
   layer.append(node('path',{d,'fill-rule':'evenodd','vector-effect':'non-scaling-stroke'}));
  }
 }
-function pinCard(g){
- const card=$('fogCard'),x=(g.dataset.x-box.left)*scale,y=(g.dataset.y-box.top)*scale;
+function pinCard(g,card=$('fogCard')){
+ const x=(g.dataset.x-box.left)*scale,y=(g.dataset.y-box.top)*scale;
  card.style.visibility=x<0||x>viewport.clientWidth||y<0||y>viewport.clientHeight?'hidden':'visible';
  const W=card.offsetWidth,H=card.offsetHeight;
  card.style.left=clamp(x+W+24<viewport.clientWidth?x+18:x-W-18,6,Math.max(6,viewport.clientWidth-W-6))+'px';
@@ -454,7 +456,7 @@ function details(p){
  const zone=$('zoneInfo'),links=html('div');
  zone.replaceChildren(html('strong','',p.kind===0?'迷霧':p.kind<0?'待核對':'野外'),links);
  for(const t of group){
-  const b=html('button','',t===p?'定位':t.key);b.type='button';
+  const b=html('button','',t===p?'定位':'定位 '+t.key);b.type='button';
   b.onclick=()=>{
    const q=project(t,native,regions);
    $('bossDialog').close();focus(q.x,q.y,8);toast(t.name+' · '+t.key);
@@ -463,17 +465,16 @@ function details(p){
  }
 
  $('bossTitle').textContent=p.name;
- $('bossLoc').textContent=p.region+' · '+p.key+' · 區域座標 ('+p.u+', '+p.v+')';
-
-
-
-
-
- const card=$('bossDialog');
+ $('bossLoc').textContent=p.region+' · '+p.key;
+ const card=$('bossDialog'),q=project(p,native,regions);
  if(!card.open)card.show();
- const q=project(p,native,regions);
- card.style.left=clamp((q.x-box.left)*scale+16,8,Math.max(8,viewport.clientWidth-card.offsetWidth-8))+'px';
- card.style.top=clamp((q.y-box.top)*scale-card.offsetHeight/2,8,Math.max(8,viewport.clientHeight-card.offsetHeight-8))+'px';
+ if(q.x<box.left||q.x>box.left+box.w||q.y<box.top||q.y>box.top+box.h){
+  // A selection in the catalogue can be outside the current viewport.
+  delete card.dataset.x;
+  Object.assign(card.style,{left:'10px',top:'65px',visibility:'visible'});
+ }else{
+  card.dataset.x=q.x;card.dataset.y=q.y;pinCard(card,card);
+ }
 }
 
 let legacy=[],native=[],bossRows=[];
@@ -1050,7 +1051,7 @@ function drawHunt(){
  $('legend').hidden=!!active.length;
  $('workspace').classList.toggle('hunting',!!active.length);
  if(!active.length){return}
- $('huntBadge').textContent=quest?'結束 ×':picked?picked.name+' ×':'清空 ×';
+ $('huntBadge').textContent=quest?'結束任務':'清空選取';
  const layers=new Map();
  for(const row of active){
   const drop=row.drops[0];

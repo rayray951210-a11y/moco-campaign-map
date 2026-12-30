@@ -63,6 +63,43 @@ window.setupMainline=function(enter,leave,shared){
   }
   return safe;
  }
+ // A required stop cannot be cut across. Join two quadratic pairs with
+ // a shared tangent through it, retaining the L marker used by landAt.
+ function throughStop(points,p,x,y,u,v,l,m){
+  const t=owner.get(points),norm=Math.hypot(x+u,y+v);
+  if(!t||norm<.5||norm>1.996)return '';
+  const a=areas[t.j],ok=a.clear??=clearance(a.r);
+  const tx=(x+u)/norm,ty=(y+v)/norm;
+  const nearby=fog.filter(f=>{
+   if(f.j!==t.j||f.i>=0&&f.i<t.i||a.id==='tunnels'&&f.n===23&&t.n!==3)return false;
+   const [L,T,R,B]=f.box;
+   return p[0]+10>=L&&p[0]-10<=R&&p[1]+10>=T&&p[1]-10<=B;
+  });
+  function safe([X,Y]){
+   for(const dx of [-.12,.12])for(const dy of [-.12,.12]){
+    if(!ok(X+dx,Y+dy)||nearby.some(f=>f.inside(X+dx,Y+dy)||f.raw(X+dx,Y+dy)))return false;
+   }
+   return true;
+  }
+  for(let r=Math.min(10,.48*l,.48*m);r>=.65;r*=.7){
+   const at=(dx,dy,s)=>[p[0]+dx*r*s,p[1]+dy*r*s];
+   const start=at(x,y,-1),end=at(u,v,1);
+   const controls=[at(x,y,-.55),at(tx,ty,-.28),at(tx,ty,.28),at(u,v,.55)];
+   const ends=[toward(controls[0],controls[1],.5),p,toward(controls[2],controls[3],.5),end];
+   let from=start,d='L'+start,clear=true;
+   for(let i=0;i<4&&clear;i++){
+    const ctrl=controls[i],to=ends[i],count=Math.ceil(14*r);
+    for(let k=0;k<=count;k++){
+     const s=k/count;
+     if(!safe(toward(toward(from,ctrl,s),toward(ctrl,to,s),s))){clear=false;break}
+    }
+    d+='Q'+ctrl+' '+to+(i===1?'L'+p:'');
+    from=to;
+   }
+   if(clear)return d;
+  }
+  return '';
+ }
  const curves=new WeakMap(),stops=new WeakMap();
  function routeGeometry(points){
   if(curves.has(points))return curves.get(points);
@@ -76,6 +113,8 @@ window.setupMainline=function(enter,leave,shared){
    const u=(r[0]-p[0])/m,v=(r[1]-p[1])/m;
    const dot=x*u+y*v;
    if(fixed.has(i)||dot<-.75){
+    const arc=throughStop(points,p,x,y,u,v,l,m);
+    if(arc){append(arc);continue}
     append('L'+p);
     // SVG paints a self-overlapping stroke only once. Separate passes
     // at reversals for compositing, keeping one continuous motion path.

@@ -1,3 +1,8 @@
+// Display numbers are per area. Do not renumber original coordinates, keys or saves.
+window.campaignOrder=Object.fromEntries(window.mainlineRoutes.map(a=>[a.id,
+ [...a.steps.flatMap(t=>t.fog),...Object.keys(a.optionalCost||{}).map(Number)]
+]));
+window.campaignNumber=(id,key)=>window.campaignOrder[id]?.indexOf(Number(key))+1||key;
 // Native campaign geometry and movement speeds are shared with patrol.
 window.setupMainline=function(enter,leave,shared){
  'use strict';
@@ -40,14 +45,19 @@ window.setupMainline=function(enter,leave,shared){
  // Widen each bend until terrain or an unopened fog blocks it.
  // Locked interaction points and sharp reversals remain exact.
  const owner=new WeakMap();
+ // Only the just-entered fog can contain the current vertex.
+ // Earlier corridors still check this fog until reaching its yellow gate.
+ function atUnlockedFog(f,t,p){
+  return f.i===t.i&&f.inside(...p)&&f.raw(...p);
+ }
  function radiusFor(points,p,x,y,u,v,l,m){
-  let r=Math.min(10,.49*l,.49*m);
+  let r=Math.min(14,.49*l,.49*m);
   const safe=Math.min(r,1.28/Math.hypot(x-u,y-v));
   const t=owner.get(points);
   if(!t||r<=safe)return safe;
   const a=areas[t.j],ok=a.clear??=clearance(a.r);
-  const nearby=fog.filter(f=>{
-   if(f.j!==t.j||f.i>=0&&f.i<t.i||a.id==='tunnels'&&f.n===23&&t.n!==3)return false;
+  const nearby=t.patrol?[]:fog.filter(f=>{
+   if(f.j!==t.j||f.i>=0&&f.i<t.i||atUnlockedFog(f,t,p)||a.id==='tunnels'&&f.n===23&&t.n!==3)return false;
    const [L,T,R,B]=f.box;
    return p[0]+r>=L&&p[0]-r<=R&&p[1]+r>=T&&p[1]-r<=B;
   });
@@ -67,13 +77,13 @@ window.setupMainline=function(enter,leave,shared){
  // a shared tangent through it, retaining the L marker used by landAt.
  function throughStop(points,p,x,y,u,v,l,m){
   const t=owner.get(points),norm=Math.hypot(x+u,y+v);
-  if(!t||norm<.5||norm>1.996)return '';
+  if(!t||norm<.09||norm>1.996)return '';
   const a=areas[t.j],ok=a.clear??=clearance(a.r);
   const tx=(x+u)/norm,ty=(y+v)/norm;
-  const nearby=fog.filter(f=>{
-   if(f.j!==t.j||f.i>=0&&f.i<t.i||a.id==='tunnels'&&f.n===23&&t.n!==3)return false;
+  const nearby=t.patrol?[]:fog.filter(f=>{
+   if(f.j!==t.j||f.i>=0&&f.i<t.i||atUnlockedFog(f,t,p)||a.id==='tunnels'&&f.n===23&&t.n!==3)return false;
    const [L,T,R,B]=f.box;
-   return p[0]+10>=L&&p[0]-10<=R&&p[1]+10>=T&&p[1]-10<=B;
+   return p[0]+13>=L&&p[0]-13<=R&&p[1]+13>=T&&p[1]-13<=B;
   });
   function safe([X,Y]){
    for(const dx of [-.12,.12])for(const dy of [-.12,.12]){
@@ -81,10 +91,10 @@ window.setupMainline=function(enter,leave,shared){
    }
    return true;
   }
-  for(let r=Math.min(10,.48*l,.48*m);r>=.65;r*=.7){
+  for(let r=Math.min(t.patrol?6:13,.48*l,.48*m);r>=.65;r*=.7){
    const at=(dx,dy,s)=>[p[0]+dx*r*s,p[1]+dy*r*s];
    const start=at(x,y,-1),end=at(u,v,1);
-   const controls=[at(x,y,-.55),at(tx,ty,-.28),at(tx,ty,.28),at(u,v,.55)];
+   const controls=[at(x,y,-.55),at(tx,ty,-.42),at(tx,ty,.42),at(u,v,.55)];
    const ends=[toward(controls[0],controls[1],.5),p,toward(controls[2],controls[3],.5),end];
    let from=start,d='L'+start,clear=true;
    for(let i=0;i<4&&clear;i++){
@@ -109,6 +119,7 @@ window.setupMainline=function(enter,leave,shared){
   for(let i=1;i<points.length-1;i++){
    const p=points[i],q=points[i-1],r=points[i+1];
    const l=distance(p,q),m=distance(p,r);
+   if(!l||!m){append('L'+p);continue}
    const x=(p[0]-q[0])/l,y=(p[1]-q[1])/l;
    const u=(r[0]-p[0])/m,v=(r[1]-p[1])/m;
    const dot=x*u+y*v;
@@ -128,6 +139,17 @@ window.setupMainline=function(enter,leave,shared){
   const value={path:start+d,parts};
   curves.set(points,value);return value;
  }
+ // The search planner measures coverage on its original polylines.
+ // Interpolate each waypoint without altering the planner or cutting corners.
+ window.patrolCurve=(id,points)=>{
+  const j=areas.findIndex(a=>a.id===id);
+  if(j<0||points.length<3)return 'M'+points.join('L');
+  if(!curves.has(points)){
+   owner.set(points,{j,patrol:true});
+   stops.set(points,new Set(points.map((p,i)=>i)));
+  }
+  return routeGeometry(points).path;
+ };
  function rounded(points){return routeGeometry(points).path}
  let curr=0,fast=true,rate=3,frame=0,progress=0,built=false,track,len=0;
  let view='world',k=1,cx=487,cy=528,w=0,h=0,base=.5,focusArea=-1;
@@ -167,6 +189,21 @@ window.setupMainline=function(enter,leave,shared){
  const groups=areas.map(a=>[a.steps.flatMap(s=>s.fog),Object.keys(a.optionalCost||{}).map(Number)]);
  const prices=areas.map(a=>Object.assign({},a.optionalCost,...a.steps.map(t=>t.cost)));
  const ids=groups.map(g=>g.flat());
+ const number=(j,n)=>window.campaignNumber(areas[j].id,n);
+ // Translate only location references. Keep quest amounts, energy and ratios intact.
+ function localHint(a,text){
+  const refs={
+   edge:['11、12','11 → 12 → 13','10、16、24','進 13','去 15','完 16','從 4'],
+   ruins:['7 號','13、19、22','23 號','19 號'],
+   tunnels:['23 號','2 至 5','8 號','進 10','進 24、14','進 24','進 14','出現 23','24、14'],
+   garden:['進 5','4 左','4 西','8、9','進 10','進 16','進 20','進 26','5、10、16、20','24 → 25 → 26'],
+   idols:['過 17','18、19','去 21','12、21','開 1','7 號','進 9','到 22','17、18','到 19'],
+   cave:['穿過 2','3、4','在 11','進 13','開 12','1 號','開 16','18 → 21','進 1','打了 20','跳過 20'],
+   vapor:['進 1','進 3','進 2']
+  }[a.id];
+  if(!refs||!text)return text;
+  return text.replace(new RegExp(refs.join('|'),'g'),phrase=>phrase.replace(/\d+/g,n=>window.campaignNumber(a.id,n)));
+ }
  const limits=areas.map(a=>window.areaDiscovery[a.id]);
  function cleanProfile(p){
   if(!p||typeof p.name!=='string'||!p.zones||typeof p.zones!=='object')throw Error('Invalid profile');
@@ -250,10 +287,12 @@ window.setupMainline=function(enter,leave,shared){
   const active=document.activeElement?.dataset?.key;
   $('Profile').replaceChildren(...db.slots.map((s,i)=>new Option(s.name,i)));
   $('Profile').value=db.active;
+  $('Up').disabled=db.active===0;
+  $('Down').disabled=db.active>=db.slots.length-1;
   $('Percent').textContent=p.pct+'%';
   $('Meter').max=p.total;$('Meter').value=p.current;
   $('Count').textContent=p.current+' / '+p.total+' 項';
-  $('Go').textContent=next==null?'已全開':'定位 '+next+' 號';
+  $('Go').textContent=next==null?'已全開':'定位 '+number(j,next)+' 號';
   $('Go').disabled=next==null;
   $('Remain').innerHTML='<span>主線 <b class="energy">'+left(j,groups[j][0])+'</b></span><span>全開 <b class="energy">'+left(j,ids[j])+'</b></span>';
   const all=ids.reduce((s,ns,i)=>s+left(i,ns),0);
@@ -261,8 +300,8 @@ window.setupMainline=function(enter,leave,shared){
   $('Checklist').innerHTML=groups[j].map((ns,g)=>{
    if(!ns.length)return '';
    const todo=pending(j,ns),list=$('Only').checked?todo:ns;
-   const buttons=list.map(n=>'<button data-key="n'+n+'" data-fog="'+n+'" aria-pressed="'+opened(j,n)+'" aria-label="迷霧 '+n+'，體力 '+prices[j][n]+'"><b>'+n+'</b><small class="energy">'+(opened(j,n)?'已開':prices[j][n])+'</small></button>').join('');
-   return '<section><div class="bookRow"><span>'+['主線','其他'][g]+'　'+(ns.length-todo.length)+' / '+ns.length+'</span><button data-key="g'+g+'" data-group="'+g+'">'+(todo.length?'全選':'取消全選')+'</button></div><div class="fogChecks">'+buttons+'</div></section>';
+   const buttons=list.map(n=>'<button data-key="n'+n+'" data-fog="'+n+'" aria-pressed="'+opened(j,n)+'" aria-label="迷霧 '+number(j,n)+'，體力 '+prices[j][n]+'"><b>'+number(j,n)+'</b><small class="energy">'+(opened(j,n)?'已開':prices[j][n])+'</small></button>').join('');
+   return '<section><div class="bookRow"><span>'+['主線','支線'][g]+'　'+(ns.length-todo.length)+' / '+ns.length+'</span><button data-key="g'+g+'" data-group="'+g+'">'+(todo.length?'全選':'取消全選')+'</button></div><div class="fogChecks">'+buttons+'</div></section>';
   }).join('');
   $('Counters').innerHTML=Object.entries(types).map(([f,title])=>{
    const cap=limits[j][f];if(!cap)return '';
@@ -279,29 +318,67 @@ window.setupMainline=function(enter,leave,shared){
   const j=bookArea,n=Number(btn.dataset.fog);
   if(n){mark(j,[n],!opened(j,n));return}
   const ns=groups[j][+btn.dataset.group],on=!!pending(j,ns).length;
-  if(confirm(areas[j].name+' · '+['主線','其他'][btn.dataset.group]+'，'+(on?'整組標為已開？':'取消這組所有勾選？')))mark(j,ns,on);
+  if(confirm(areas[j].name+' · '+['主線','支線'][btn.dataset.group]+'，'+(on?'整組標為已開？':'取消這組所有勾選？')))mark(j,ns,on);
  };
  $('Counters').onclick=e=>{
   const {field,delta}=e.target.dataset;if(!field)return;
   const z=zone(bookArea);z[field]=clamp(z[field]+Number(delta),0,limits[bookArea][field]);if(field==='stations')delete z.enabled;save();if(field==='stations')refreshPaths();
  };
- function nameSlot(initial,skip=-1){
-  const name=prompt('存檔名稱',initial)?.trim().slice(0,24);
-  if(!name)return;
-  if(db.slots.some((a,i)=>i!==skip&&a.name===name))return alert('已有同名存檔，請換個名稱。');
+ let editMode='',draft=null;
+ function cancelSlot(){
+  $('Edit').hidden=true;$('AccountTools').hidden=false;$('Error').textContent='';
+  $('AddProfile').disabled=false;editMode='';draft=null;
+ }
+ function unusedName(prefix){
+  let i=2,name=prefix;
+  while(db.slots.some(p=>p.name===name))name=prefix.slice(0,18)+' '+i++;
   return name;
  }
- $('Profile').onchange=()=>{db.active=+$('Profile').value;save();refreshPaths()};
- $('AddProfile').onclick=()=>{
-  const name=nameSlot('存檔 '+(db.slots.length+1));if(!name)return;
-  db.active=db.slots.push(fresh(name))-1;save();refreshPaths();
+ function editSlot(mode,copy=null){
+  editMode=mode;draft=copy;
+  const remove=mode==='delete',field=$('SlotName');
+  $('Edit').hidden=false;$('AccountTools').hidden=true;$('AddProfile').disabled=true;
+  $('Error').textContent='';field.hidden=remove;
+  $('Question').hidden=!remove;
+  $('Question').textContent=remove?'刪除「'+account().name+'」的進度？':'';
+  $('Apply').textContent=remove?'確認刪除':mode==='new'?'新增':mode==='import'?'匯入':'儲存';
+  $('Apply').className=remove?'danger':'primary';
+  if(!remove){
+   field.value=mode==='rename'?account().name:copy?unusedName(copy.name.slice(0,19)+' 副本'):unusedName('存檔 '+(db.slots.length+1));
+   field.focus({preventScroll:true});field.select();
+  }
+ }
+ function switchSlot(){
+  cancelSlot();dismiss();save();refreshPaths();
+ }
+ $('Profile').onchange=()=>{db.active=+$('Profile').value;switchSlot()};
+ $('AddProfile').onclick=()=>editSlot('new');
+ $('Rename').onclick=()=>editSlot('rename');
+ $('Delete').onclick=()=>editSlot('delete');
+ $('Cancel').onclick=cancelSlot;
+ $('Edit').onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();cancelSlot()}};
+ $('Edit').onsubmit=e=>{
+  e.preventDefault();if(!editMode)return;
+  const name=$('SlotName').value.trim().slice(0,24);
+  if(editMode==='delete'){
+   db.slots.splice(db.active,1);
+   if(!db.slots.length)db.slots.push(fresh('我的進度'));
+   db.active=Math.min(db.active,db.slots.length-1);
+  }else{
+   const taken=db.slots.some((p,i)=>p.name===name&&(editMode!=='rename'||i!==db.active));
+   if(!name||taken){$('Error').textContent=taken?'存檔名稱重複':'請輸入存檔名稱';return}
+   if(editMode==='rename'){account().name=name;cancelSlot();save();return}
+   const slot=draft||fresh(name);slot.name=name;
+   db.active=db.slots.push(slot)-1;
+  }
+  switchSlot();
  };
- $('Rename').onclick=()=>{const name=nameSlot(account().name,db.active);if(name){account().name=name;save()}};
- $('Delete').onclick=()=>{
-  if(!confirm('刪除「'+account().name+'」的全部探索進度？此操作無法復原。'))return;
-  db.slots.splice(db.active,1);if(!db.slots.length)db.slots.push(fresh('我的進度'));
-  db.active=0;save();refreshPaths();
- };
+ function moveSlot(delta){
+  const i=db.active,k=i+delta;
+  if(k<0||k>=db.slots.length)return;
+  [db.slots[i],db.slots[k]]=[db.slots[k],db.slots[i]];db.active=k;save();
+ }
+ $('Up').onclick=()=>moveSlot(-1);$('Down').onclick=()=>moveSlot(1);
  $('Backup').onclick=()=>{
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([JSON.stringify({format:saveKey,profile:account()})],{type:'application/json'}));
@@ -313,12 +390,11 @@ window.setupMainline=function(enter,leave,shared){
   try{
    if(file.size>100000)throw Error();
    const obj=JSON.parse(await file.text());if(obj.format!==saveKey)throw Error();
-   const slot=cleanProfile(obj.profile),name=nameSlot(slot.name.slice(0,20)+' 副本');if(!name)return;
-   slot.name=name;db.active=db.slots.push(slot)-1;save();refreshPaths();
-  }catch{alert('無法讀取，請選擇戰役進度匯出的 JSON 檔。')}
+   editSlot('import',cleanProfile(obj.profile));
+  }catch{$('Error').textContent='請選擇戰役進度匯出的 JSON 檔。'}
  };
  window.addEventListener('storage',e=>{
-  if(e.key===saveKey&&e.newValue){try{db=loadBook(e.newValue);refreshProgress();refreshPaths()}catch{}}
+  if(e.key===saveKey&&e.newValue){try{cancelSlot();db=loadBook(e.newValue);refreshProgress();refreshPaths()}catch{}}
  });
  function build(){
   if(built)return;
@@ -395,7 +471,7 @@ window.setupMainline=function(enter,leave,shared){
  const markers=(a,n)=>gates(a,n).length?gates(a,n):guesses(a,n);
  const side={N:'北',E:'東',S:'南',W:'西'};
  function approach(a,n,m=0){
-  const list=gates(a,n),note=window.mainlineGuide[a.id].doors?.[n];
+  const list=gates(a,n),note=localHint(a,window.mainlineGuide[a.id].doors?.[n]);
   if(!list.length)return [guesses(a,n).length?side[guesses(a,n)[0][2]]+'側推測入口，門位待確認':'門位待確認',note].filter(Boolean).join(' · ');
   const names=list.map(([x,y,d])=>side[d]);
   let name=names[m]+'側';
@@ -426,6 +502,7 @@ window.setupMainline=function(enter,leave,shared){
   selected=null;$('Tip').hidden=true;
  }
  function showPane(progressMode){
+  if(!progressMode&&!book.hidden)cancelSlot();
   book.hidden=!progressMode;panel.hidden=progressMode;
   pressed($('Guide'),!progressMode);pressed($('Progress'),progressMode);
   bookArea=legs[curr].j;
@@ -450,18 +527,17 @@ window.setupMainline=function(enter,leave,shared){
   const ports=a.steps.flatMap(jumps).map(o=>'<circle cx="'+o.path[0][0]+'" cy="'+o.path[0][1]+'" r="2.6" fill="#252350" stroke="#80ffff" stroke-width="1.6"/>').join('');
   return '<svg class="mlMini" aria-hidden="true" viewBox="'+[x-pad,y-pad,X-x+2*pad,Y-y+2*pad].join(' ')+'">'+land+clouds+traces+ports+'</svg>';
  }
- function sequence(t){
-  const items=[];
-  for(let i=0;i<=t.fog.length;i++){
-   const counts=new Map();
-   for(const o of jumps(t))if(o.after===i)counts.set(o.name,(counts.get(o.name)||0)+1);
-   for(const [name,count] of counts)items.push('<span class="transfer">'+name+(count>1?' ×'+count:'')+'</span>');
-   if(i<t.fog.length){
-    const n=t.fog[i];
-    items.push('<span class="num'+(opened(t.j,n)?' done':'')+'">'+n+'</span>');
-   }
-  }
-  return items.join('');
+ function groupTiles(t){
+  const via=jumps(t).map(o=>o.name).join('、');
+  const short={edge:['往東'],ruins:['交電池','往北'],tunnels:['回報','交槍頭'],garden:['接狩獵'],idols:['往東北'],cave:['交寶珠','西北站','中央站','往南']};
+  const a=areas[t.j],k=a.steps.filter(s=>s.i<t.i&&!s.fog.length).length;
+  const action=short[a.id]?.[k]||'任務';
+  const title=label(t)+(via?' · '+via:'');
+  const tiles=t.fog.map(n=>{
+   const done=opened(t.j,n),num=number(t.j,n);
+   return '<span class="fogTile'+(done?' opened':'')+'"><b>'+num+'</b><small class="energy">'+(done?'已開':prices[t.j][n])+'</small></span>';
+  }).join('');
+  return '<button class="fogGroup'+(tiles?'':' checkpoint')+'" data-leg="'+t.i+'" aria-pressed="'+(t.i===curr)+'" title="'+title+'" aria-label="'+title+(tiles?'，迷霧 '+t.fog.map(n=>number(t.j,n)).join('、')+'，體力 '+left(t.j,t.fog):'')+'">'+(tiles||action)+'</button>';
  }
  function renderGuide(){
   const t=legs[curr],j=t.j,a=areas[j],z=zone(j),data=transfers[a.id];
@@ -471,21 +547,20 @@ window.setupMainline=function(enter,leave,shared){
   $('Overview').innerHTML=overview(a);
   $('CountFog').textContent='主線迷霧　'+(ns.length-todo.length)+' / '+ns.length;
   $('GoNext').disabled=next==null;
-  $('GoNext').textContent=next==null?'已全開':'定位 '+next+' 號';
+  $('GoNext').textContent=next==null?'已全開':'定位 '+number(j,next)+' 號';
   $('GoNext').onclick=()=>locateFog(j,next);
-  $('Steps').innerHTML=a.steps.map(s=>{
-   const route=sequence(s),cost=left(j,s.fog);
-   return '<button data-leg="'+s.i+'" class="mlRow" aria-pressed="'+(s.i===curr)+'"><span class="serial">'+String(s.n+1).padStart(2,'0')+'</span><span class="mlTitle">'+label(s)+'</span>'+
-    (s.fog.length?'<b class="'+(cost?'energy':'cleared')+'">'+(cost||'已開')+'</b>':'')+
-    (route?'<span class="sequence">'+route+'</span>':'')+'</button>';
-  }).join('');
+  $('Steps').innerHTML=a.steps.map(groupTiles).join('');
+  $('Objective').textContent=label(t);
+  $('GroupCost').textContent=t.fog.length?left(j,t.fog):'';
+  const via=jumps(t).map(o=>(o.after?number(j,t.fog[o.after-1])+' 號後':'')+'傳送至'+o.name);
+  $('Via').textContent=via.join('、');
   $('StationBox').hidden=!data.names.length;
   $('Mode').textContent=!fast?'步行':z.enabled?'手動 '+z.enabled.length+'/'+data.names.length:'自動';
   $('Stations').innerHTML='<button data-mode="walk" aria-pressed="'+!fast+'">步行</button><button data-mode="auto" aria-pressed="'+(fast&&!z.enabled)+'">自動</button>'+
     data.names.map((name,k)=>'<button data-mode="'+k+'" aria-pressed="'+(fast&&!!z.enabled?.includes(k))+'">'+name+'</button>').join('');
-  $('Advice').textContent=window.mainlineGuide[a.id].tip;
-  $('Hints').innerHTML=a.steps.filter(s=>s.hint).map(s=>'<p>'+(s.n+1)+' · '+s.hint+'</p>').join('');
-  if(shown!==j){shown=j;panel.scrollTop=0}
+  $('Advice').textContent=localHint(a,window.mainlineGuide[a.id].tip);
+  $('Hints').innerHTML=a.steps.filter(s=>s.hint).map(s=>'<p>'+(s.n+1)+' · '+localHint(a,s.hint)+'</p>').join('');
+  if(shown!==j){shown=j;$('Scroll').scrollTop=0}
  }
  $('Steps').onclick=e=>{
   const b=e.target.closest('[data-leg]');
@@ -596,9 +671,9 @@ window.setupMainline=function(enter,leave,shared){
   const door=markers(a,n)[m]||markers(a,n)[0];
   selected={j,n,anchor:anchor||door||[f.x,f.y]};
   $('Tip').hidden=false;
-  $('Name').textContent='迷霧 '+n;
+  $('Name').textContent='迷霧 '+number(j,n);
   $('Price').textContent=prices[j][n]??'？';
-  $('Detail').textContent=[a.name,i>=0?'主線':'其他',approach(a,n,m).replace(/（.*$/,'')].join(' · ');
+  $('Detail').textContent=[a.name,i>=0?'主線':'支線',approach(a,n,m).replace(/（.*$/,'')].join(' · ');
   $('DoorSpot').disabled=!door;
   $('DoorSpot').title='定位入口';
   $('DoorSpot').onclick=()=>{if(door){selected.anchor=door;focusSpot(door)}};
@@ -661,7 +736,7 @@ window.setupMainline=function(enter,leave,shared){
     const original=anchor;
     if(hasCore(f)&&inView([x,y])&&(on||selected?.j===j&&selected.n===n&&!$('Tip').hidden)){
      used.push([x,y]);
-     markup+=pin([x,y],'<g data-area="'+j+'" data-i="'+i+'" data-n="'+n+'"><title>推估樞紐 '+n+'</title><path d="M0 -10L7 -2 0 10 -7 -2Z" fill="#6bf7ff" stroke="#282059" stroke-width="2.3"/><path d="M0 -8L0 6 -5 -2Z" fill="white"/></g>');
+     markup+=pin([x,y],'<g data-area="'+j+'" data-i="'+i+'" data-n="'+n+'"><title>推估樞紐 '+number(j,n)+'</title><path d="M0 -10L7 -2 0 10 -7 -2Z" fill="#6bf7ff" stroke="#282059" stroke-width="2.3"/><path d="M0 -8L0 6 -5 -2Z" fill="white"/></g>');
     }
     let pos=original;
     const gapAt=q=>Math.min(...used.map(p=>distance(p,q)*k),...doors.map(({pos,d})=>{
@@ -686,7 +761,7 @@ window.setupMainline=function(enter,leave,shared){
     }
     used.push(pos);
     const done=opened(j,n);
-    markup+=pin(pos,'<g data-i="'+i+'" data-area="'+j+'" data-n="'+n+'"><circle r="12" fill="transparent"/><circle r="'+rad+'" fill="'+(done?'#135846':on?'#f2defe':'#4e3674')+'" stroke="'+(done?'#7df3c1':on?'#fff':'#d5bbff')+'" stroke-width="1.3"/><text y="4" font-size="'+(on?13:11)+'" fill="'+(done?'#dcfff2':on?'#38194e':'#f4eaff')+'">'+n+'</text>'+(done?'<path d="M4 -9l2.5 2.5L11 -12" fill="none" stroke="#84ffcf" stroke-width="2.5"/>':'')+'</g>');
+    markup+=pin(pos,'<g data-i="'+i+'" data-area="'+j+'" data-n="'+n+'"><circle r="12" fill="transparent"/><circle r="'+rad+'" fill="'+(done?'#135846':on?'#f2defe':'#4e3674')+'" stroke="'+(done?'#7df3c1':on?'#fff':'#d5bbff')+'" stroke-width="1.3"/><text y="4" font-size="'+(on?13:11)+'" fill="'+(done?'#dcfff2':on?'#38194e':'#f4eaff')+'">'+number(j,n)+'</text>'+(done?'<path d="M4 -9l2.5 2.5L11 -12" fill="none" stroke="#84ffcf" stroke-width="2.5"/>':'')+'</g>');
    }
   }else{
    const used=[];
@@ -712,7 +787,7 @@ window.setupMainline=function(enter,leave,shared){
    const length=zoomed?clamp(5.8*k,on?14:10,34):clamp(7*k,5,9);
    const width=zoomed?clamp(1.9*k,on?6:4,10):clamp(3*k,2.6,4);
    const rot=d==='E'||d==='W'?90:0;
-   markup+=pin(pos,'<g data-area="'+j+'" data-i="'+i+'" data-n="'+n+'" data-door="'+m+'" class="door" '+(zoomed?'':'pointer-events="none" ')+'transform="rotate('+rot+')"><title>迷霧 '+n+' · '+approach(areas[j],n,m)+'</title><rect x="'+(-length/2-2)+'" y="-9" width="'+(length+4)+'" height="18" fill="transparent"/><rect x="'+(-length/2)+'" y="'+(-width/2)+'" width="'+length+'" height="'+width+'" rx="1" fill="'+(guess?'#14354d':on?'#fff361':'#ffda43')+'" stroke="'+(guess?'#9adfee':'#39260b')+'" '+(guess&&zoomed?'stroke-dasharray="3 1.7" ':'')+'stroke-width="'+(zoomed?1.4:.8)+'"/></g>');
+   markup+=pin(pos,'<g data-area="'+j+'" data-i="'+i+'" data-n="'+n+'" data-door="'+m+'" class="door" '+(zoomed?'':'pointer-events="none" ')+'transform="rotate('+rot+')"><title>迷霧 '+number(j,n)+' · '+approach(areas[j],n,m)+'</title><rect x="'+(-length/2-2)+'" y="-9" width="'+(length+4)+'" height="18" fill="transparent"/><rect x="'+(-length/2)+'" y="'+(-width/2)+'" width="'+length+'" height="'+width+'" rx="1" fill="'+(guess?'#14354d':on?'#fff361':'#ffda43')+'" stroke="'+(guess?'#9adfee':'#39260b')+'" '+(guess&&zoomed?'stroke-dasharray="3 1.7" ':'')+'stroke-width="'+(zoomed?1.4:.8)+'"/></g>');
   }
   for(const o of jumps(t))markup+=pin(o.path[0],'<g pointer-events="none"><circle r="10" fill="#113355" stroke="#66f6f3" stroke-width="2"/><path d="M3 -6L-4 1H2L-3 7" fill="none" stroke="#80fffc" stroke-width="2.3"/></g>');
   markup+=pin(end,'<path pointer-events="none" d="M0 -7L7 0L0 7L-7 0Z" fill="#ff8eab" stroke="#271c32" stroke-width="2"/>');
@@ -756,7 +831,7 @@ window.setupMainline=function(enter,leave,shared){
   $('Time').textContent=clockText(progress*seconds)+' / '+clockText(seconds);
  }
  function pause(){
-  cancelAnimationFrame(frame);frame=0;$('Play').textContent='▶';$('Play').setAttribute('aria-label','播放');
+  cancelAnimationFrame(frame);frame=0;$('Play').setAttribute('aria-label','播放');
  }
  function choose(i,mode='keep'){
   dismiss();preview=null;
@@ -795,7 +870,7 @@ window.setupMainline=function(enter,leave,shared){
   if(frame){pause();return}
   if(curr===legs.length-1&&progress===1)choose(0);
   preview=null;dismiss();manual=false;last=performance.now();
-  $('Play').textContent='Ⅱ';$('Play').setAttribute('aria-label','暫停');frame=requestAnimationFrame(tick);
+  $('Play').setAttribute('aria-label','暫停');frame=requestAnimationFrame(tick);
  };
  $('Seek').oninput=()=>{pause();preview=null;bridge=null;hold=0;progress=+$('Seek').value/1000;position()};
  $('Rate').onclick=()=>{rate=playRates[(playRates.indexOf(rate)+1)%playRates.length];sync();persist()};
@@ -876,7 +951,7 @@ window.setupMainline=function(enter,leave,shared){
  const params=new URLSearchParams(location.search);
  if(params.get('story')==='1'){
   show();
-  const a=areas.find(a=>a.id===params.get('area')),n=Number(params.get('fog'));
+  const a=areas.find(a=>a.id===params.get('area')),n=a&&params.has('no')?window.campaignOrder[a.id][+params.get('no')-1]:Number(params.get('fog'));
   const t=a?.steps.find(t=>t.fog.includes(n));
   if(t)focusDoor(t,n);
   else if(a){

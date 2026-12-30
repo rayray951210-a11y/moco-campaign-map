@@ -2,7 +2,15 @@
 
 [正式站主線](https://rayray951210-a11y.github.io/moco-campaign-map/?story=1) · [正式路線資料](../mainline-data.js) · [其他研究](README.md)
 
-本頁整理至 v0.19.1。新對話先讀本頁，再對照 main 最新資料。早期獨立 HTML 的最後一版是 r11，後續修正以正式站為準。
+本頁整理至 v0.20.0。新對話先讀本頁，再對照 main 最新資料。早期獨立 HTML 的最後一版是 r11，後續修正以正式站為準。
+
+## v0.20.0 迷霧序號與存檔
+
+v0.20.0 [青翠廢墟](https://rayray951210-a11y.github.io/moco-campaign-map/?story=1&area=ruins) 依解鎖順序分組，主線 1–15，支線 16–21。進度頁頂端可改名、移動或刪除存檔。舊連結保留原地點，以下歷史紀錄沿用原始編號。
+
+讀取新編號請用 window.campaignOrder[area][no-1] 轉回原始鍵。反查用 window.campaignNumber(area, key)。舊網址 fog= 和所有資料檔、進度與備份沿用原始鍵。新網址用 [青翠廢墟 12 號](https://rayray951210-a11y.github.io/moco-campaign-map/?story=1&area=ruins&no=12) 的 no=，即原始 23。修訂攻略文字時同步檢查 localHint 的地點引用。
+
+巡圖規劃仍用原始折線計算雷達覆蓋與距離。畫面及播放曲線保留轉折點，主線會依照前後地形、未開迷霧與樞紐位置調整曲率。極小螢幕保留主圖，收起重複的縮圖。
 
 ## v0.19.1 整區路線與定點選取
 

@@ -1,6 +1,8 @@
 # mo.co 戰役地圖 · 五大支柱
 
-**[主線交接 · v0.19.1](research/mainline-handoff.md)**　11 區任務索引、玩家校正的入口與解鎖條件、錄影查證與網站維護。新對話處理主線時先讀這份。
+**[主線交接 · v0.20.0](research/mainline-handoff.md)**　11 區任務索引、玩家校正的入口與解鎖條件、錄影查證與網站維護。新對話處理主線時先讀這份。
+
+v0.20.0 [青翠廢墟](https://rayray951210-a11y.github.io/moco-campaign-map/?story=1&area=ruins) 依解鎖順序分組，主線 1–15，支線 16–21。進度頁頂端可改名、移動或刪除存檔。舊連結保留原地點，以下歷史紀錄沿用原始編號。
 
 v0.19.1 [精靈洞穴路線](https://rayray951210-a11y.github.io/moco-campaign-map/?story=1&area=cave) 可看整區路線、各段順序與剩餘體力。選路段只換高亮，按「定位」才對準該路段。點迷霧只在圖上顯示小卡，黃條是入口，青色菱形是推估樞紐。
 

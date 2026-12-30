@@ -161,7 +161,7 @@ function inspectFog(g){
  const {src,entries}=g.site,d=g.site.d||fogOutline(g);
  $('fogArea').replaceChildren(node('path',{d,fill:'#c57eff','fill-opacity':.46,'fill-rule':'evenodd',stroke:'#ffdbff','stroke-width':2,'vector-effect':'non-scaling-stroke'}));
  $('fogArea').append(node('circle',{cx:g.dataset.x,cy:g.dataset.y,r:12*clamp(1/scale,.1,1.3),fill:'none',stroke:'#fff','stroke-width':2,'vector-effect':'non-scaling-stroke'}));
- $('fogTitle').textContent=src.name+' · 迷霧 '+g.site.key.slice(1);
+ $('fogTitle').textContent=src.name+' · 迷霧 '+window.campaignNumber(src.id,g.site.key.slice(1));
  const box=$('fogContent');box.replaceChildren();
  for(const [en,entry] of entries){
   const row={en,drops:window.huntData.drops.filter(d=>d[2].includes(en))};
@@ -186,7 +186,7 @@ function drawFogSites(){
    for(const p of bossRows)if(p.id===src.id&&p.kind===0&&p.key.startsWith(key+'b'))entries.set(p.en,{name:p.name,boss:p});
    for(const [en,zones] of Object.entries(window.huntData.rooms))if(zones[src.id]?.some(r=>r.id===room))entries.set(en,{name:localNames[en]});
    for(const special of window.huntData.specialLoot)if(special.sources.some(q=>q.zone===src.id&&q.fog===room))entries.set(special.id,{name:'考古學家',special});
-   const title=[src.name,'迷霧',...Array.from(entries.values(),e=>e.name)].join(' · ');
+   const title=[src.name,'迷霧 '+window.campaignNumber(src.id,key.slice(1)),...Array.from(entries.values(),e=>e.name)].join(' · ');
    const g=node('g',{'data-fog':key,'data-x':a+(u-x)*(A-a)/(X-x),'data-y':b+(v-y)*(B-b)/(Y-y),tabindex:0,role:'button','aria-label':title});
    g.site={src,dst,key,entries};
    g.append(node('title',{},title),node('circle',{r:9,fill:entries.size?'#9036c4':'#442b71',stroke:entries.size?'#ffe794':'#efcaff','stroke-width':entries.size?2.5:1.5}),node('path',{d:'M-5 -3H2M-3 0H5M-5 3H3',stroke:'#f5deff','stroke-width':2,'stroke-linecap':'round'}));
@@ -1437,6 +1437,7 @@ function clockText(seconds){
 function initTimeline(speed){
  // Offsets use two SVG units per tile. A teleport consumes time at the same scale.
  sweep.seconds=sweep.len/(2*speed);
+ for(const l of sweep.legs)l.ink=l.d?l.done.getTotalLength():0;
  $('playRate').hidden=$('playSweep').hidden=$('sweepSlider').hidden=$('sweepPosition').hidden=!sweep.len;
  $('playSweep').disabled=$('sweepSlider').disabled=!sweep.len;
  showProgress(0,0);
@@ -1455,7 +1456,7 @@ function showProgress(f,selectedLeg){
   const l=legs[i],walk=clamp(pos-l.offset,0,l.d);
   if(pos>=l.offset)active=i;
   if(l.drawn!==walk){
-   l.done.setAttribute('stroke-dasharray',walk+' '+(l.d+1));
+   l.done.setAttribute('stroke-dasharray',(l.d?walk/l.d*l.ink:0)+' '+(l.ink+1));
    l.drawn=walk;
   }
  }
@@ -1470,13 +1471,8 @@ function showProgress(f,selectedLeg){
   $('nextLeg').disabled=!legs.slice(active+1).some(l=>l.button);
   sweep.active=active;
  }
- const {pts,offset}=legs[active];
- let left=Math.max(0,pos-offset),[x,y]=pts[0];
- for(let i=1;i<pts.length;i++){
-  const [u,v]=pts[i],d=Math.hypot(u-x,v-y);
-  if(d>0&&left<=d){x+=(u-x)*left/d;y+=(v-y)*left/d;break}
-  left-=d;x=u;y=v;
- }
+ const {pts,offset,d,done,ink}=legs[active];
+ const {x,y}=d?done.getPointAtLength(clamp((pos-offset)/d,0,1)*ink):{x:pts[0][0],y:pts[0][1]};
  traveller.setAttribute('transform','translate('+x+' '+y+')');
  const waiting=pos>legs[active].offset+legs[active].d+1e-8&&legs[active+1]?.jump;
  const clock=(waiting?'傳送中 · ':'')+clockText(f*sweep.seconds)+' / '+clockText(sweep.seconds);
@@ -1689,11 +1685,11 @@ function paintCampaign(){
    if(!targeted&&ids.includes(id))bg.append(node('path',{d:r.display,fill:'#dc784e','fill-rule':'evenodd'}));
    bg.append(layer);areas.set(id,{layer,r});
   }
-  const {layer}=areas.get(id),[x,y]=pts[0],d=walkLength(pts)*2,path='M'+pts.join('L');
+  const {layer}=areas.get(id),[x,y]=pts[0],d=walkLength(pts)*2,path=bridge?'M'+pts.join('L'):window.patrolCurve(id,pts);
   if(jump){jumps++;if(previousId!==id){len+=speed*delay*2;loads++}}
   previousId=id;
   const color=bridge?'#a2ffff':colors[jumps%colors.length];
-  if(!bridge)layer.append(d?node('path',{d:path,fill:'none',stroke:'#357a78','stroke-width':4*reach,'stroke-linejoin':'round','stroke-linecap':'round'}):node('circle',{cx:x,cy:y,r:2*reach,fill:'#357a78'}));
+  if(!bridge)layer.append(d?node('path',{d:'M'+pts.join('L'),fill:'none',stroke:'#357a78','stroke-width':4*reach,'stroke-linejoin':'round','stroke-linecap':'round'}):node('circle',{cx:x,cy:y,r:2*reach,fill:'#357a78'}));
   const stroke=(c,w)=>node('path',{d:path,fill:'none',stroke:c,'stroke-width':w,'stroke-linecap':'round','stroke-linejoin':'round','vector-effect':'non-scaling-stroke'});
   const done=stroke('#85ffdb',3),line=stroke(color,3);
   if(bridge)line.setAttribute('stroke-dasharray','4 4');
@@ -1847,9 +1843,9 @@ function paintSweep(){
  const legs=[],colors=['#ffe085','#8fe4ff','#ff9bc8','#c6aeff','#b3f68a'];
  let len=0;
  paths.forEach((pts,i)=>{
-  const [x,y]=pts[0],[u,v]=pts.at(-1),path='M'+pts.join('L'),color=colors[i];
+  const [x,y]=pts[0],[u,v]=pts.at(-1),path=window.patrolCurve(id,pts),color=colors[i];
   const d=pts.slice(1).reduce((s,[a,b],j)=>s+Math.hypot(a-pts[j][0],b-pts[j][1]),0);
-  swept.append(d?node('path',{d:path,fill:'none',stroke:'#357a78','stroke-width':4*reach,'stroke-linejoin':'round','stroke-linecap':'round'}):node('circle',{cx:x,cy:y,r:2*reach,fill:'#357a78'}));
+  swept.append(d?node('path',{d:'M'+pts.join('L'),fill:'none',stroke:'#357a78','stroke-width':4*reach,'stroke-linejoin':'round','stroke-linecap':'round'}):node('circle',{cx:x,cy:y,r:2*reach,fill:'#357a78'}));
   const stroke=(c,width)=>node('path',{d:path,fill:'none',stroke:c,'stroke-width':width,'stroke-linejoin':'round','stroke-linecap':'round','vector-effect':'non-scaling-stroke'});
   const done=stroke('#85ffdb',3);
   fg.append(stroke('#142637',6),stroke(color,3),done);

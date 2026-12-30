@@ -45,52 +45,37 @@ window.setupMainline=function(enter,leave,shared){
   const raw=boundary(r.path),smooth=boundary(r.display);
   return (x,y)=>raw(x,y)&&smooth(x,y);
  }
- // Sample with a small safety margin. Only run when a route is first drawn.
- function fits(test,a,p,b){
-  const steps=Math.ceil((distance(a,p)+distance(p,b))*2.5);
-  for(let j=0;j<=steps;j++){
-   const t=j/steps,u=1-t;
-   const x=u*u*a[0]+2*t*u*p[0]+t*t*b[0],y=u*u*a[1]+2*t*u*p[1]+t*t*b[1];
-   if(!test(x-.23,y)||!test(x+.23,y)||!test(x,y-.23)||!test(x,y+.23))return false;
-  }
-  return true;
- }
- const curves=new WeakMap(),tests=new WeakMap();
- function rounded(points,region){
+ // Turns in the visibility graph have 0.42 map units of clearance.
+ // Keep the display curve within 0.32 of the polyline. A quadratic
+ // deviates from the two half-segments by at most |a - 2p + b| / 4.
+ // Never shave a corner off a quest, turn-around or first entry.
+ const curves=new WeakMap(),stops=new WeakMap();
+ function routeGeometry(points){
   if(curves.has(points))return curves.get(points);
-  if(!tests.has(region))tests.set(region,clearance(region));
-  const test=tests.get(region),a=[];
-  // Straight grid steps need not limit how far a bend can extend.
-  for(const p of points){
-   if(a.length&&distance(p,a.at(-1))<.001)continue;
-   while(a.length>=2){
-    const q=a.at(-2),b=a.at(-1);
-    const u=b[0]-q[0],v=b[1]-q[1],x=p[0]-b[0],y=p[1]-b[1];
-    const offset=Math.abs(u*y-v*x)/distance(p,q);
-    if(u*x+v*y<=0||offset>1)break;
-    if(offset>0&&!fits(test,q,toward(q,p,.5),p))break;
-    a.pop();
+  const fixed=stops.get(points),parts=[];
+  let start='M'+points[0],d='',sub=start;
+  function append(cmd){d+=cmd;sub+=cmd}
+  for(let i=1;i<points.length-1;i++){
+   const p=points[i],q=points[i-1],r=points[i+1];
+   const l=distance(p,q),m=distance(p,r);
+   const x=(p[0]-q[0])/l,y=(p[1]-q[1])/l;
+   const u=(r[0]-p[0])/m,v=(r[1]-p[1])/m;
+   const dot=x*u+y*v;
+   if(fixed.has(i)||dot<-.75){
+    append('L'+p);
+    // SVG paints a self-overlapping stroke only once. Separate passes
+    // at reversals for compositing, keeping one continuous motion path.
+    if(dot<0){parts.push(sub);sub='M'+p}
+    continue;
    }
-   a.push(p);
+   const radius=Math.min(14,.49*l,.49*m,1.28/Math.hypot(x-u,y-v));
+   append('L'+toward(p,q,radius/l)+'Q'+p+' '+toward(p,r,radius/m));
   }
-  let s='M'+a[0];
-  for(let i=1;i<a.length-1;i++){
-   const p=a[i],q=a[i-1],r=a[i+1],l=distance(p,q),m=distance(p,r);
-   // Share each straight segment between its bends. Keep sharp U-turns at
-   // their original destinations and tighten the curve near a wall.
-   let radius=Math.min(17,l*(i===1 ? .85 : .49),m*(i===a.length-2 ? .85 : .49),distance(q,r)*.42);
-   let before,after;
-   do{
-    before=toward(p,q,radius/l);after=toward(p,r,radius/m);
-    if(fits(test,before,p,after))break;
-    radius*=.78;
-   }while(radius>.25);
-   s+='L'+before+'Q'+p+' '+after;
-  }
-  s+='L'+a.at(-1);
-  curves.set(points,s);
-  return s;
+  append('L'+points.at(-1));parts.push(sub);
+  const value={path:start+d,parts};
+  curves.set(points,value);return value;
  }
+ function rounded(points){return routeGeometry(points).path}
  let curr=0,fast=true,rate=3,frame=0,progress=0,built=false,track,len=0;
  let view='world',k=1,cx=487,cy=528,w=0,h=0,base=.5,focusArea=-1;
  let last=0,hold=0,bridge=null,manual=false;
@@ -109,6 +94,8 @@ window.setupMainline=function(enter,leave,shared){
    const i=legs.length;
    Object.assign(t,{i,n,j,energy:Object.values(t.cost||{}).reduce((a,b)=>a+b,0)});
    if(saved.area===j&&saved.index===n)curr=i;
+   stops.set(t.line,new Set(t.lineStops));
+   if(t.via)stops.set(t.via,new Set(t.viaStops));
    legs.push(t);
    group.append(new Option((n+1)+' · '+label(t),i));
   });
@@ -376,12 +363,25 @@ window.setupMainline=function(enter,leave,shared){
   if(b.dataset.door)focusDoor(legs[i],+b.dataset.door);
   else{choose(i,'focus');info(i,legs[i].j)}
  };
- function stroke(t){
-  const path=rounded(line(t),areas[t.j].r),extra=t.estimate?' guess':'';
-  return '<path class="shadow'+extra+'" d="'+path+'"/><path class="line'+extra+'" d="'+path+'"/>';
+ function pathTag(kind,t,path){
+  return '<path class="'+kind+(t.estimate?' guess':'')+'" d="'+path+'"/>';
  }
+ function passes(t){
+  return routeGeometry(line(t)).parts.map(d=>pathTag('pass',t,d)).join('');
+ }
+ function stroke(t){
+  const d=rounded(line(t));
+  return pathTag('shadow',t,d)+pathTag('line',t,d)+passes(t);
+ }
+ let baseLegs=[],highlighted=-1;
  function roads(){
-  $('Roads').innerHTML=legs.map(t=>'<g>'+stroke(t)+'<path data-i="'+t.i+'" class="target" d="'+rounded(line(t),areas[t.j].r)+'"/></g>').join('');
+  // One casing under all routes so subsequent passes never erase ink.
+  const edges=legs.map(t=>pathTag('edge',t,rounded(line(t)))).join('');
+  const paths=legs.map(t=>'<g>'+passes(t)+'</g>').join('');
+  const targets=legs.map(t=>'<path data-i="'+t.i+'" class="target" d="'+rounded(line(t))+'"/>').join('');
+  $('Roads').innerHTML='<g class="edges">'+edges+'</g><g>'+paths+'</g>'+targets;
+  baseLegs=$('Roads').children[1].children;
+  highlighted=-1;
  }
  function sync(){
   const t=legs[curr],a=areas[t.j],transfer=fast&&t.via;
@@ -409,6 +409,9 @@ window.setupMainline=function(enter,leave,shared){
    e.setAttribute('data-cleared',String(opened(j,n)));
    e.setAttribute('class',i<0?'optional':i===curr?'current':i<curr?'past':'');
   });
+  // Do not count the active route as an extra traversal.
+  if(highlighted>=0)baseLegs[highlighted].style.display='';
+  baseLegs[curr].style.display='none';highlighted=curr;
   $('Active').innerHTML=stroke(t);
 
   track=$('Active').querySelector('.line');len=track.getTotalLength();
@@ -437,8 +440,11 @@ window.setupMainline=function(enter,leave,shared){
   const t=legs[curr],start=line(t)[0],end=line(t).at(-1);
   let markup='';
   if(track&&len*k>60){
+   const arrows=[];
    for(let d=48/k;d<len-20/k;d+=88/k){
     const p=track.getPointAtLength(d),q=track.getPointAtLength(d+1);
+    if(arrows.some(a=>Math.hypot(a.x-p.x,a.y-p.y)*k<17))continue;
+    arrows.push(p);
     const angle=Math.atan2(q.y-p.y,q.x-p.x)*180/Math.PI;
     markup+=pin([p.x,p.y],'<g transform="rotate('+angle+')" fill="none" pointer-events="none"><path d="M-3 -4L2 0L-3 4" stroke="#132336" stroke-width="5"/><path d="M-3 -4L2 0L-3 4" stroke="#fff4c7" stroke-width="2.5"/></g>');
    }

@@ -22,11 +22,14 @@
 
 #mlFog .current{fill:#b878ff;fill-opacity:.92;stroke:#f4dfff;stroke-width:1.7;stroke-opacity:1}
 
-#mlRoads .line{fill:none;stroke:#c2e8ff;stroke-width:2.4;pointer-events:none}
-#mlMap .shadow{fill:none;stroke:#0c1d32;stroke-width:5;pointer-events:none}
-#mlMap .target{stroke:transparent;fill:none;stroke-width:16;pointer-events:stroke}
-#mlActive .line{fill:none;stroke:#ffe48e;stroke-width:3.6;pointer-events:none}
-#mlActive .shadow{stroke-width:6.4}
+#mlRoads path,#mlActive path{fill:none;pointer-events:none}
+#mlRoads .edges{opacity:.36}
+#mlRoads .edge{stroke:#dcf5ff;stroke-width:6.6}
+#mlRoads .pass{stroke:#062957;stroke-width:4.6;stroke-opacity:.54}
+#mlRoads .target{stroke:transparent;stroke-width:16;pointer-events:stroke}
+#mlActive .shadow{stroke:#101f37;stroke-width:8.4;stroke-opacity:.79}
+#mlActive .line{stroke:#fff7bf;stroke-width:6;stroke-opacity:.94}
+#mlActive .pass{stroke:#f48608;stroke-width:6;stroke-opacity:.37}
 #mlMap .guess{stroke-dasharray:6 4}
 #mlPins text{font-weight:650;text-anchor:middle;pointer-events:none}
 #mlPlayer,#mlActive{pointer-events:none}

@@ -177,6 +177,8 @@ window.setupMainline=function(enter,leave,shared){
   const t=legs[curr],a=areas[t.j],g=window.mainlineGuide[a.id];
   $('Title').textContent=a.name+' · 主線攻略';
   $('Advice').textContent=g.tip;
+  const sites=window.fogSites[a.id],known=sites.map(([id])=>gates(a,+id.slice(1)).length).filter(Boolean);
+  $('Coverage').textContent=known.length?'本區 '+known.length+' / '+sites.length+' 片迷霧已標入口，共 '+known.reduce((x,y)=>x+y,0)+' 道門。':'本區 '+sites.length+' 片迷霧的門位都待確認。';
   $('Budget').textContent='本段起至本區結束 '+energy(a.steps.slice(t.n))+'　至全程結束 '+energy(legs.slice(curr));
   $('Steps').innerHTML=a.steps.map(s=>{
    const via=s.via?(fast?'↪ '+s.station:'可傳至'+s.station):'';
@@ -257,16 +259,17 @@ window.setupMainline=function(enter,leave,shared){
    }
   }
   const zoomed=view!=='world'&&(k>=.9||view==='area');
+  const doors=[];
+  const escort=areas[t.j].id==='tunnels'&&t.n===3;
+  for(const {i,j,n} of fog){
+   if(areas[j].id==='tunnels'&&[2,3,4,5,23].includes(n)&&(n===23)!==escort)continue;
+   gates(areas[j],n).forEach(([x,y,d],m)=>{
+    if(Math.abs(x-cx)*k>w/2+28||Math.abs(y-cy)*k>h/2+28)return;
+    doors.push({i,j,n,m,pos:[x,y],d});
+   });
+  }
   if(zoomed){
-   const used=[start,end],doors=[];
-   for(const {i,j,n} of fog){
-    if(j!==t.j)continue;
-    if(areas[j].id==='tunnels'&&[2,3,4,5,23].includes(n)&&(n===23)!==(t.n===3))continue;
-    gates(areas[j],n).forEach(([x,y,d],m)=>{
-     if(Math.abs(x-cx)*k>w/2+28||Math.abs(y-cy)*k>h/2+28)return;
-     const pos=[x,y];used.push(pos);doors.push({i,j,n,m,pos,d});
-    });
-   }
+   const used=[start,end,...doors.map(g=>g.pos)];
    for(const f of [...fog].sort((a,b)=>Number(b.i===curr)-Number(a.i===curr))){
     const {i,j,n,x,y}=f;
     if(i<0||Math.abs(x-cx)*k>w/2+30||Math.abs(y-cy)*k>h/2+30)continue;
@@ -285,12 +288,6 @@ window.setupMainline=function(enter,leave,shared){
     used.push(pos);
     markup+=pin(pos,'<g data-i="'+i+'" data-area="'+j+'" data-n="'+n+'"><circle r="12" fill="transparent"/><circle r="'+rad+'" fill="'+(on?'#f2defe':'#4e3674')+'" stroke="'+(on?'#fff':'#d5bbff')+'" stroke-width="1.3"/><text y="4" font-size="'+(on?13:11)+'" fill="'+(on?'#38194e':'#f4eaff')+'">'+n+'</text></g>');
    }
-   for(const {i,j,n,m,pos,d} of doors){
-    const on=i===curr;
-    const length=clamp(5.8*k,on?14:10,34),width=clamp(1.9*k,on?6:4,10);
-    const rot=d==='E'||d==='W'?90:0;
-    markup+=pin(pos,'<g data-area="'+j+'" data-i="'+i+'" data-n="'+n+'" data-door="'+m+'" class="door" transform="rotate('+rot+')"><title>迷霧 '+n+' · '+approach(areas[j],n,m)+'</title><rect x="'+(-length/2-2)+'" y="-9" width="'+(length+4)+'" height="18" fill="transparent"/><rect x="'+(-length/2)+'" y="'+(-width/2)+'" width="'+length+'" height="'+width+'" rx="1" fill="'+(on?'#fff361':'#ffda43')+'" stroke="#39260b" stroke-width="1.4"/></g>');
-   }
   }else{
    const used=[];
    for(const [j,a] of [...areas.entries()].sort(([a],[b])=>Number(b===t.j)-Number(a===t.j))){
@@ -302,10 +299,20 @@ window.setupMainline=function(enter,leave,shared){
     if(j===10)py=360;
     if(j===4)px=973;
     const width=a.name.length*12+14;
-    if(used.some(([x,y,v])=>Math.abs(x-px)*k<(v+width)/2&&Math.abs(y-py)*k<23))continue;
+    const open=y=>!used.some(([u,v,b])=>Math.abs(u-px)*k<(b+width)/2&&Math.abs(v-y)*k<23);
+    const dy=[0,-16,16,-28,28,-40,40].find(d=>open(py+d/k)&&!doors.some(({pos:[x,y]})=>Math.abs(x-px)*k<width/2+5&&Math.abs((y-py)*k-d)<16));
+    if(dy!==undefined)py+=dy/k;
+    else if(!open(py))continue;
     used.push([px,py,width]);
     markup+=pin([px,py],'<g data-area="'+j+'"><rect x="'+(-width/2)+'" y="-11" rx="7" width="'+width+'" height="22" fill="'+(j===t.j?'#254e85':'#102339e8')+'" stroke="'+(j===t.j?'#95cfff':'#476584')+'"/><text y="4" fill="#ecffff" font-size="12">'+a.name+'</text></g>');
    }
+  }
+  for(const {i,j,n,m,pos,d} of doors){
+   const on=i===curr;
+   const length=zoomed?clamp(5.8*k,on?14:10,34):clamp(7*k,5,9);
+   const width=zoomed?clamp(1.9*k,on?6:4,10):clamp(3*k,2.6,4);
+   const rot=d==='E'||d==='W'?90:0;
+   markup+=pin(pos,'<g data-area="'+j+'" data-i="'+i+'" data-n="'+n+'" data-door="'+m+'" class="door" '+(zoomed?'':'pointer-events="none" ')+'transform="rotate('+rot+')"><title>迷霧 '+n+' · '+approach(areas[j],n,m)+'</title><rect x="'+(-length/2-2)+'" y="-9" width="'+(length+4)+'" height="18" fill="transparent"/><rect x="'+(-length/2)+'" y="'+(-width/2)+'" width="'+length+'" height="'+width+'" rx="1" fill="'+(on?'#fff361':'#ffda43')+'" stroke="#39260b" stroke-width="'+(zoomed?1.4:.8)+'"/></g>');
   }
   if(fast&&t.via)markup+=pin(start,'<circle r="10" fill="#113355" stroke="#82c9ff" stroke-width="2.5" pointer-events="none"/>');
   markup+=pin(end,'<path pointer-events="none" d="M0 -7L7 0L0 7L-7 0Z" fill="#ff8eab" stroke="#271c32" stroke-width="2"/>');
@@ -441,7 +448,9 @@ window.setupMainline=function(enter,leave,shared){
    return;
   }
   if(i>=0)choose(i,view==='world'?'focus':'stay');
-  else if(view==='world')fit(j);
+  else if(view==='world'){
+   if(legs[curr].j!==j)choose(areas[j].start,'focus');else fit(j);
+  }
   info(i,j,n,Number(el.dataset.door)||0);
  };
  function show(){

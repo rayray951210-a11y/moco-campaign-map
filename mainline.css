@@ -281,3 +281,12 @@ input[type=checkbox]{width:18px;height:18px;margin:0;flex:none;cursor:pointer}
 #mlSteps .huntGroup{border-color:#5c958d}
 #mlTip{width:278px}
 #mlActions{flex-wrap:wrap}
+
+#mlSteps .mlSection{display:flex;flex:0 0 100%;min-width:0;flex-wrap:wrap;gap:inherit}
+#mlSteps .mlSection>strong{flex-basis:100%;font-size:14px;color:#ddd2ff}
+#mlSteps .mlSection+.mlSection{border-top:1px solid var(--line);padding-top:10px;margin-top:4px}
+#mlSteps .hunt>strong{color:#96ffdb}
+#mlSteps .travel>strong{color:#b8ece5}
+#mlSteps .huntGroup,#mlSteps .checkpoint{min-height:44px;border-radius:12px}
+#mlSteps .huntGroup{background:#193834}
+#mlSteps .huntGroup[aria-pressed=true]{background:#24554d;border-color:#96ffdb;box-shadow:inset 0 0 0 1px #96ffdb}

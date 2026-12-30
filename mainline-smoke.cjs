@@ -77,7 +77,14 @@ for(const t of legs){
  assert.equal(pos(),start)
  assert(!el.mlPanel.hidden)
  const count=(el.mlSteps.innerHTML.match(/data-leg=/g)||[]).length
- assert.equal(count,areas[t.j].steps.length)
+ const markup=el.mlSteps.innerHTML
+ const steps=areas[t.j].steps,hunts=window.mainlineTasks[areas[t.j].id]?.hunts||{}
+ assert.equal(count,steps.length+steps.filter(s=>s.fog.length&&hunts[s.n]).length)
+ assert.equal((markup.match(/data-kind="hunt"/g)||[]).length,Object.keys(hunts).length)
+ for(const [,kind,body] of markup.matchAll(/data-kind="(\w+)"[^>]*>(.*?)<\/button>/g)){
+  assert.equal(body.includes('fogTile'),kind==='fog')
+  assert.equal(body.includes('huntBadge'),kind==='hunt')
+ }
 const ns=[...el.mlSteps.innerHTML.matchAll(/<b>(\d+)<\/b>/g)].map(m=>+m[1])
 assert.deepEqual(ns,groups[t.j][0].map((n,i)=>i+1))
 el.mlProgress.onclick()

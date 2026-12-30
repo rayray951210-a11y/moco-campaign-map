@@ -174,12 +174,12 @@
 @media(max-width:370px){#sweepPanel button{min-width:26px}#sweepPanel #playRate{width:32px}}
 @media(max-width:340px){#sweepPanel .line{gap:2px}#sweepPanel button{padding-inline:3px}#sweepPanel input[type=range]{min-width:28px}}
 </style>
-<link rel="stylesheet" href="mainline.css?v=0210">
+<link rel="stylesheet" href="mainline.css?v=0211">
 </head>
 <body>
 <div class="app">
 <header class="header">
-<div class="brand"><svg width="29" height="32" viewBox="0 0 32 36" aria-hidden="true"><path fill="#8e54f2" d="M16 0 30 13 23 30 16 36 5 26 2 11Z"/><path fill="#e6dbff" d="M16 0 2 11 10 15Z"/><path fill="#c3a0ff" d="M16 0 10 15 22 13Z"/><path fill="#f9efff" d="M16 0 22 13 30 13Z"/><path fill="#b484ff" d="M10 15 22 13 16 36Z"/><path fill="#693ec7" d="M22 13 30 13 23 30 16 36Z"/></svg>mo.co 戰役地圖<small>非官方 · v0.21.0</small></div><div class="spacer"></div>
+<div class="brand"><svg width="29" height="32" viewBox="0 0 32 36" aria-hidden="true"><path fill="#8e54f2" d="M16 0 30 13 23 30 16 36 5 26 2 11Z"/><path fill="#e6dbff" d="M16 0 2 11 10 15Z"/><path fill="#c3a0ff" d="M16 0 10 15 22 13Z"/><path fill="#f9efff" d="M16 0 22 13 30 13Z"/><path fill="#b484ff" d="M10 15 22 13 16 36Z"/><path fill="#693ec7" d="M22 13 30 13 23 30 16 36Z"/></svg>mo.co 戰役地圖<small>非官方 · v0.21.1</small></div><div class="spacer"></div>
 <button id="finishMark" hidden>結束標記</button><nav id="tasks" aria-label="工具"><button id="huntTab" aria-pressed="true">探索</button><button id="mainlineTab" aria-pressed="false" aria-controls="mainline">主線</button><button id="ownTab" aria-pressed="false">標記</button><button id="moreTab" aria-pressed="false">圖層</button></nav>
 </header>
 <div class="workspace" id="workspace">
@@ -222,7 +222,7 @@
     <div class="overviewRow"><span id="mlCountFog"></span><button id="mlGoNext"></button></div>
    </div>
    <div id="mlScroll">
-    <div id="mlSteps" aria-label="各段迷霧"></div>
+    <div id="mlSteps" aria-label="主線迷霧與任務"></div>
     <div id="mlCurrent"><strong id="mlObjective"></strong><b id="mlGroupCost" class="energy"></b><span id="mlVia"></span></div>
     <details id="mlStationBox"><summary>傳送站 <span id="mlMode"></span></summary><div id="mlStations"></div></details>
     <details id="mlTips"><summary>提示</summary>
@@ -345,5 +345,5 @@
 <label class="field">將這筆對齊附近的標記（儲存後生效）<select id="snap"></select></label></div><div class="actions"><button type="button" id="delete" class="danger">刪除</button><button type="button" id="move">移動</button><button type="button" id="cancelEdit">取消</button><button type="submit" class="primary">儲存</button></div></form></dialog>
 <dialog id="groupDialog" class="dialog"><form id="groupForm"><h2>批次修改同名標記</h2><div class="stack"><label class="field">名稱<input id="groupName" maxlength="80" required></label><label class="field">統一顏色<input id="groupColor" type="color"></label><div class="hint">將更新此名稱下的所有圓點。</div></div><div class="actions"><button type="button" id="cancelGroup">取消</button><button class="primary">儲存</button></div></form></dialog>
 <dialog id="importDialog" class="dialog"><form id="importForm"><h2>匯入備份</h2><div class="stack"><button type="button" id="chooseFile">選擇 JSON 檔案</button><label class="field">或貼上備份文字<textarea id="importText" rows="6" required></textarea></label><label class="field">匯入方式<select id="importMode"><option value="merge">合併（保留已有標記，依 ID 去重）</option><option value="replace">取代全部標記</option></select></label></div><label id="replaceNotice" hidden><input type="checkbox" id="replaceCheck">確認取代目前所有標記</label><div id="importError" role="alert"></div><div class="actions"><button type="button" id="cancelImport">取消</button><button class="primary">匯入</button></div></form></dialog>
-<script src="map-data.js?v=0150"></script><script src="fog-sites.js?v=0150"></script><script src="campaign.js?v=0150"></script><script src="hunt.js?v=0150"></script><script src="warp.js?v=0150"></script><script src="routes.js?v=0150"></script><script src="patrol.js?v=0150"></script><script src="mainline-data.js?v=0210"></script><script src="mainline-transfers.js?v=0210"></script><script src="mainline.js?v=0210"></script><script src="app.js?v=0210"></script>
+<script src="map-data.js?v=0150"></script><script src="fog-sites.js?v=0150"></script><script src="campaign.js?v=0150"></script><script src="hunt.js?v=0150"></script><script src="warp.js?v=0150"></script><script src="routes.js?v=0150"></script><script src="patrol.js?v=0150"></script><script src="mainline-data.js?v=0210"></script><script src="mainline-transfers.js?v=0210"></script><script src="mainline.js?v=0211"></script><script src="app.js?v=0210"></script>
 </body></html>

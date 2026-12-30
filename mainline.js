@@ -529,18 +529,18 @@ window.setupMainline=function(enter,leave,shared){
   const ports=a.steps.flatMap(jumps).map(o=>'<circle cx="'+o.path[0][0]+'" cy="'+o.path[0][1]+'" r="2.6" fill="#252350" stroke="#80ffff" stroke-width="1.6"/>').join('');
   return '<svg class="mlMini" aria-hidden="true" viewBox="'+[x-pad,y-pad,X-x+2*pad,Y-y+2*pad].join(' ')+'">'+land+clouds+traces+ports+'</svg>';
  }
- function groupTiles(t){
+ function groupTiles(t,kind){
   const via=jumps(t).map(o=>o.name).join('、');
   const short={edge:['往東'],ruins:['交面具','交電池','往北'],tunnels:['回報','交槍頭'],garden:['劇毒種子'],idols:['往東北'],cave:['交寶珠','西北站','中央站','往南']};
   const a=areas[t.j],k=a.steps.filter(s=>s.i<t.i&&!s.fog.length).length;
-  const badge=hunt(t)?.[4];
+  const badge=kind==='hunt'?hunt(t)[3]:'';
   const action=short[a.id]?.[k]||'任務';
   const title=label(t)+(via?' · '+via:'');
-  const tiles=t.fog.map(n=>{
+  const tiles=kind!=='fog'?'':t.fog.map(n=>{
    const done=opened(t.j,n),num=number(t.j,n);
    return '<span class="fogTile'+(done?' opened':'')+'"><b>'+num+'</b><small class="energy">'+(done?'已開':prices[t.j][n])+'</small></span>';
   }).join('');
-  return '<button class="fogGroup'+(badge?' huntGroup':tiles?'':' checkpoint')+'" data-leg="'+t.i+'" aria-pressed="'+(t.i===curr)+'" title="'+title+'" aria-label="'+title+(tiles?'，迷霧 '+t.fog.map(n=>number(t.j,n)).join('、')+'，體力 '+left(t.j,t.fog):'')+'">'+tiles+(badge?'<span class="huntBadge">'+badge+'</span>':tiles?'':action)+'</button>';
+  return '<button class="fogGroup'+(badge?' huntGroup':tiles?'':' checkpoint')+'" data-kind="'+kind+'" data-leg="' +t.i+'" aria-pressed="'+(t.i===curr)+'" title="'+title+'" aria-label="'+title+(tiles?'，迷霧 '+t.fog.map(n=>number(t.j,n)).join('、')+'，體力 '+left(t.j,t.fog):'')+'">'+tiles+(badge?'<span class="huntBadge">'+badge+'</span>':tiles?'':action)+'</button>';
  }
  function renderGuide(){
   const t=legs[curr],j=t.j,a=areas[j],z=zone(j),data=transfers[a.id];
@@ -552,7 +552,12 @@ window.setupMainline=function(enter,leave,shared){
   $('GoNext').disabled=next==null;
   $('GoNext').textContent=next==null?'已全開':'定位 '+number(j,next)+' 號';
   $('GoNext').onclick=()=>locateFog(j,next);
-  $('Steps').innerHTML=a.steps.map(groupTiles).join('');
+  const section=(kind,name,steps)=>steps.length?
+   '<div class="mlSection '+kind+'" role="group" aria-label="'+name+'"><strong>'+name+'</strong>'+
+   steps.map(step=>groupTiles(step,kind)).join('')+'</div>':'';
+  $('Steps').innerHTML=section('fog','主線迷霧',a.steps.filter(s=>s.fog.length))+
+   section('hunt','狩獵任務',a.steps.filter(hunt))+
+   section('travel','交付與移動',a.steps.filter(s=>!s.fog.length&&!hunt(s)));
   $('Objective').textContent=label(t);
   $('GroupCost').textContent=t.fog.length?left(j,t.fog):'';
   const via=jumps(t).map(o=>(o.after?number(j,t.fog[o.after-1])+' 號後':'')+'傳送至'+o.name);
@@ -571,7 +576,7 @@ window.setupMainline=function(enter,leave,shared){
   const b=e.target.closest('[data-leg]');
   if(!b)return;
   pause();choose(+b.dataset.leg,'stay');
-  $('Steps').querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
+  $('Steps').querySelector('[data-kind="'+b.dataset.kind+'"][aria-pressed=true]')?.focus({preventScroll:true});
  };
  $('Stations').onclick=e=>{
   const mode=e.target.closest('[data-mode]')?.dataset.mode;
@@ -687,6 +692,7 @@ window.setupMainline=function(enter,leave,shared){
   $('DoorSpot').disabled=!door;
   $('DoorSpot').title='定位入口';
   $('DoorSpot').onclick=()=>{if(door){selected.anchor=door;focusSpot(door)}};
+  if(!hasCore(f))$('Detail').textContent+=' · 原標記在霧區外，水晶位置待確認';
   $('CoreSpot').disabled=!hasCore(f);
   $('CoreSpot').textContent=hasCore(f)?'推估樞紐':'樞紐待確認';
   $('CoreSpot').title=hasCore(f)?'定位推估樞紐':'樞紐待確認';

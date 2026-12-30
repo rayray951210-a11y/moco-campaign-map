@@ -1466,7 +1466,7 @@ function showProgress(f,selectedLeg){
   legs[sweep.active]?.button?.setAttribute('aria-pressed','false');
   leg.button?.setAttribute('aria-pressed','true');
   $('sweepTitle').textContent='跨區 · '+leg.title+(sweep.partial?' · 部分點位':'');
-  if(sweep.follow&&legs[sweep.active]?.id!==leg.id)centerSweep(native.find(r=>r.id===leg.id));
+
   $('prevLeg').disabled=!legs.slice(0,active).some(l=>l.button);
   $('nextLeg').disabled=!legs.slice(active+1).some(l=>l.button);
   sweep.active=active;
@@ -1502,7 +1502,6 @@ function playSweep(){
 }
 function centerSweep(area){
  if(!sweep)return;
- if(!area?.bounds)sweep.follow=false;
  const [x,y,X,Y]=area?.bounds||sweep.region.bounds,rect=viewport.getBoundingClientRect();
  const zoom=Math.min(Math.max(100,rect.width-56)/(X-x+14),Math.max(90,rect.height-155)/(Y-y+14));
  focus((x+X)/2,(y+Y)/2+18/zoom,zoom/currentFit());
@@ -1708,7 +1707,7 @@ function paintCampaign(){
   b.onclick=()=>{
    stopSweep();showProgress(len?leg.offset/len:0,legs.indexOf(leg));
    
-   centerSweep(r);sweep.follow=true;
+   centerSweep(r);
   };
   leg.button=b;$('stepList').append(b);
  }
@@ -2000,7 +1999,7 @@ async function init(){warmInitialArt();load();bind();try{legacy=await decode();p
   $('bossDialog').close();closeFog();stopSweep();
   if(mode!=='browse')setMode('browse');
   for(const k of ['hunt','own','more'])$(k+'Tab').setAttribute('aria-pressed','false');
- },()=>openPane(huntPane),{native,displayPath,travelSpeed,playRates,clockText});
+ },()=>openPane(huntPane),{native,bossNames,displayPath,travelSpeed,playRates,clockText});
  if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});}catch(e){$('status').textContent='地圖載入失敗：'+e.message;$('add').disabled=true;$('quickAdd').disabled=true;console.error(e)}}
 init();
 })();

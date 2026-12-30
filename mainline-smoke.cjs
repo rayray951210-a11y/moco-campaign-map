@@ -1,0 +1,188 @@
+const fs=require('fs'),assert=require('assert')
+global.window=global;for(const f of ['mainline-data','campaign','warp','fog-sites','mainline-transfers','patrol','hunt'])require('./'+f)
+const app=fs.readFileSync('app.js','utf8')
+eval(app.slice(app.indexOf('function displayPath(')).split('\n}')[0]+'\n}')
+for(const a of campaign.regions)a.display=displayPath(a.path)
+const el={};class Elem extends require("./research/svg-path.cjs"){
+ get offsetWidth(){return 238} get offsetHeight(){return 120}
+ constructor(){super();this.parentElement={};this.style={};this.dataset={};this.clientWidth=390;this.clientHeight=610;this.hidden=true;this.children=new Proxy({},{get:(c,i)=>typeof i==="symbol"?undefined:i==="length"?0:c[i]??=new Elem})}
+ select(){} focus(){} getAttribute(k){return this[k]} setAttribute(k,v){this[k]=v} add(){} append(){} replaceChildren(){} addEventListener(){} scrollTo(){} show(){this.open=true} showModal(){this.open=true} close(){this.open=false}
+ querySelector(k){
+  if(k==='.here')return null
+  const node=new Elem
+  if(k==='.line')node.d=this.innerHTML.match(/class="line[^"]*" d="([^"]+)"/)[1]
+  return node
+ }
+ set innerHTML(value){this.markup=value}
+ get innerHTML(){return this.markup}
+
+}
+global.addEventListener=global.cancelAnimationFrame=()=>{};global.Option=Elem;global.ResizeObserver=class{observe(){}}
+global.matchMedia=()=>({matches:false});const cache={};global.localStorage={getItem:k=>cache[k],setItem:(k,v)=>cache[k]=v}
+global.document={createElementNS:()=>new Elem,createElement:()=>new Elem,getElementById:k=>el[k]??=new Elem};global.location={search:'?story=1&area=tunnels&fog=9'}
+const source=fs.readFileSync('mainline.js','utf8')
+eval(source.replace(" const params=", " global.test={legs,zone,replan,routeGeometry,clearance,boundary,areas,groups,choose,opened,save,mark,locateFog,site,hasCore,tick,screen:([x,y])=>[w/2+(x-cx)*k,h/2+(y-cy)*k]}; const params="))
+setupMainline(()=>{},()=>{},{native:campaign.regions,displayPath,travelSpeed:()=>3.5,playRates:[1,3],clockText:String})
+const {legs,zone,replan,routeGeometry,clearance,boundary,areas,groups,choose,mark}=test
+el.mlMap.getBoundingClientRect=()=>({left:0,top:0});el.mlMap.setPointerCapture=()=>{}
+const tap=(target)=>{const e={pointerId:1,clientX:60,clientY:170,target:{closest:()=>target}};el.mlMap.onpointerdown(e);el.mlMap.onpointerup(e)}
+let hubs=0
+global.requestAnimationFrame=()=>12
+const leg=areas[3].steps[6],beforeClick=el.mlWorld.transform
+tap({dataset:{i:leg.i,area:3,n:19}})
+el.mlMark.onclick()
+assert(el.mlPlayer.transform.startsWith('translate(846 824)'))
+el.mlPlay.onclick();assert.equal(el.mlStep.value,leg.i);assert.equal(el.mlSeek.value,1000);assert.equal(el.mlWorld.transform,beforeClick)
+el.mlPlay.onclick();el.mlNext.onclick();assert.equal(el.mlStep.value,leg.i+1)
+assert.deepEqual(leg.plan.at(-1),areas[3].steps[7].plan[0])
+mark(3,[19],false);test.locateFog(5,9)
+console.log('ruins 13→14 OK')
+
+const submit=()=>el.mlEdit.onsubmit({preventDefault(){}})
+const profiles=()=>JSON.parse(cache['moco-discovery-v1'])
+el.mlProgress.onclick();el.mlAddProfile.onclick();el.mlSlotName.value='Alpha';submit()
+assert.equal(profiles().slots.length,2);assert.equal(profiles().active,1)
+mark(3,[5],true)
+el.mlRename.onclick();el.mlSlotName.value='我的進度';submit();assert(!el.mlEdit.hidden)
+el.mlSlotName.value='Beta';submit();assert.equal(profiles().slots[1].name,'Beta')
+el.mlUp.onclick();assert.equal(profiles().active,0);assert.deepEqual(profiles().slots[0].zones.ruins.opened,[5])
+el.mlDown.onclick();assert.equal(profiles().active,1)
+el.mlProfile.value=0;el.mlProfile.onchange();assert(!test.opened(3,5));el.mlProfile.value=1;el.mlProfile.onchange();assert(test.opened(3,5))
+el.mlDelete.onclick();el.mlCancel.onclick();assert.equal(profiles().slots.length,2)
+el.mlDelete.onclick();submit();assert.equal(profiles().slots.length,1);assert.equal(profiles().slots[0].name,'我的進度')
+console.log('profile checks passed')
+el.mlGuide.onclick()
+
+const pos=()=>el.mlWorld.transform
+const start=pos()
+el.mlProgress.onclick();assert(!el.mlBook.hidden);el.mlGuide.onclick();assert(!el.mlPanel.hidden);assert.equal(pos(),start)
+assert.equal(el.mlBudget.textContent,140)
+for(let j=0;j<areas.length;j++)for(const n of groups[j].flat()){
+ const old=pos(),list=el.mlSteps.innerHTML,player=el.mlPlayer.transform;
+ tap({dataset:{i:test.site(j,n).i,area:j,n}})
+ assert(!el.mlTip.hidden);assert.equal(el.mlName.textContent,"迷霧 "+(groups[j].flat().indexOf(n)+1));assert.equal(pos(),old);assert.equal(el.mlSteps.innerHTML,list);assert.equal(player,el.mlPlayer.transform)
+ tap(null);assert(!el.mlTip.hidden&&!el.mlPanel.hidden);assert.equal(pos(),old)
+ test.locateFog(j,n);assert(!el.mlTip.hidden);assert(el.mlOverview.innerHTML.includes('svg'));assert(!el.mlPanel.hidden)
+ const at=pos(),f=test.site(j,n)
+ assert.equal(el.mlCoreSpot.disabled,!test.hasCore(f))
+ el.mlMark.onclick()
+ if(test.hasCore(f)){hubs++;assert(el.mlPlayer.transform.startsWith('translate('+f.x+' '+f.y+')'))}
+ el.mlMark.onclick()
+ el.mlDismiss.onclick();assert(el.mlTip.hidden);assert.equal(pos(),at)
+}
+console.log('checks: select, mark, undo, dismiss, hubs',hubs)
+for(const t of legs){
+ const start=pos()
+ el.mlSteps.onclick({target:{closest:()=>({dataset:{leg:t.i}})}})
+ assert.equal(pos(),start)
+ assert(!el.mlPanel.hidden)
+ const count=(el.mlSteps.innerHTML.match(/data-leg=/g)||[]).length
+ assert.equal(count,areas[t.j].steps.length)
+const ns=[...el.mlSteps.innerHTML.matchAll(/<b>(\d+)<\/b>/g)].map(m=>+m[1])
+assert.deepEqual(ns,groups[t.j][0].map((n,i)=>i+1))
+el.mlProgress.onclick()
+assert.deepEqual([...el.mlChecklist.innerHTML.matchAll(/<b>(\d+)<\/b>/g)].map(m=>+m[1]),groups[t.j].flat().map((n,i)=>i+1))
+el.mlGuide.onclick()
+}
+assert.equal(hubs,144)
+assert.equal(legs.length,60)
+assert.equal(legs.reduce((a,t)=>a+t.energy,0),1325)
+assert.deepEqual(areas[3].steps.slice(0,3).map(t=>mainlineTasks.ruins.hunts[t.n][0]),[2,3,4])
+for(const a of areas){
+ for(const [n,t] of a.steps.entries()){
+  if(n)assert.deepEqual(t.line[0],a.steps[n-1].line.at(-1))
+  if(t.endAtHub)assert.equal(t.hubs[t.fog.at(-1)],t.line.length-1)
+  const q=mainlineTasks[a.id].hunts?.[n]
+  if(q){
+   choose(t.i,'focus')
+   assert(t.line.some(p=>p.join()===q.slice(1,3).join()))
+   if(q[0]!=null)assert(el.mlHunt.innerHTML.includes('huntZone'))
+   assert(el.mlPins.innerHTML.includes(q[3]),a.id+' '+q[3])
+  }
+ }
+}
+const garden=areas.find(a=>a.id==='garden'),vine=garden.steps[1]
+choose(vine.i,'focus')
+const point=vine.line.at(-1).map((p,j)=>.7*p+.3*vine.line.at(-2)[j])
+assert(test.site(vine.j,5).inside(...point))
+const [clientX,clientY]=test.screen(point)
+const evt={clientX,clientY,pointerId:4,target:{closest:()=>({dataset:{i:vine.i}})}}
+const camera=pos()
+el.mlMap.onpointerdown(evt);el.mlMap.onpointerup(evt)
+assert.equal(pos(),camera);assert(el.mlTip.hidden);assert(el.mlSeek.value>500)
+for(const a of areas){
+ choose(a.steps.at(-1).i,'focus');const view=pos()
+ el.mlSeek.value=1000;el.mlSeek.oninput()
+ el.mlPlay.onclick()
+ for(let j=1;j<=100&&el.mlStep.value===a.steps.at(-1).i;j++)test.tick(performance.now()+j*170)
+ assert.equal(pos(),view);assert.equal(el.mlStep.value,(a.steps.at(-1).i+1)%legs.length)
+ el.mlPlay.onclick()
+}
+console.log('hunt markers, continuity, route hit and fixed playback camera OK')
+function sample(d,visit){
+ let total=0,p
+ for(const c of d.matchAll(/([MLQ])([^MLQ]+)/g)){
+  const pts=c[2].split(/[ ,]/).map(Number),end=pts.slice(-2)
+  if(c[1]==='M'){p=end;visit(p);continue}
+  const [x,y]=p,[u,v]=end,[a,b]=pts,steps=Math.ceil(20*(Math.hypot(x-a,y-b)+Math.hypot(a-u,b-v)))
+  for(let n=1;n<=steps;n++){
+   let t=n/steps,s=1-t,q=c[1]==='L'?[x*s+u*t,y*s+v*t]:[x*s*s+2*a*s*t+u*t*t,y*s*s+2*b*s*t+v*t*t]
+   total+=Math.hypot(p[0]-q[0],p[1]-q[1]);visit(q);p=q
+  }
+ }
+ return total
+}
+const check=new Map()
+for(const a of areas){
+ const map=clearance(a.r),clouds=Object.entries(fogRings[a.id]).map(([id,rings])=>{
+ const raw=rings.map(r=>'M'+Array.from({length:r.length/2},(_,i)=>r[2*i]+','+r[2*i+1]).join('L')+'Z').join('')
+ const b=boundary(raw),c=boundary(displayPath(raw));return [+id.slice(1),(x,y)=>b(x,y)||c(x,y)]
+ })
+ check.set(a,{map,clouds})
+}
+for(const pick of ['auto','walk',0,1,2,3,4,'all']){
+ let visits=0,legsWith=0,jumps=0,total=0
+ areas.forEach((a,j)=>{if(pick!=='auto')zone(j).enabled=pick==='walk'?[]:pick==='all'?[0,1,2,3,4]:[pick]})
+ replan()
+ for(const a of areas){
+  let {map,clouds}=check.get(a);const pending=new Map(clouds)
+  if(a.id==='tunnels')pending.delete(23)
+  for(const t of a.steps){
+   if(a.id==='tunnels'&&t.n===3)pending.set(23,new Map(clouds).get(23))
+   jumps+=t.jumps.length;legsWith+=+!!t.jumps.length
+   const path=routeGeometry(t.plan).path
+   assert(!path.includes('NaN'))
+   assert.deepEqual(t.plan.at(-1),t.line.at(-1))
+   for(const [id,k] of Object.entries(t.hubs)){assert(path.includes("L"+t.line[k]),a.id+" "+id+" "+path)}
+   if(a.id==='ruins'&&[4,5,6,7].includes(t.n)){
+    const hub=t.line[t.hubs[t.fog.at(-1)]],next=a.steps[t.n+1]
+    assert.deepEqual(t.plan.at(-1),hub)
+    assert.deepEqual(next.line[0],hub)
+    if(!next.jumps.some(o=>o.k===0))assert.deepEqual(next.plan[0],hub)
+    if(t.n===6){assert.deepEqual(hub,[846,824]);assert(!path.includes('826,834'));assert(!routeGeometry(next.plan).path.includes('826,834'))}
+   }
+   const seen=[]
+   total+=sample(path,p=>{
+    if(!map(...p))throw Error('land '+a.id+' '+t.n+' '+p+' '+pick)
+    for(const [id,inside] of pending)if(inside(...p)){
+      pending.delete(id);seen.push(id);visits++
+      const d=fogDoors[a.id][id].map(([x,y])=>Math.hypot(p[0]-x,p[1]-y))
+      assert(Math.min(...d)<3.7,a.id+' '+id+' '+p+' '+d)
+    }
+   })
+   assert.deepEqual(seen,t.fog,a.id+' '+t.n+' '+seen+' vs '+t.fog)
+  }
+ }
+ console.log(pick,visits,jumps,legsWith,total.toFixed(1))
+}
+
+require('./routes')
+let count=0
+for(const [id,data] of Object.entries(sweeps))for(const s of Object.values(data)){
+ if(!Array.isArray(s[3])||!Array.isArray(s[3][0]))continue
+ const path=patrolCurve(id,s[3])
+ assert(!path.includes('NaN'))
+ for(const p of s[3])assert(path.includes('L'+p)||path.includes('M'+p))
+ count++
+}
+console.log('checked patrol:', count)

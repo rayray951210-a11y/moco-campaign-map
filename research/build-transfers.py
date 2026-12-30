@@ -16,7 +16,7 @@ schedule = {
  'landing': [4, 4, 4, 1],
  'edge': [6,4,1],
  'interior': [1],
- 'ruins': [1,3,None],
+ 'ruins': [1,5,None],
  'corrupt': [1],
  'tunnels': [10,6,7,1],
  'garden': [6, None,1,2,None],

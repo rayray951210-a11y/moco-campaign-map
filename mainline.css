@@ -55,7 +55,7 @@ input[type=checkbox]{width:18px;height:18px;margin:0;flex:none;cursor:pointer}
 #mlRoads .edges{opacity:.36}
 #mlRoads .edge{stroke:#dcf5ff;stroke-width:6.6}
 #mlRoads .pass{stroke:#062957;stroke-width:4.6;stroke-opacity:.54}
-#mlRoads .target{stroke:transparent;stroke-width:16;pointer-events:stroke}
+#mlRoads .target,#mlActive .target{stroke:transparent;stroke-width:13;pointer-events:stroke}
 #mlActive .shadow{stroke:#fff1ed;stroke-width:8.8;stroke-opacity:.97}
 #mlActive .line{stroke:#ff4347;stroke-width:6;stroke-opacity:1}
 #mlActive .pass{stroke:#b10023;stroke-width:6;stroke-opacity:.35}
@@ -274,3 +274,10 @@ input[type=checkbox]{width:18px;height:18px;margin:0;flex:none;cursor:pointer}
 
 #mlSteps{margin:13px 0 0}
 #mlCurrent{border-bottom:1px solid var(--line)}
+
+#mlHunt{pointer-events:none}
+#mlHunt .huntZone>*{fill:#47ffd1;fill-opacity:.11;stroke:#82ffdf;stroke-width:2;stroke-dasharray:6 5;vector-effect:non-scaling-stroke}
+#mlSteps .huntBadge{font-size:14px;color:#96ffdb;padding:0 6px;align-self:center;white-space:nowrap}
+#mlSteps .huntGroup{border-color:#5c958d}
+#mlTip{width:278px}
+#mlActions{flex-wrap:wrap}

@@ -165,15 +165,22 @@ def route(i, blocked, a, b, margin=0.42):
 # The first/last coordinates of line and via are implicit. In tunnels step 8, Jax is visited twice.
 stops = {('landing', 1): [2, (62, 938)],
  ('edge', 0): [(364, 914), 1, 3, 4, 5],
- ('edge', 2): [8, 9, 10, (530, 854)],
- ('tunnels', 2): [(776, 604)],
+ ('edge', 2): [8, 9, 10],
+ # Reference visits, not spawn guarantees. A return ends at the same
+ # estimated hand-in anchor, independent of the chosen station.
+ ('ruins', 0): [1, (700, 800)],
+ ('ruins', 1): [5, (696, 900)],
+ ('ruins', 2): [(700, 878)],
+ ('tunnels', 2): [(794, 602)],
  ('tunnels', 4): [6, (632, 582)],
- ('tunnels', 6): [9, (678, 536), 8],
+ ('tunnels', 6): [9, 8],
  ('tunnels', 7): [(714, 534), 10, (718, 456), (714, 534)],
- ('tunnels', 8): [12, (630, 410)],
+ ('tunnels', 8): [12, (630, 410), (658, 424)],
  ('tunnels', 9): [24, (606, 440), 14],
- ('garden', 6): [24, 25, 26, (438, 436)],
+ ('garden', 5): [(418, 576), (372, 628)],
  ('idols', 0): [(452, 384), 1],
+ ('idols', 5): [9, (442, 218), (396, 302)],
+ ('cave', 1): [(722, 146), (750, 192)],
  ('cave', 0): [(600, 136), 18, 21, 1, (722, 146), 2, 3, 4],
  ('cave', 2): [6, 7, 8, (746, 34)],
  ('cave', 3): [(722, 138), 9, 10, 11]}

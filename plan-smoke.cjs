@@ -1,8 +1,14 @@
 const fs=require('fs'),assert=require('assert');
 global.window=global;require('./routes.js');require('./warp.js');require('./hunt.js');global.requestAnimationFrame=f=>{f();return 1};global.cancelAnimationFrame=()=>{};require('./map-data.js');require('./campaign.js');require('./patrol.js');
 require('./fog-sites.js');
-class Elem{
- constructor(){this.children=[];this.dataset={};this.classList={add(){},remove(){},toggle(){},contains(){return false}};this.style={};this.value='';this.options=this.children}
+// Load the production display numbering and exercise the smooth patrol paths.
+require('./mainline-data.js');
+require('./mainline.js');
+require('./mainline-transfers.js');global.location={search:''};global.addEventListener=()=>{};
+class Elem extends require("./research/svg-path.cjs"){
+ closest(tag){if(tag==="label")return this.label??=new Elem}
+ close(){this.open=false} show(){this.open=true} showModal(){this.open=true}
+ constructor(){super();this.children=[];this.dataset={};this.classList={add(){},remove(){},toggle(){},contains(){return false}};this.style={};this.value='';this.options=this.children}
  append(...a){this.children.push(...a)}add(a){this.append(a)}prepend(a){this.children.unshift(a)}
  replaceChildren(...a){this.children.splice(0,Infinity,...a)}
  setAttribute(k,v){this[k]=v;if(k.startsWith('data-'))this.dataset[k.slice(5)]=v}
@@ -15,6 +21,7 @@ class Elem{
 }
 global.Path2D=class{constructor(s){this.r=s.split('M').slice(1).map(t=>t.slice(0,-1).split('L').map(a=>a.split(',').map(Number)))}}
 const els={};for(const m of fs.readFileSync('index.html','utf8').matchAll(/id="([^"]+)"/g))els[m[1]]=new Elem();
+els.mainline.hidden=true;
 global.document={createElementNS:(ns,tag)=>Object.assign(new Elem(),{tag}),createElement:()=>new Elem(),getElementById:k=>els[k],addEventListener(){}};
 global.Option=Elem;global.ResizeObserver=class{observe(){}};
 global.IntersectionObserver=class{
@@ -145,7 +152,7 @@ const waitJob=async()=>{
  const pointCount=()=>paths().reduce((s,p)=>s+p.d.split('M').length-1,0);
  query('精靈圍巾',2);$('huntAll').onclick();assert.equal(screenPoints.length,29);
  chooseHunt(findRow('Spirit'));assert.deepEqual(picked.spots.ruins,[[832,750],[824,734],[916,718],[890,716]]);
- $('huntAreas').children[0].onclick();assert.equal(picked.en,'Gardener');assert.equal(picked.count,25);
+ $('huntAreas').children.at(-1).onclick();assert.equal(picked.en,'Gardener');assert.equal(picked.count,25);
  selectGroup('');assert.equal(screenPoints.length,2208);assert.equal(pointCount(),2208);assert.equal(screenPoints.filter(p=>!p.name.startsWith('編年史篇章 · ')).length,2207);
  for(const s of [.6,1.5,4,12,24]){const boss={record:{},kind:"boss",cx:1,cy:1,en:"Boss",drop:["A"]},mob={kind:"normal",cx:1,cy:1,en:"Mob",drop:["B"]};assert(badgeRadius(boss,s)>badgeRadius({...mob,cluster:true},s));assert.deepEqual(badgeLayout([mob,boss],s).map(p=>p.kind),["boss"])}
  const wide=badgeLayout(mapLootPoints,.8),detail=badgeLayout(mapLootPoints,4);
@@ -193,7 +200,7 @@ const waitJob=async()=>{
  assert.equal($('huntAreas').children.length,3);
  assert.equal(screenPoints.length,31);assert.equal(pointCount(),31);
  for(const on of [true,false]){fog(on);for(const r of catalogRows){
-  chooseHunt(r);assert.equal($('huntAreas').children.length,(r.areas.length>1?r.areas.length:0)+Number(['Spirit','Gardener'].includes(r.en)));
+  chooseHunt(r);assert.equal($('huntAreas').children.length,new Set([...r.areas.map(([id])=>id),...Object.keys(r.fogAreas)]).size+Number(['Spirit','Gardener'].includes(r.en)));
   if(r.kind==='首領')assert.equal($('bossLayer').children.length,r.count);
   else if(!Object.keys(r.rooms).length){assert.equal(screenPoints.length,r.count);assert.equal(pointCount(),r.count)}
  }
@@ -348,7 +355,7 @@ const waitJob=async()=>{
  for(const k of ['Boomer Tail','Broken Mask','Bud Husk','Toxic Seed'])selectDrop(k);
 
  assert.equal(lootSet.size,4);assert.equal(currentHunts().length,5);assert.equal(new Set(currentHunts().map(huntColor)).size,4);
- assert.equal($('huntBadge').textContent,'清空 ×');
+ assert.equal($('huntBadge').textContent,'清空選取');
  const boomer=()=>screenPoints.filter(p=>p.drop?.[0]==='Boomer Tail');
  assert.equal(boomer().length,30);assert.equal(boomer().filter(p=>p.kind==='ambush').length,17);
  assert.equal(new Set(currentHunts().filter(r=>r.drops[0]?.[0]==='Toxic Seed').map(huntColor)).size,1);
@@ -442,9 +449,10 @@ const waitJob=async()=>{
  customStart=warps.ruins.starts[1];paintSweep();assert.deepEqual(sweep.legs[0].pts[0],customStart);
  $('routeBack').onclick();$('exitSweep').onclick();assert(!sweep);
  const desktop=global.matchMedia;global.matchMedia=()=>({matches:true});
+ panel(true);
  $('huntTab').onclick();assert.equal($('panelToggle')['aria-expanded'],'true');
  $('huntNone').onclick();$('quickRoute').onclick();assert.equal($('trip').value,'2');
- $('areaButtons').children[0].onclick();assert.equal($('panelToggle')['aria-expanded'],'false');
+ $('areaButtons').children[0].onclick();assert.equal($('panelToggle')['aria-expanded'],'true');
  $('routeTab').onclick();assert.equal($('panelToggle')['aria-expanded'],'true');
  $('closeSweep').onclick();assert.equal(huntPane,'hunt');
  global.matchMedia=desktop;selectGroup('首領');
@@ -452,7 +460,7 @@ const waitJob=async()=>{
  function checkCampaign(loop=false){
   assert(sweep.cross&&sweep.legs.length);
   const legs=sweep.legs;
-  const seconds=legs.reduce((t,l)=>t+walkLength(l.pts)/travelSpeed()+(l.jump?+$('jumpTime').value:0),0);
+  const seconds=legs.reduce((t,l,k)=>t+walkLength(l.pts)/travelSpeed()+(l.jump&&legs[k-1]?.id!==l.id?+$('jumpTime').value:0),0);
   assert(Math.abs(sweep.seconds-seconds)<1e-6);
   for(const [i,l] of legs.entries()){
    if(l.bridge){
@@ -467,7 +475,7 @@ const waitJob=async()=>{
    if(l.button){l.button.onclick();assert($('sweepTitle').textContent.includes(l.title))}
   }
   if(loop)assert.deepEqual(legs.at(-1).pts.at(-1),legs[0].pts[0]);
-  showProgress(0);showProgress(.5);showProgress(1);
+  const view=JSON.stringify(camera);showProgress(0);showProgress(.5);showProgress(1);assert.equal(JSON.stringify(camera),view);
   assert(!JSON.stringify($('sweepPath').children).includes('NaN'));
   console.log('Campaign',legs.map(l=>(l.bridge?'→':l.jump?'⚡':' ')+l.id).join(''));
  }
@@ -566,16 +574,11 @@ for(const id of Object.keys(window.warps)){
  for(const radius of [30,32])for(const goal of [95,98,100])for(const delay of [0,3,120])for(let cap=0;cap<=4;cap++){
  $('radius').value=radius;$('targets').dataset.goal=goal;$('jumpTime').value=delay;$('jumpCap').value=cap;
  paintSweep();assert(sweep.legs.length<=cap+1);assert.equal($('sweepFootprint').children[1].d,sweep.region.display);
- const costs=warps[id].db[radius+'-'+goal].filter(a=>a[3].length<=cap+1).map(a=>a[0]/5+delay*(a[3].length-1));
- assert(Math.abs(Math.min(...costs)-sweep.legs.reduce((s,l)=>s+l.d/10,0)-delay*(sweep.legs.length-1))<.00001);
+ const costs=warps[id].db[radius+'-'+goal].filter(a=>a[3].length<=cap+1).map(a=>a[0]/5);
+ assert(Math.abs(Math.min(...costs)-sweep.legs.reduce((s,l)=>s+l.d/10,0))<.00001);
  assert(Math.abs(Math.min(...costs)-sweep.seconds)<.00001);
  assert.equal($('playRate').hidden,sweep.seconds===0);
- if(delay&&sweep.legs.length>1){
-  const [first,second]=sweep.legs;
-  showProgress((first.d+second.offset)/(2*sweep.len));
-  assert($('sweepClock').textContent.includes('傳送中'));
-  assert.equal(sweep.traveller.transform,'translate('+first.pts.at(-1).join(' ')+')');
- }
+ for(let n=1;n<sweep.legs.length;n++)assert.equal(sweep.legs[n].offset,sweep.legs[n-1].offset+sweep.legs[n-1].d);
  for(const b of $('stepList').children)b.onclick();
  showProgress(1);assert(!JSON.stringify($('sweepPath').children).includes('NaN'));
  if((id==='landing'||id==='garden')&&goal===100&&cap===4&&delay===3)console.log($('sweepTitle').textContent,$('warpStats').textContent);

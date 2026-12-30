@@ -151,7 +151,7 @@ window.setupMainline=function(enter,leave,shared){
   return routeGeometry(points).path;
  };
  function rounded(points){return routeGeometry(points).path}
- let curr=0,fast=true,rate=3,frame=0,progress=0,built=false,track,len=0;
+ let huntSelection=-1,curr=0,fast=true,rate=3,frame=0,progress=0,built=false,track,len=0;
  let view='world',k=1,cx=487,cy=528,w=0,h=0,base=.5,focusArea=-1;
  let last=0,hold=0,bridge=null,manual=false;
  let saved={};
@@ -540,7 +540,8 @@ window.setupMainline=function(enter,leave,shared){
    const done=opened(t.j,n),num=number(t.j,n);
    return '<span class="fogTile'+(done?' opened':'')+'"><b>'+num+'</b><small class="energy">'+(done?'已開':prices[t.j][n])+'</small></span>';
   }).join('');
-  return '<button class="fogGroup'+(badge?' huntGroup':tiles?'':' checkpoint')+'" data-kind="'+kind+'" data-leg="' +t.i+'" aria-pressed="'+(t.i===curr)+'" title="'+title+'" aria-label="'+title+(tiles?'，迷霧 '+t.fog.map(n=>number(t.j,n)).join('、')+'，體力 '+left(t.j,t.fog):'')+'">'+tiles+(badge?'<span class="huntBadge">'+badge+'</span>':tiles?'':action)+'</button>';
+  const active=kind==='hunt'?huntSelection===t.i:t.i===curr&&huntSelection!==t.i;
+  return '<button class="fogGroup'+(badge?' huntGroup':tiles?'':' checkpoint')+'" data-kind="'+kind+'" data-leg="' +t.i+'" aria-pressed="'+active+'" title="'+title+'" aria-label="'+title+(tiles?'，迷霧 '+t.fog.map(n=>number(t.j,n)).join('、')+'，體力 '+left(t.j,t.fog):'')+'">'+tiles+(badge?'<span class="huntBadge">'+badge+'</span>':tiles?'':action)+'</button>';
  }
  function renderGuide(){
   const t=legs[curr],j=t.j,a=areas[j],z=zone(j),data=transfers[a.id];
@@ -561,7 +562,7 @@ window.setupMainline=function(enter,leave,shared){
   $('Objective').textContent=label(t);
   $('GroupCost').textContent=t.fog.length?left(j,t.fog):'';
   const via=jumps(t).map(o=>(o.after?number(j,t.fog[o.after-1])+' 號後':'')+'傳送至'+o.name);
-  const h=hunt(t);
+  const h=huntSelection===t.i&&hunt(t);
   const context=h?[h[0]===4?'狩獵區推估落點':h[0]===10?'有電池可直接交付':'狩獵參考路線']:[];
   $('Via').textContent=context.concat([...new Set(via)]).join(' · ');
   $('StationBox').hidden=!data.names.length;
@@ -575,8 +576,13 @@ window.setupMainline=function(enter,leave,shared){
  $('Steps').onclick=e=>{
   const b=e.target.closest('[data-leg]');
   if(!b)return;
-  pause();choose(+b.dataset.leg,'stay');
-  $('Steps').querySelector('[data-kind="'+b.dataset.kind+'"][aria-pressed=true]')?.focus({preventScroll:true});
+  const id=+b.dataset.leg,isHunt=b.dataset.kind==='hunt';
+  pause();
+  if(isHunt&&id===curr){
+   huntSelection=huntSelection===id?-1:id;
+   $('Hunt').innerHTML=huntLayer(legs[curr]);pins();renderGuide();
+  }else choose(id,'stay',isHunt);
+  $('Steps').querySelector('[data-kind="'+b.dataset.kind+'"][data-leg="'+id+'"]')?.focus({preventScroll:true});
  };
  $('Stations').onclick=e=>{
   const mode=e.target.closest('[data-mode]')?.dataset.mode;
@@ -713,6 +719,7 @@ window.setupMainline=function(enter,leave,shared){
  const bossName=b=>shared.bossNames?.[b[2]]||b[2];
  // A hunting zone gives a search area. It is not a spawn or a new gate.
  function huntLayer(t){
+  if(huntSelection!==t.i)return '';
   const h=hunt(t),q=h&&window.huntData.quests[h[0]];
   if(!q)return '';
   const shape=q.rings.length?q.rings.map(r=>'<path d="M'+r.join('L')+'Z"/>').join(''):
@@ -720,7 +727,7 @@ window.setupMainline=function(enter,leave,shared){
   return '<g class="huntZone">'+shape+'</g>';
  }
  function objectives(t,used){
-  const a=areas[t.j],data=tasks(t),hunting=hunt(t),end=t.line.at(-1);
+  const a=areas[t.j],data=tasks(t),hunting=huntSelection===t.i&&hunt(t),end=t.line.at(-1);
   const points=[],boxes=[],seen=new Set();
   function add(pos,name,kind='quest'){
    if(!name||seen.has(name)||Math.abs(pos[0]-cx)*k>w/2||Math.abs(pos[1]-cy)*k>h/2)return;
@@ -911,7 +918,8 @@ window.setupMainline=function(enter,leave,shared){
  function pause(){
   cancelAnimationFrame(frame);frame=0;$('Play').setAttribute('aria-label','播放');
  }
- function choose(i,mode='keep'){
+ function choose(i,mode='keep',showHunt=false){
+  huntSelection=showHunt?i:-1;
   dismiss();preview=null;
   curr=clamp(i,0,legs.length-1);
   progress=0;bridge=null;hold=0;$('Tip').hidden=true;
@@ -958,7 +966,7 @@ window.setupMainline=function(enter,leave,shared){
  };
  $('Seek').oninput=()=>{pause();preview=null;bridge=null;hold=0;progress=+$('Seek').value/1000;position()};
  $('Rate').onclick=()=>{rate=playRates[(playRates.indexOf(rate)+1)%playRates.length];sync();persist()};
- $('Travel').onclick=()=>{pause();fast=!fast;roads();choose(curr)};
+ $('Travel').onclick=()=>{pause();fast=!fast;roads();choose(curr,'keep',huntSelection===curr)};
  $('Step').onchange=()=>{pause();choose(+$('Step').value)};
  $('Area').onchange=()=>{pause();choose(areas[+$('Area').value].start,'focus')};
  $('Prev').onclick=()=>{pause();choose(curr-1)};
@@ -1024,6 +1032,7 @@ window.setupMainline=function(enter,leave,shared){
   // Number, crystal and gate pins are above route hits. Fog fill stays below.
   if(n){
    pause();
+   if(huntSelection>=0){huntSelection=-1;$('Hunt').innerHTML='';if(book.hidden)renderGuide()}
    // Inspection is independent of the selected leg, player and sidebar.
    info(i,j,n,Number(el.dataset.door)||0,anchor);
   }else if(Number.isInteger(i)){
@@ -1033,7 +1042,7 @@ window.setupMainline=function(enter,leave,shared){
   }
  };
  function show(){
-  enter();root.hidden=false;pressed(tab,true);
+  huntSelection=-1;enter();root.hidden=false;pressed(tab,true);
   const initial=!built;build();measure();if(initial)fit(legs[curr].j);else camera();update();showPane(!book.hidden);
  }
  tab.onclick=()=>{if(root.hidden)show();else if(root.classList.contains('folded'))$('Fold').click()};

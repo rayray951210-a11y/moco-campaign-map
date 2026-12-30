@@ -116,9 +116,19 @@ for(const a of areas){
   const q=mainlineTasks[a.id].hunts?.[n]
   if(q){
    choose(t.i,'focus')
+   const clickHunt=()=>el.mlSteps.onclick({target:{closest:()=>({dataset:{leg:t.i,kind:'hunt'}})}})
+   assert.equal(el.mlHunt.innerHTML,'')
+   assert(!el.mlSteps.innerHTML.includes('data-kind="hunt" data-leg="'+t.i+'" aria-pressed="true"'))
+   clickHunt()
+   assert(el.mlSteps.innerHTML.includes('data-kind="hunt" data-leg="'+t.i+'" aria-pressed="true"'))
    assert(t.line.some(p=>p.join()===q.slice(1,3).join()))
    if(q[0]!=null)assert(el.mlHunt.innerHTML.includes('huntZone'))
    assert(el.mlPins.innerHTML.includes(q[3]),a.id+' '+q[3])
+   clickHunt()
+   assert.equal(el.mlHunt.innerHTML,'')
+   clickHunt()
+   choose(t.i)
+   assert.equal(el.mlHunt.innerHTML,'')
   }
  }
 }

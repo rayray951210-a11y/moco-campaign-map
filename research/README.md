@@ -1,8 +1,8 @@
 # 五大支柱研究交接
 
-**[主線交接 · v0.18.0](mainline-handoff.md)**　11 區任務索引、玩家校正的入口與解鎖條件、錄影查證與網站維護。新對話處理主線時先讀這份。
+**[主線交接 · v0.18.1](mainline-handoff.md)**　11 區任務索引、玩家校正的入口與解鎖條件、錄影查證與網站維護。新對話處理主線時先讀這份。
 
-v0.18.0 [精靈洞穴 18 號](https://rayray951210-a11y.github.io/moco-campaign-map/?story=1&area=cave&fog=18) 可看迷霧卡。攻略用橫向任務卡，進度和地圖並排。黃條是入口，青色菱形是推估樞紐。標為已開時，位置移到推估樞紐。
+v0.18.1 [精靈洞穴 18 號](https://rayray951210-a11y.github.io/moco-campaign-map/?story=1&area=cave&fog=18) 可看迷霧卡。攻略用橫向任務卡，進度和地圖並排。黃條是入口，青色菱形是推估樞紐。標為已開時，位置移到推估樞紐。
 
 v0.17.0 [主線攻略](https://rayray951210-a11y.github.io/moco-campaign-map/?story=1&area=tunnels&fog=9) 顯示解鎖順序與每片體力。點編號定位入口。紅線是當前路段，青色 ↯ 表示任意位置傳送至已開站。攻略下方可選擇已開站。
 

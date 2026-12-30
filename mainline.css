@@ -355,3 +355,10 @@
 #mlDock #mlMark[aria-pressed=true]{background:#19665c;color:#e1fff9}
 #mlDock #mlOther{background:#34355b;color:#fff}
 #mlDock .mlQuest .flow{margin-left:0}
+
+/* Keep the map controls compact while the adjacent card shows the sequence. */
+#mainline:has(#mlDock dialog[open],#mlTip:not([hidden])) #mlFlow{display:none}
+#mlDock :is(#mlOrder,#mlSteps .mlQuest .flow){gap:4px}
+#mlDock :is(#mlOrder,#mlSteps .mlQuest .flow) .gateChip{min-width:44px}
+#mlDock #mlPages button[aria-pressed=true]{background:transparent}
+#mlDock .mlQuest .flow i{font-size:16px}

@@ -10,7 +10,7 @@ g = runpy.run_path('research/rebuild-mainline.py')
 w, route, length, fmt = (g[k] for k in ('w', 'route', 'length', 'fmt'))
 stations = json.loads(subprocess.check_output(['node','-e',
     "global.window={};require('./warp');console.log(JSON.stringify(window.warps))"]))
-# Estimated first usable task (one-based), optionally after N stops within it.
+# Estimated first usable task (one-based), optionally after N anchors (gate and core count separately).
 # null = never assumed. Index matches warp.js, not the order of discovery.
 schedule = {
  'landing': [4, 4, 4, 1],
@@ -21,7 +21,7 @@ schedule = {
  'tunnels': [10,6,7,1],
  'garden': [6, None,1,2,None],
  'idols': [7,1],
- 'cave': [6,4,1,[1,5],2],
+ 'cave': [6,4,1,[1,8],2],
  'vapor': [1]
 }
 names = {

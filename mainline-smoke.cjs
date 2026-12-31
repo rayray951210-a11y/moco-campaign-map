@@ -106,6 +106,7 @@ for(const [area,n,no,stamp] of [['edge',11,9,'31:53'],['cave',4,6,'25:09']]){
  el.mlDismiss.onclick()
 }
 assert.equal(legs.reduce((a,t)=>a+Object.keys(t.hubs).length,0),108)
+assert.deepEqual(huntData.quests.slice(2,5).map(q=>q.mob[0]),['Slasher','Boomer','Jumper'])
 assert.equal(legs.length,60)
 assert.equal(legs.reduce((a,t)=>a+t.energy,0),1325)
 assert.deepEqual(areas[3].steps.slice(0,3).map(t=>mainlineTasks.ruins.hunts[t.n][0]),[2,3,4])

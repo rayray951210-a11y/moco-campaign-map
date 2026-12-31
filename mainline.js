@@ -161,7 +161,7 @@ window.setupMainline=function(enter,leave,shared){
  function rounded(points){return routeGeometry(points).path}
  let huntSelection=-1,curr=0,fast=true,rate=3,frame=0,progress=0,built=false,track,len=0;
  let view='world',k=1,cx=487,cy=528,w=0,h=0,base=.5,focusArea=-1;
- let last=0,manual=false;
+ let last=0,flight=0;
  let saved={};
  try{saved=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{}
  // The first Ruins task now has three separate hand-ins.
@@ -189,10 +189,11 @@ window.setupMainline=function(enter,leave,shared){
   $('Step').append(group);
  });
  fast=saved.fast!==false;
+ let follow=saved.follow===true;
  if(playRates.includes(saved.rate))rate=saved.rate;
  function persist(){
   const {j:area,n:index}=legs[curr];
-  try{localStorage.setItem(key,JSON.stringify({area,index,fast,rate,gardenV2:true,caveV2:true,ruinsV3:true}))}catch{}
+  try{localStorage.setItem(key,JSON.stringify({area,index,fast,rate,follow,gardenV2:true,caveV2:true,ruinsV3:true}))}catch{}
  }
  // Progress is independent of the route cursor, old exploration quests and map pins.
  const book=$('Book'),saveKey='moco-discovery-v1',types={stations:'站點',quests:'主線任務',helpful:'支線任務'};
@@ -494,7 +495,7 @@ window.setupMainline=function(enter,leave,shared){
   return name+'黃門'+(list.length>1?'（已標 '+list.length+' 道）':'');
  }
  function focusSpot(p){
-  measure();view='free';manual=true;
+  stopFlight();measure();view='free';
   k=Math.min(Math.max(5,k),Math.max(12,base*22));
   [cx,cy]=p;cy-=Math.min(24,h*.08)/k;camera();
  }
@@ -529,7 +530,7 @@ window.setupMainline=function(enter,leave,shared){
   chapter.scrollTop=0;
  }
  function readStep(delta){
-  pause();choose(curr+delta,'focus');
+  selectLeg(curr+delta);
  }
  $('Back').onclick=()=>readStep(-1);
  $('More').onclick=()=>readStep(1);
@@ -555,7 +556,7 @@ window.setupMainline=function(enter,leave,shared){
   const [x,y,X,Y]=a.r.bounds,pad=9;
   const shapes=fog.filter(f=>f.j===a.steps[0].j&&!(a.id==='tunnels'&&(f.n===23?legs[curr].n!==3:legs[curr].n===3&&[2,3,4,5].includes(f.n))));
   const land='<path fill="#53699d" stroke="#899ed9" fill-rule="evenodd" d="'+a.r.display+'"/>';
-  const clouds=shapes.map(f=>'<path d="'+f.shape+'" fill="'+(opened(f.j,f.n)?'#388c87':f.i===curr?'#65d8ff':'#4076bf')+'" fill-rule="evenodd"/>').join('');
+  const clouds=shapes.map(f=>'<path d="'+f.shape+'" fill="'+(opened(f.j,f.n)?'#388c87':f.i===curr?'#c490ff':'#8066ba')+'" fill-rule="evenodd"/>').join('');
   const all=a.steps.map(t=>rounded(line(t))).join('');
   const active=rounded(line(legs[curr]));
   const traces='<g fill="none"><path d="'+all+'" stroke="#192044" stroke-width="3.4"/><path d="'+all+'" stroke="#e8ebff" stroke-width="1.6"/><path d="'+active+'" stroke="#ff475d" stroke-width="3"/></g>';
@@ -660,6 +661,13 @@ window.setupMainline=function(enter,leave,shared){
  function sync(){
   const t=legs[curr],a=areas[t.j],transfer=jumps(t);
   $('Area').value=t.j;$('Step').value=curr;
+  for(const [id,delta] of [['PrevArea',-1],['NextArea',1]]){
+   const dest=areas[t.j+delta];
+   $(id).disabled=!dest;$(id).title=dest?dest.name:'';
+  }
+  pressed($('Follow'),follow);
+  $('Follow').textContent=follow?'跟著換區':'固定視角';
+  $('Follow').title=follow?'播放跨區時自動移動，點一下固定視角':'播放時保留畫面，點一下跟著換區';
   $('Prev').disabled=curr===0;$('Next').disabled=curr===legs.length-1;
   $('Cost').hidden=!t.fog.length;
   $('Cost').textContent=left(t.j,t.fog);
@@ -890,7 +898,7 @@ window.setupMainline=function(enter,leave,shared){
     }
     used.push(pos);
     const done=opened(j,n);
-    markup+=pin(pos,'<g data-i="'+i+'" data-area="'+j+'" data-n="'+n+'"><circle r="12" fill="transparent"/><circle r="'+rad+'" fill="'+(done?'#135846':on?'#def8ff':'#153976')+'" stroke="'+(done?'#7df3c1':on?'#fff':'#9ad8ff')+'" stroke-width="1.3"/><text y="4" font-size="'+(on?13:11)+'" fill="'+(done?'#dcfff2':on?'#0a3361':'#f4faff')+'">'+number(j,n)+'</text>'+(done?'<path d="M4 -9l2.5 2.5L11 -12" fill="none" stroke="#84ffcf" stroke-width="2.5"/>':'')+'</g>');
+    markup+=pin(pos,'<g data-i="'+i+'" data-area="'+j+'" data-n="'+n+'"><circle r="12" fill="transparent"/><circle r="'+rad+'" fill="'+(done?'#135846':on?'#f2defe':'#4e3674')+'" stroke="'+(done?'#7df3c1':on?'#fff':'#d5bbff')+'" stroke-width="1.3"/><text y="4" font-size="'+(on?13:11)+'" fill="'+(done?'#dcfff2':on?'#38194e':'#f4eaff')+'">'+number(j,n)+'</text>'+(done?'<path d="M4 -9l2.5 2.5L11 -12" fill="none" stroke="#84ffcf" stroke-width="2.5"/>':'')+'</g>');
    }
    markup+=objectives(t,used);
   }else{
@@ -933,20 +941,44 @@ window.setupMainline=function(enter,leave,shared){
   w=map.clientWidth;h=map.clientHeight;
   base=Math.max(.08,Math.min((w-38)/925,(h-105)/1050));
  }
- function fit(j){
+ // Camera motion is independent of the route and its SVG distance.
+ function stopFlight(){
+  if(!flight)return;
+  cancelAnimationFrame(flight);flight=0;view='free';
+ }
+ function fit(j,smooth=false){
+  stopFlight();
   measure();focusArea=j;
   const full=j<0;
   const [x,y,X,Y]=full?[25,0,950,1040]:areas[j].r.bounds;
   view=full?'world':'area';
-  k=full?base:clamp(Math.min((w-58)/(X-x),(h-152)/(Y-y)),base,5);
-  cx=(x+X)/2;cy=(y+Y)/2+20/k;
-
-  camera();
+  const scale=full?base:clamp(Math.min((w-58)/(X-x),(h-152)/(Y-y)),base,5);
+  const tx=(x+X)/2,ty=(y+Y)/2+20/scale;
+  const sx=cx,sy=cy,sk=k;
+  const travel=Math.hypot(tx-sx,ty-sy)*Math.min(k,scale)/Math.max(w,h,1);
+  function finish(){flight=0;k=scale;cx=tx;cy=ty;camera()}
+  if(!smooth||root.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches||
+     (travel<.001&&Math.abs(k-scale)<.001)){finish();return}
+  const start=performance.now(),duration=270+Math.min(150,travel*120);
+  const zoomOut=Math.min(.52,travel*.24);
+  function move(now){
+   const t=clamp((now-start)/duration,0,1);
+   if(t>=1){finish();return}
+   const u=t*t*(3-2*t);
+   cx=sx+(tx-sx)*u;cy=sy+(ty-sy)*u;
+   k=sk*Math.pow(scale/sk,u)*(1-4*u*(1-u)*zoomOut);
+   transform();position();
+   // Rebuild visible labels less frequently than the SVG transform.
+   if(now-lastPins>80){pins();lastPins=now}
+   flight=requestAnimationFrame(move);
+  }
+  sync();flight=requestAnimationFrame(move);
  }
  function anchoredZoom(f,x=w/2,y=h/2){
+  stopFlight();
   const next=clamp(k*f,base*.75,Math.max(12,base*22));
   cx+=(x-w/2)*(1/k-1/next);cy+=(y-h/2)*(1/k-1/next);
-  k=next;manual=true;view='free';camera();
+  k=next;view='free';camera();
  }
  function position(){
   const path=track;
@@ -968,43 +1000,62 @@ window.setupMainline=function(enter,leave,shared){
   curr=clamp(i,0,legs.length-1);
   progress=0;$('Tip').hidden=true;
   const t=legs[curr];
-  if(mode==='focus')manual=false;
   if(mode==='focus')fit(t.j);
   update();
+  if(mode==='glide')fit(t.j,true);
  }
  function tick(now){
   if(root.hidden){pause();return}
   const dt=Math.min(.15,(now-last)/1000);last=now;
+  if(flight){frame=requestAnimationFrame(tick);return}
   const step=dt*2*travelSpeed()*rate;
   // Portals and jumps are instant. Never interpolate across an off-map gap.
   if(progress>=1){
    if(curr===legs.length-1){pause();return}
-   choose(curr+1);
+   choose(curr+1,follow&&legs[curr].j!==legs[curr+1].j&&!fingers.size?'glide':'keep');
   }else progress=Math.min(1,progress+step/Math.max(.1,len));
   position();frame=requestAnimationFrame(tick);
  }
  $('Play').onclick=()=>{
   if(frame){pause();return}
   // Inspecting a fog keeps the current leg. Resume a marked mainline hub
-  // only on explicit playback, keeping the camera where the user left it.
+  // only on explicit playback. Follow acts on area changes only.
+  const before=legs[curr].j;
   if(preview&&markedCore?.i>=0&&markedCore.i!==curr&&opened(markedCore.j,markedCore.n)){
    const f=markedCore;
    choose(f.i,'stay');landAt(f);
   }
   if(curr===legs.length-1&&progress===1)choose(0);
+  if(follow&&legs[curr].j!==before&&!fingers.size)fit(legs[curr].j,true);
   preview=null;dismiss();last=performance.now();
   $('Play').setAttribute('aria-label','暫停');frame=requestAnimationFrame(tick);
  };
  $('Seek').oninput=()=>{pause();preview=null;progress=+$('Seek').value/1000;position()};
  $('Rate').onclick=()=>{rate=playRates[(playRates.indexOf(rate)+1)%playRates.length];sync();persist()};
  $('Travel').onclick=()=>{pause();fast=!fast;roads();choose(curr,'keep',huntSelection===curr)};
- $('Step').onchange=()=>{pause();choose(+$('Step').value)};
- $('Area').onchange=()=>{pause();choose(areas[+$('Area').value].start,'focus')};
- $('Prev').onclick=()=>{pause();choose(curr-1)};
- $('Next').onclick=()=>{pause();choose(curr+1)};
- $('Fit').onclick=()=>{manual=false;dismiss();fit(view==='world'?legs[curr].j:-1)};
+ function selectLeg(i){
+  if(!legs[i])return;
+  pause();choose(i,legs[i].j!==legs[curr].j?'glide':'keep');
+ }
+ function selectArea(j){
+  if(!areas[j])return;
+  pause();choose(areas[j].start,'glide');
+ }
+ $('Follow').onclick=()=>{
+  follow=!follow;
+  if(follow)fit(legs[curr].j,true);
+  else{stopFlight();camera()}
+  persist();
+ };
+ $('Step').onchange=()=>selectLeg(+$('Step').value);
+ $('Area').onchange=()=>selectArea(+$('Area').value);
+ $('PrevArea').onclick=()=>selectArea(legs[curr].j-1);
+ $('NextArea').onclick=()=>selectArea(legs[curr].j+1);
+ $('Prev').onclick=()=>selectLeg(curr-1);
+ $('Next').onclick=()=>selectLeg(curr+1);
+ $('Fit').onclick=()=>{dismiss();fit(view==='world'?legs[curr].j:-1,true)};
  $('Locate').onclick=()=>{
-  dismiss();measure();manual=false;
+  dismiss();stopFlight();measure();
   const ps=line(legs[curr]),xs=ps.map(p=>p[0]),ys=ps.map(p=>p[1]);
   const x=Math.min(...xs),X=Math.max(...xs),y=Math.min(...ys),Y=Math.max(...ys);
   view='free';k=clamp(Math.min((w-85)/Math.max(1,X-x),(h-158)/Math.max(1,Y-y)),base,7);
@@ -1018,6 +1069,7 @@ window.setupMainline=function(enter,leave,shared){
  map.onwheel=e=>{e.preventDefault();anchoredZoom(Math.exp(-e.deltaY*.002),...local(e))};
  map.onpointerdown=e=>{
   if(e.button>0)return;
+  if(flight){stopFlight();pins();sync()}
   const p=local(e);fingers.set(e.pointerId,p);
   tap=fingers.size===1?{p,el:e.target.closest('[data-i],[data-area]')}:null;
   map.setPointerCapture(e.pointerId);
@@ -1027,7 +1079,7 @@ window.setupMainline=function(enter,leave,shared){
   const p=local(e);
   if(tap&&distance(tap.p,p)<5)return;
   fingers.set(e.pointerId,p);
-  tap=null;manual=true;view='free';
+  tap=null;view='free';
   if(fingers.size===2){
    const other=[...fingers.values()].find(q=>q!==p);
    anchoredZoom(distance(p,other)/Math.max(1,distance(prev,other)),...other);
@@ -1069,7 +1121,7 @@ window.setupMainline=function(enter,leave,shared){
   }else if(Number.isInteger(i)){
    pause();choose(i,'stay');seekRoad(anchor);
   }else if(el.matches('g[data-area]')){
-   pause();choose(areas[j].start,'focus');
+   selectArea(j);
   }
  };
  function show(){
@@ -1077,7 +1129,7 @@ window.setupMainline=function(enter,leave,shared){
   const initial=!built;build();measure();if(initial)fit(legs[curr].j);else camera();update();showPane(!book.hidden,!chapter.hidden);
  }
  tab.onclick=()=>{if(root.hidden)show();else if(root.classList.contains('folded'))$('Fold').click()};
- root.addEventListener('close',()=>{pause();dismiss()});
+ root.addEventListener('close',()=>{pause();stopFlight();dismiss()});
  new ResizeObserver(()=>{
   if(root.hidden)return;
   if(view==='free'){measure();camera()}else fit(focusArea);

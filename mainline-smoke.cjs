@@ -150,6 +150,53 @@ for(const a of areas){
  assert.equal(pos(),view);assert.equal(el.mlStep.value,(a.steps.at(-1).i+1)%legs.length)
  el.mlPlay.onclick()
 }
+// Deterministically advance camera and playback on the same frame clock.
+{
+ const raf=requestAnimationFrame,cancel=cancelAnimationFrame,media=matchMedia
+ const pending=new Map()
+ let id=0
+ global.requestAnimationFrame=fn=>{pending.set(++id,fn);return id}
+ global.cancelAnimationFrame=id=>pending.delete(id)
+ function advance(ms){
+  const now=performance.now()+ms
+  for(const [id,fn] of [...pending])if(pending.delete(id))fn(now)
+ }
+ const views=areas.map(a=>{choose(a.start,'focus');return pos()})
+ assert(el.mlNextArea.disabled)
+ assert.equal(el.mlFollow.textContent,'固定視角')
+ el.mlArea.value=0;el.mlArea.onchange();advance(500)
+ assert.equal(pos(),views[0]);assert(el.mlPrevArea.disabled)
+ el.mlNextArea.onclick();advance(100)
+ assert.notEqual(pos(),views[0]);assert.notEqual(pos(),views[1])
+ el.mlNextArea.onclick();advance(500)
+ assert.equal(pos(),views[2]);assert.equal(el.mlStep.value,areas[2].start)
+ el.mlPrevArea.onclick();advance(500);assert.equal(pos(),views[1])
+ el.mlFollow.onclick();assert.equal(el.mlFollow['aria-pressed'],'true')
+ assert(JSON.parse(cache['moco-mainline-v1']).follow)
+ for(const [j,a] of areas.entries()){
+  choose(a.steps.at(-1).i,'focus')
+  el.mlSeek.value=1000;el.mlSeek.oninput();el.mlPlay.onclick()
+  if(j<areas.length-1)advance(10)
+  const dest=(j+1)%areas.length
+  assert.equal(el.mlStep.value,areas[dest].start)
+  advance(110);assert.equal(el.mlSeek.value,0)
+  advance(500);assert.equal(pos(),views[dest]);el.mlPlay.onclick()
+  assert.equal(pending.size,0)
+ }
+ choose(areas[1].start,'focus')
+ el.mlPlus.onclick();const zoom=pos()
+ el.mlSeek.value=1000;el.mlSeek.oninput();el.mlPlay.onclick();advance(10)
+ assert.equal(pos(),zoom);assert.equal(el.mlStep.value,areas[1].start+1);el.mlPlay.onclick()
+ el.mlNextArea.onclick();advance(90);el.mlPlus.onclick()
+ const held=pos();advance(500);assert.equal(pos(),held)
+ el.mlPrevArea.onclick();advance(110);el.mlFollow.onclick()
+ const stopped=pos();advance(500);assert.equal(pos(),stopped)
+ assert(!JSON.parse(cache['moco-mainline-v1']).follow)
+ global.matchMedia=()=>({matches:true})
+ el.mlNextArea.onclick();assert.equal(pos(),views[2]);assert.equal(pending.size,0)
+ global.requestAnimationFrame=raf;global.cancelAnimationFrame=cancel;global.matchMedia=media
+ console.log('camera: fixed, follow, replay, rapid navigation, zoom, cancel, reduced motion OK')
+}
 // Story follows the exact leg. Reading, jumping and returning never mark a fog.
 const recordBefore=cache['moco-discovery-v1']
 el.mlStory.onclick()

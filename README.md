@@ -1,8 +1,10 @@
 # mo.co 戰役地圖 · 五大支柱
 
-**[主線交接 · v0.23.0](research/mainline-handoff.md)**　11 區任務索引、玩家校正的入口與解鎖條件、錄影查證與網站維護。新對話處理主線時先讀這份。
+**[主線交接 · v0.23.1](research/mainline-handoff.md)**　11 區任務索引、玩家校正的入口與解鎖條件、錄影查證與網站維護。新對話處理主線時先讀這份。
 
-v0.23.0 [試播神廟邊緣到神廟內部](https://rayray951210-a11y.github.io/moco-campaign-map/?story=1&area=edge&step=7&v=0230)。地圖名稱兩旁可以切換區域。右上角可選「固定視角」或「跟著換區」，主線迷霧恢復紫色。
+v0.23.1 [開啟精靈洞穴](https://rayray951210-a11y.github.io/moco-campaign-map/?story=1&area=cave&v=0231)。點「全圖」後直接點地形換區。點左側縮圖回到目前區域。定位保留工具列與播放列空間。
+
+v0.23.0 [試播神廟邊緣到神廟內部](https://rayray951210-a11y.github.io/moco-campaign-map/?story=1&area=edge&step=7&v=0231)。地圖名稱兩旁可以切換區域。「定位」旁可選「固定視角」或「跟著換區」，主線迷霧恢復紫色。
 
 v0.21.4 [青翠廢墟](https://rayray951210-a11y.github.io/moco-campaign-map/?story=1&area=ruins)的精靈面具依序為砍伐怪 ×5、爆爆獸 ×7、跳跳龍 ×10。[HX 英文與樞紐查證](research/hx-english-index.md)附兩場錄影進度、任務卡時間、劇情和待查處。
 

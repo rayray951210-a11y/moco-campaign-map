@@ -1,5 +1,5 @@
-const CACHE='moco-map-v0.23.0';
-const FILES=['./','./index.html','./map-data.js?v=0150','./fog-sites.js?v=0212','./campaign.js?v=0150','./hunt.js?v=0214','./warp.js?v=0150','./routes.js?v=0150','./patrol.js?v=0150','./mainline.css?v=0230','./mainline-data.js?v=0220','./mainline-transfers.js?v=0220','./mainline-story.js?v=0220','./mainline.js?v=0230','./app.js?v=0210'];
+const CACHE='moco-map-v0.23.1';
+const FILES=['./','./index.html','./map-data.js?v=0150','./fog-sites.js?v=0212','./campaign.js?v=0150','./hunt.js?v=0214','./warp.js?v=0150','./routes.js?v=0150','./patrol.js?v=0150','./mainline.css?v=0231','./mainline-data.js?v=0220','./mainline-transfers.js?v=0220','./mainline-story.js?v=0220','./mainline.js?v=0231','./app.js?v=0210'];
 const SCRIPTS=new Set(FILES.filter(p=>p.includes('?v=')).map(p=>new URL(p,self.location.href).href));
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES))));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('moco-map-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));

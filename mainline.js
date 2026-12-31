@@ -824,6 +824,9 @@ window.setupMainline=function(enter,leave,shared){
   }
   return '<g pointer-events="none">'+out+'</g>';
  }
+ function areaNamesVisible(){
+  return view==='world'||(view==='free'&&k<.9);
+ }
  function pins(){
   const t=legs[curr],start=line(t)[0],end=line(t).at(-1);
   let markup='';
@@ -837,7 +840,7 @@ window.setupMainline=function(enter,leave,shared){
     markup+=pin([p.x,p.y],'<g transform="rotate('+angle+')" fill="none" pointer-events="none"><path d="M-3 -4L2 0L-3 4" stroke="#132336" stroke-width="5"/><path d="M-3 -4L2 0L-3 4" stroke="#fff4c7" stroke-width="2.5"/></g>');
    }
   }
-  const zoomed=view!=='world'&&(k>=.9||view==='area');
+  const zoomed=!areaNamesVisible();
   const doors=[];
   const escort=areas[t.j].id==='tunnels'&&t.n===3;
   for(const {i,j,n} of fog){
@@ -937,9 +940,23 @@ window.setupMainline=function(enter,leave,shared){
  function camera(){
   transform();pins();position();sync();
  }
+ // Keep the entire destination clear of the controls, including the two-row player.
+ const worldBounds=[25,0,950,1040];
+ let safeWidth,safeHeight,offsetY;
+ function frameScale([x,y,X,Y]){
+  return Math.min(safeWidth/Math.max(1,X-x),safeHeight/Math.max(1,Y-y));
+ }
  function measure(){
   w=map.clientWidth;h=map.clientHeight;
-  base=Math.max(.08,Math.min((w-38)/925,(h-105)/1050));
+  const tools=$('Tools'),bar=$('Bar'),zoom=$('Zoom');
+  let top=tools.offsetTop+tools.offsetHeight,bottom=bar.offsetTop;
+  if(zoom.offsetTop<top)top=Math.max(top,zoom.offsetTop+zoom.offsetHeight);
+  else bottom=Math.min(bottom,zoom.offsetTop);
+  const span=Math.max(40,bottom-top);
+  const gap=clamp(Math.min(w*.055,span*.065),Math.min(14,span*.14),52);
+  safeWidth=Math.max(1,w-2*gap);safeHeight=span-2*gap;
+  offsetY=(h-top-bottom)/2;
+  base=frameScale(worldBounds);
  }
  // Camera motion is independent of the route and its SVG distance.
  function stopFlight(){
@@ -950,10 +967,11 @@ window.setupMainline=function(enter,leave,shared){
   stopFlight();
   measure();focusArea=j;
   const full=j<0;
-  const [x,y,X,Y]=full?[25,0,950,1040]:areas[j].r.bounds;
+  const bounds=full?worldBounds:areas[j].r.bounds;
+  const [x,y,X,Y]=bounds;
   view=full?'world':'area';
-  const scale=full?base:clamp(Math.min((w-58)/(X-x),(h-152)/(Y-y)),base,5);
-  const tx=(x+X)/2,ty=(y+Y)/2+20/scale;
+  const scale=full?base:Math.min(4.25,frameScale(bounds));
+  const tx=(x+X)/2,ty=(y+Y)/2+offsetY/scale;
   const sx=cx,sy=cy,sk=k;
   const travel=Math.hypot(tx-sx,ty-sy)*Math.min(k,scale)/Math.max(w,h,1);
   function finish(){flight=0;k=scale;cx=tx;cy=ty;camera()}
@@ -1041,6 +1059,12 @@ window.setupMainline=function(enter,leave,shared){
   if(!areas[j])return;
   pause();choose(areas[j].start,'glide');
  }
+ function visitArea(j){
+  if(j!==legs[curr].j){selectArea(j);return}
+  // Returning from the overview or a manual pan keeps the current leg and time.
+  dismiss();fit(j,true);
+ }
+ $('Overview').onclick=()=>visitArea(legs[curr].j);
  $('Follow').onclick=()=>{
   follow=!follow;
   if(follow)fit(legs[curr].j,true);
@@ -1058,8 +1082,8 @@ window.setupMainline=function(enter,leave,shared){
   dismiss();stopFlight();measure();
   const ps=line(legs[curr]),xs=ps.map(p=>p[0]),ys=ps.map(p=>p[1]);
   const x=Math.min(...xs),X=Math.max(...xs),y=Math.min(...ys),Y=Math.max(...ys);
-  view='free';k=clamp(Math.min((w-85)/Math.max(1,X-x),(h-158)/Math.max(1,Y-y)),base,7);
-  cx=(x+X)/2;cy=(y+Y)/2+20/k;camera();
+  view='free';k=Math.min(5.5,frameScale([x,y,X,Y])*.93);
+  cx=(x+X)/2;cy=(y+Y)/2+offsetY/k;camera();
  };
  $('Plus').onclick=()=>anchoredZoom(1.45);
  $('Minus').onclick=()=>anchoredZoom(1/1.45);
@@ -1071,7 +1095,7 @@ window.setupMainline=function(enter,leave,shared){
   if(e.button>0)return;
   if(flight){stopFlight();pins();sync()}
   const p=local(e);fingers.set(e.pointerId,p);
-  tap=fingers.size===1?{p,el:e.target.closest('[data-i],[data-area]')}:null;
+  tap=fingers.size===1?{p,el:e.target.closest('[data-i],[data-area]'),overview:areaNamesVisible()}:null;
   map.setPointerCapture(e.pointerId);
  };
  map.onpointermove=e=>{
@@ -1107,21 +1131,23 @@ window.setupMainline=function(enter,leave,shared){
  map.onpointerup=e=>{
   fingers.delete(e.pointerId);
   const hit=tap;tap=null;
-  if(!hit){pins();return}
+  if(!hit||distance(hit.p,local(e))>=5){pins();return}
   const [sx,sy]=hit.p,anchor=[cx+(sx-w/2)/k,cy+(sy-h/2)/k];
   const el=hit.el;
   if(!el)return;
   let i=Number(el.dataset.i),j=legs[i]?.j??Number(el.dataset.area),n=Number(el.dataset.n);
-  // Number, crystal and gate pins are above route hits. Fog fill stays below.
-  if(n){
+  // At overview scale even a tiny area's route or fog is a useful tap target.
+  // In detail, keep pin inspection separate from the surrounding terrain.
+  if(!areas[j])return;
+  if(hit.overview||(!n&&!Number.isInteger(i))||(n&&el.localName==='path'&&j!==legs[curr].j)){
+   visitArea(j);
+  }else if(n){
    pause();
    if(huntSelection>=0){huntSelection=-1;$('Hunt').innerHTML='';if(!panel.hidden)renderGuide()}
    // Inspection is independent of the selected leg, player and sidebar.
    info(i,j,n,Number(el.dataset.door)||0,anchor);
   }else if(Number.isInteger(i)){
-   pause();choose(i,'stay');seekRoad(anchor);
-  }else if(el.matches('g[data-area]')){
-   selectArea(j);
+   pause();choose(i,j===legs[curr].j?'stay':'glide');seekRoad(anchor);
   }
  };
  function show(){

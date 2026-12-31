@@ -4,7 +4,7 @@ const app=fs.readFileSync('app.js','utf8')
 eval(app.slice(app.indexOf('function displayPath(')).split('\n}')[0]+'\n}')
 for(const a of campaign.regions)a.display=displayPath(a.path)
 const el={};class Elem extends require("./research/svg-path.cjs"){
- get offsetWidth(){return 238} get offsetHeight(){return 120}
+ get offsetWidth(){return 238} get offsetHeight(){return this.boxHeight??120}
  constructor(){super();this.parentElement={};this.style={};this.dataset={};this.clientWidth=390;this.clientHeight=610;this.hidden=true;this.children=new Proxy({},{get:(c,i)=>typeof i==="symbol"?undefined:i==="length"?0:c[i]??=new Elem})}
  select(){} focus(){} getAttribute(k){return this[k]} setAttribute(k,v){this[k]=v} add(){} append(){} replaceChildren(){} addEventListener(){} scrollTo(){} show(){this.open=true} showModal(){this.open=true} close(){this.open=false}
  querySelector(k){
@@ -20,6 +20,9 @@ const el={};class Elem extends require("./research/svg-path.cjs"){
 global.addEventListener=global.cancelAnimationFrame=()=>{};global.Option=Elem;global.ResizeObserver=class{observe(){}}
 global.matchMedia=()=>({matches:false});const cache={};global.localStorage={getItem:k=>cache[k],setItem:(k,v)=>cache[k]=v}
 global.document={createElementNS:()=>new Elem,createElement:()=>new Elem,getElementById:k=>el[k]??=new Elem};global.location={search:'?story=1&area=tunnels&fog=9'}
+for(const [name,offsetTop,boxHeight] of [['Tools',6,44],['Bar',549,54],['Zoom',506,97]]){
+ Object.assign(document.getElementById('ml'+name),{offsetTop,boxHeight})
+}
 const source=fs.readFileSync('mainline.js','utf8')
 eval(source.replace(" const params=", " global.test={legs,zone,replan,routeGeometry,clearance,boundary,areas,groups,choose,opened,save,mark,locateFog,site,hasCore,tick,screen:([x,y])=>[w/2+(x-cx)*k,h/2+(y-cy)*k]}; const params="))
 setupMainline(()=>{},()=>{},{native:campaign.regions,displayPath,travelSpeed:()=>3.5,playRates:[1,3],clockText:String})
@@ -194,6 +197,53 @@ for(const a of areas){
  assert(!JSON.parse(cache['moco-mainline-v1']).follow)
  global.matchMedia=()=>({matches:true})
  el.mlNextArea.onclick();assert.equal(pos(),views[2]);assert.equal(pending.size,0)
+ // Click actual terrain, overview fog and paths, including one-leg areas.
+ for(let j=0;j<areas.length;j++){
+  const a=areas[j]
+  tap({localName:'path',dataset:{area:String(j)}})
+  assert.equal(el.mlStep.value,a.start)
+  assert.equal(pos(),views[j])
+  el.mlFit.onclick()
+  tap({localName:'path',dataset:{i:String(a.start)}})
+  assert.equal(pos(),views[j])
+ }
+ const cave=areas.findIndex(a=>a.id==='cave')
+ el.mlFit.onclick()
+ tap({localName:'path',dataset:{area:cave,n:1,i:test.site(cave,1).i}})
+ assert.equal(pos(),views[cave]);assert(el.mlTip.hidden)
+ tap({localName:'path',dataset:{area:cave,n:1,i:test.site(cave,1).i}})
+ assert(!el.mlTip.hidden);el.mlDismiss.onclick()
+ el.mlNext.onclick();el.mlSeek.value=436;el.mlSeek.oninput()
+ el.mlFit.onclick();tap({localName:'g',dataset:{area:cave}})
+ assert.equal(el.mlStep.value,areas[cave].start+1);assert.equal(el.mlSeek.value,436)
+ el.mlPlus.onclick();el.mlOverview.onclick();assert.equal(pos(),views[cave]);assert.equal(el.mlSeek.value,436)
+ const drag={clientX:34,clientY:128,pointerId:6,target:{closest:()=>({dataset:{area:1}})}}
+ el.mlMap.onpointerdown(drag);el.mlMap.onpointerup({...drag,clientX:54})
+ assert.equal(el.mlArea.value,cave)
+ tap({localName:'path',dataset:{area:1,n:1,i:test.site(1,1).i}})
+ assert.equal(el.mlStep.value,areas[1].start);assert.equal(pos(),views[1])
+ // Map canvas dimensions after the header and side/bottom panel are excluded.
+ for(const [width,height,top,bar,zoom] of [[1460,848,64,110,109],[971,740,64,110,109],[390,424,50,61,104],[390,752,50,103,104],[320,275,50,61,104],[640,182,54,61,0]]){
+  el.mlMap.clientWidth=width;el.mlMap.clientHeight=height
+  el.mlTools.offsetTop=6;el.mlTools.boxHeight=top-6
+  el.mlBar.offsetTop=height-bar;el.mlZoom.offsetTop=zoom?height-zoom:6;el.mlZoom.boxHeight=zoom?zoom-7:48
+  const visible=p=>{
+   const [x,y]=test.screen(p)
+   assert(x>=5&&x<=width-5&&y>=top+5&&y<=height-Math.max(bar,zoom)-5,[width,height,p,x,y])
+  }
+  for(const a of areas){
+   choose(a.start,'focus')
+   visible(a.r.bounds.slice(0,2));visible(a.r.bounds.slice(2))
+   if(width===1460&&a.id==='cave')assert(test.screen(a.r.bounds.slice(2))[1]<height-140)
+  }
+  el.mlFit.onclick()
+  for(const a of areas){visible(a.r.bounds.slice(0,2));visible(a.r.bounds.slice(2))}
+  for(const t of legs){choose(t.i);el.mlLocate.onclick();t.plan.forEach(visible)}
+ }
+ el.mlMap.clientWidth=390;el.mlMap.clientHeight=610
+ el.mlTools.offsetTop=6;el.mlTools.boxHeight=44;el.mlBar.offsetTop=549;el.mlZoom.offsetTop=506
+ choose(areas[2].start,'focus')
+ console.log('area taps, progress, 11 bounds and 60 routes at 6 sizes OK')
  global.requestAnimationFrame=raf;global.cancelAnimationFrame=cancel;global.matchMedia=media
  console.log('camera: fixed, follow, replay, rapid navigation, zoom, cancel, reduced motion OK')
 }

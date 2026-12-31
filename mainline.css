@@ -413,3 +413,7 @@ input[type=checkbox]{width:18px;height:18px;margin:0;flex:none;cursor:pointer}
 @media(max-width:310px){
  #mlTools button{padding-inline:5px}
 }
+
+#mlStationBox .portalKey{display:flex;gap:6px;align-items:center;color:#e7e8ff}
+.portalKey i{display:inline-block;width:13px;height:18px;background:#ee3c99;border:3px solid #ffda58;border-radius:6px 6px 2px 2px}
+.portalKey b{color:#80fff9;font:bold 21px/1 system-ui}

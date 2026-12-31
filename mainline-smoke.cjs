@@ -95,6 +95,20 @@ assert.deepEqual([...el.mlChecklist.innerHTML.matchAll(/<b>(\d+)<\/b>/g)].map(m=
 el.mlGuide.onclick()
 }
 assert.equal(hubs,146)
+assert.equal(areas.reduce((n,a)=>n+a.r.ports.length,0),31)
+for(const [j,a] of areas.entries()){
+ choose(a.start,'focus')
+ assert.equal((el.mlPins.innerHTML.match(new RegExp('data-portal="'+j+'"','g'))||[]).length,a.r.ports.length)
+ for(const pos of a.r.ports)assert(el.mlPins.innerHTML.includes('translate('+pos+') scale('))
+ choose(a.steps.at(-1).i,'focus')
+ if(areas[j+1])assert(el.mlPins.innerHTML.includes('→ '+areas[j+1].name),a.id)
+}
+choose(areas[1].steps.at(-1).i,'focus')
+assert(el.mlPins.innerHTML.includes('mlLanding')&&el.mlPins.innerHTML.includes('北站')&&el.mlPins.innerHTML.includes('中央站'))
+el.mlTravel.onclick()
+assert(!el.mlPins.innerHTML.includes('mlLanding')&&el.mlPins.innerHTML.includes('mlPortal'))
+el.mlTravel.onclick()
+console.log('31 portal positions, 10 exits, landing names and walk-only OK')
 for(const [area,n,no,stamp] of [['edge',11,9,'31:53'],['cave',4,6,'25:09']]){
  const j=areas.findIndex(a=>a.id===area),f=test.site(j,n)
  const {raw,point}=fogCoreEstimates[area]['e'+n]

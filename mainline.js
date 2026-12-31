@@ -560,8 +560,9 @@ window.setupMainline=function(enter,leave,shared){
   const all=a.steps.map(t=>rounded(line(t))).join('');
   const active=rounded(line(legs[curr]));
   const traces='<g fill="none"><path d="'+all+'" stroke="#192044" stroke-width="3.4"/><path d="'+all+'" stroke="#e8ebff" stroke-width="1.6"/><path d="'+active+'" stroke="#ff475d" stroke-width="3"/></g>';
-  const ports=a.steps.flatMap(jumps).map(o=>'<circle cx="'+o.path[0][0]+'" cy="'+o.path[0][1]+'" r="2.6" fill="#252350" stroke="#80ffff" stroke-width="1.6"/>').join('');
-  return '<svg class="mlMini" aria-hidden="true" viewBox="'+[x-pad,y-pad,X-x+2*pad,Y-y+2*pad].join(' ')+'">'+land+clouds+traces+ports+'</svg>';
+  const portalsMini=a.r.ports.map(([x,y])=>'<rect x="'+(x-3.5)+'" y="'+(y-5)+'" width="7" height="10" rx="2" fill="#ff4fa6" stroke="#ffe17b" stroke-width="1"/>').join('');
+  const ports=jumps(legs[curr]).map(o=>'<circle cx="'+o.path[0][0]+'" cy="'+o.path[0][1]+'" r="2.6" fill="#252350" stroke="#80ffff" stroke-width="1.6"/>').join('');
+  return '<svg class="mlMini" aria-hidden="true" viewBox="'+[x-pad,y-pad,X-x+2*pad,Y-y+2*pad].join(' ')+'">'+land+clouds+traces+portalsMini+ports+'</svg>';
  }
  function groupTiles(t,kind){
   const via=jumps(t).map(o=>o.name).join('、');
@@ -786,7 +787,10 @@ window.setupMainline=function(enter,leave,shared){
    points.push({pos,name,kind});seen.add(name);
   }
   if(hunting)add(hunting.slice(1,3),hunting[3],'hunt');
-  add(end,data.ends[t.n]);
+  for(const o of jumps(t))add(o.path[0],o.name,'station');
+  const next=t.n===a.steps.length-1&&areas[t.j+1];
+  const endName=data.ends[t.n];
+  add(end,next?((endName&&!/^(往|.*出口$)/.test(endName)?endName+' ':'')+'→ '+next.name):endName);
   for(const n of t.fog){
    const at=t.hubs[n];
    if(at!=null)add(t.line[at],data.sites?.[n]);
@@ -799,10 +803,10 @@ window.setupMainline=function(enter,leave,shared){
   for(const {pos,name,kind} of points){
    const width=16+[...name].reduce((s,c)=>s+(c.charCodeAt(0)>255?14:8),0);
    const [x,y]=pos,X=(x-cx)*k+w/2,Y=(y-cy)*k+h/2;
-   const shade={quest:'#ffe292',hunt:'#8affdf',monster:'#ffb28d'}[kind];
-   const label={quest:'任務位置推估',hunt:'狩獵參考點',monster:'挑戰內首領'}[kind];
+   const shade={quest:'#ffe292',hunt:'#8affdf',monster:'#ffb28d',station:'#80fff9'}[kind];
+   const label={quest:'任務位置推估',hunt:'狩獵參考點',monster:'挑戰內首領',station:'傳送落點'}[kind];
    const core=t.fog.some(n=>t.hubs[n]!=null&&distance(pos,t.line[t.hubs[n]])*k<9);
-   if(!core)out+=pin(pos,'<circle r="5" fill="'+shade+'" stroke="#211634" stroke-width="2"/>');
+   if(!core&&kind!=='station')out+=pin(pos,'<circle r="5" fill="'+shade+'" stroke="#211634" stroke-width="2"/>');
    let best=null,score=Infinity;
    for(const r of [28,48,70,92]){
     for(const side of [[0,-1],[0,1],[1,0],[-1,0],[1,-1],[-1,-1],[1,1],[-1,1]]){
@@ -823,6 +827,28 @@ window.setupMainline=function(enter,leave,shared){
     '<text y="5" font-size="14" fill="'+shade+'">'+name+'</text></g>');
   }
   return '<g pointer-events="none">'+out+'</g>';
+ }
+ // Portal locations are screenshot estimates. Never use them as walk or warp anchors.
+ const portals=areas.flatMap((a,j)=>a.r.ports.map(pos=>({j,pos})));
+ function portalPins(t,zoomed,used){
+  let out='';
+  for(const {j,pos} of portals){
+   const [x,y]=pos;
+   if(Math.abs(x-cx)*k>w/2+14||Math.abs(y-cy)*k>h/2+14)continue;
+   const big=zoomed&&j===t.j;
+   const size=big?1:zoomed ? .72 : .46;
+   // Keep the door at its recorded coordinates. Raise its sign if a landing coincides.
+   const lift=big&&jumps(t).some(o=>distance(pos,o.path[0])*k<20);
+   if(used)used.push(pos);
+   if(lift)used.push([x,y-22/k]);
+   out+=pin(pos,'<g class="mlPortal" data-portal="'+j+'" pointer-events="none">'+
+    (lift?'<path d="M0 0V-22" stroke="#ffb5e5" stroke-width="1.6"/>':'')+
+    '<g transform="translate(0 '+(lift?-22:0)+') scale('+size+')">'+
+    '<path d="M-8 9V-5Q-8 -11 0 -11T8 -5V9Z" fill="#ffda58" stroke="#241730" stroke-width="2"/>'+
+    '<path d="M-5 6V-4Q-5 -8 0 -8T5 -4V6Z" fill="#ee3c99" stroke="#782563" stroke-width="1.3"/>'+
+    '<path d="M0 -6L3 -1 0 4 -3 -1Z" fill="#fff4ff"/><rect x="-9" y="7" width="18" height="3" rx="1.5" fill="#ffe79c" stroke="#352244"/></g></g>');
+  }
+  return out;
  }
  function areaNamesVisible(){
   return view==='world'||(view==='free'&&k<.9);
@@ -852,6 +878,7 @@ window.setupMainline=function(enter,leave,shared){
   }
   if(zoomed){
    const used=[start,end,...jumps(t).map(o=>o.path[0]),...doors.map(g=>g.pos)];
+   markup+=portalPins(t,true,used);
    for(const f of [...fog].sort((a,b)=>Number(b.i===curr)-Number(a.i===curr))){
     const {i,j,n,x,y}=f;
     const inView=([u,v])=>Math.abs(u-cx)*k<=w/2-12&&Math.abs(v-cy)*k<=h/2-12;
@@ -905,6 +932,7 @@ window.setupMainline=function(enter,leave,shared){
    }
    markup+=objectives(t,used);
   }else{
+   markup+=portalPins(t,false);
    const used=[];
    for(const [j,a] of [...areas.entries()].sort(([a],[b])=>Number(b===t.j)-Number(a===t.j))){
     const r=a.r;
@@ -930,7 +958,7 @@ window.setupMainline=function(enter,leave,shared){
    const rot=d==='E'||d==='W'?90:0;
    markup+=pin(pos,'<g data-area="'+j+'" data-i="'+i+'" data-n="'+n+'" data-door="'+m+'" class="door" '+(zoomed?'':'pointer-events="none" ')+'transform="rotate('+rot+')"><title>迷霧 '+number(j,n)+' · '+approach(areas[j],n,m)+'</title><rect x="'+(-length/2-2)+'" y="-9" width="'+(length+4)+'" height="18" fill="transparent"/><rect x="'+(-length/2)+'" y="'+(-width/2)+'" width="'+length+'" height="'+width+'" rx="1" fill="'+(guess?'#14354d':on?'#fff361':'#ffda43')+'" stroke="'+(guess?'#9adfee':'#39260b')+'" '+(guess&&zoomed?'stroke-dasharray="3 1.7" ':'')+'stroke-width="'+(zoomed?1.4:.8)+'"/></g>');
   }
-  for(const o of jumps(t))markup+=pin(o.path[0],'<g pointer-events="none"><circle r="10" fill="#113355" stroke="#66f6f3" stroke-width="2"/><path d="M3 -6L-4 1H2L-3 7" fill="none" stroke="#80fffc" stroke-width="2.3"/></g>');
+  for(const o of jumps(t))markup+=pin(o.path[0],'<g class="mlLanding" pointer-events="none"><circle r="10" fill="#113355" stroke="#66f6f3" stroke-width="2"/><path d="M3 -6L-4 1H2L-3 7" fill="none" stroke="#80fffc" stroke-width="2.3"/></g>');
   $('Pins').innerHTML=markup;
  }
  function transform(){

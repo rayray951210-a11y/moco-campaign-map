@@ -1,6 +1,8 @@
 # mo.co 戰役地圖 · 五大支柱
 
-**[主線交接 · v0.23.1](research/mainline-handoff.md)**　11 區任務索引、玩家校正的入口與解鎖條件、錄影查證與網站維護。新對話處理主線時先讀這份。
+**[主線交接 · v0.23.2](research/mainline-handoff.md)**　11 區任務索引、玩家校正的入口與解鎖條件、錄影查證與網站維護。新對話處理主線時先讀這份。
+
+v0.23.2 [神廟邊緣第 7 段](https://rayray951210-a11y.github.io/moco-campaign-map/?story=1&area=edge&step=7&v=0232)。粉色門標示探索圖推估的傳送門。青色閃電和站名標示目前路段的傳送落點。出口箭頭指向下一區。
 
 v0.23.1 [開啟精靈洞穴](https://rayray951210-a11y.github.io/moco-campaign-map/?story=1&area=cave&v=0231)。點「全圖」後直接點地形換區。點左側縮圖回到目前區域。定位保留工具列與播放列空間。
 

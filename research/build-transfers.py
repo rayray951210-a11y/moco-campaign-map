@@ -34,6 +34,22 @@ names = {
 # Reuse the reviewed door crossings from mainline-data. Walk from each
 # door to the fog marker before allowing the next goal or a station jump.
 # fog-sites.js applies two documented HX estimates before routing.
+def trim_door(path, goal, direction, space, entering):
+    """Drop a normal guide point only when the direct chord stays on its side.
+    The lock itself remains exact. Offset and narrow doors keep the fallback.
+    """
+    if len(path)<2:
+        return path
+    other=path[-2] if entering else path[1]
+    normal=g['vec'][direction]
+    projection=sum((v-u)*n for u,v,n in zip(goal,other,normal))
+    if (projection if entering else -projection) < 0.4:
+        return path
+    if not g['visible'](g['prep'](space),goal,other):
+        return path
+    return path[:-1] if entering else path[1:]
+
+
 def build(a):
     i = a['id']
     starts = stations.get(i,{}).get('starts',[])
@@ -71,18 +87,26 @@ def build(a):
                 target = g['move'](goal,d,0.72)
             path = route(i,frozenset(blocked),start,target)
             assert path, (i,j,k,start,target,task)
-            normal = length(path)
+            if gate:
+                approach = g['space'](i,frozenset(blocked),0)
+                path = trim_door(path,goal,d,approach,True)
+            normal = length(path) + (dist(path[-1],goal) if gate else 0)
             if not escort and not (i=='tunnels' and j==9 and k>0):
                 for station,s in enumerate(starts):
-                    if dist(s,target) >= normal:
+                    if dist(s,goal) >= normal:
                         continue
                     alt = route(i,frozenset(blocked),tuple(s),target)
-                    if alt and normal-length(alt)>0.01:
+                    if not alt:
+                        continue
+                    if gate:
+                        alt = trim_door(alt,goal,d,approach,True)
+                    gain = normal - length(alt) - (dist(alt[-1],goal) if gate else 0)
+                    if gain>0.01:
                         pts = list(map(fmt,alt))
                         if gate:
                             pts.append(fmt(goal))
                         options.append(dict(k=len(anchors),station=station,
-                                            gain=round(normal-length(alt),3),
+                                            gain=round(gain,3),
                                             path=pts,after=count))
             points.extend(path[1:])
             if gate:
@@ -90,9 +114,9 @@ def build(a):
                 points.append(goal)
                 anchors.append(len(points)-1)
                 blocked.remove(task)
-                # Always cross the door along its normal first.
+                # Begin with a normal approach, then remove redundant stubs.
                 inside = g['move'](goal,d,-0.72)
-                points.append(inside)
+
                 marker = markers[task]
                 shape = g['cloud'][i][task]
                 if g['contains'](g['prep'](shape),marker):
@@ -102,7 +126,7 @@ def build(a):
                     if not link:
                         link = route(local,frozenset(),inside,marker,0.12)
                     assert link, (i,j,k,'hub',task,inside,marker)
-                    points.extend(link[1:])
+                    points.extend(trim_door(link,goal,d,g['land'][local],False))
                     hubs[task] = len(points)-1
                 else:
                     raise ValueError((i,task,'core outside fog',marker))

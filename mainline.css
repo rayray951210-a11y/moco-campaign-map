@@ -290,3 +290,113 @@ input[type=checkbox]{width:18px;height:18px;margin:0;flex:none;cursor:pointer}
 #mlSteps .huntGroup,#mlSteps .checkpoint{min-height:44px;border-radius:12px}
 #mlSteps .huntGroup{background:#193834}
 #mlSteps .huntGroup[aria-pressed=true]{background:#24554d;border-color:#96ffdb;box-shadow:inset 0 0 0 1px #96ffdb}
+
+/* Campaign reader and guidance. Blue = fog, gold = action, mint = done. */
+#mainline{--accent:#94deff;--active:#194b84;--gold:#ffda64;--panel:#141a39;--line:#354369;--glass:#101936f5;--sky:radial-gradient(ellipse at 49% 40%,#304e7e,#162344 73%,#101530)}
+#mlStage{isolation:isolate}
+#mlStage:before{content:"";position:absolute;inset:0;z-index:-1;background-image:radial-gradient(#99daff20 1px,transparent 1.2px);background-size:19px 19px}
+#mlDock{background:linear-gradient(155deg,#222956,var(--panel) 46%);box-shadow:3px 0 16px #080e262b}
+#mlRailHead{gap:9px;padding:12px}
+#mlDock .sectionTabs{background:#0c1230}
+#mlDock .sectionTabs button{padding-inline:4px;display:flex;align-items:center;justify-content:center;gap:6px;font-weight:800}
+#mlDock .sectionTabs button[aria-pressed=true],#mlMark,#mlGoNext,#mlLead,#mlPlay{background:linear-gradient(176deg,#fff192 0%,#ffd644 48%,#ffb533 100%);color:#241931;box-shadow:inset 0 -3px #e48026,inset 0 2px #fff5b9,0 2px 3px #070d2540;border-color:#ffcd4a;font-weight:850}
+#mlStory:before{content:"";width:16px;height:15px;display:block;background:currentColor;clip-path:polygon(0 0,44% 17%,44% 100%,0 85%,0 0,56% 17%,100% 0,100% 85%,56% 100%,56% 17%)}
+#mlTravel[aria-pressed=true],#mlStations button[aria-pressed=true]{border-color:#58e1e5;color:#affffb;background:#12405b}
+#mlStations button,#mlTravel{font-size:15px;padding-inline:9px;min-height:42px}
+#mlStationBox p{margin:0 0 9px;color:#c6ddff;font-size:14px}
+#mlDock summary{color:#bedfff}
+#mlArea{font-size:17px}
+#mlTools,#mlZoom,#mlBar,#mlTip{box-shadow:0 4px 0 #0b102b99,0 8px 22px #0b153633;border-color:#5572aa}
+#mlFog path{fill:#2864c8;stroke:#87caff;fill-opacity:.73;stroke-opacity:.85}
+#mlFog .current{fill:#247dec;fill-opacity:.94;stroke:#b5f6ff;stroke-opacity:1;stroke-width:2}
+#mlFog path[data-cleared=true]{fill:#136d76;stroke:#7df3c1;fill-opacity:.68}
+#mlMap #mlActive .line{stroke:#ff384d;stroke-width:6.5}
+#mlMap #mlActive .pass{stroke:#a9042e;stroke-width:6.5;stroke-opacity:.28}
+#mlPanel .routeSummary,.bookStats{background:linear-gradient(150deg,#214c84,#1c2959);border-color:#526da0}
+#mlPanel .routeSummary{display:grid;grid-template-columns:33% 1fr;align-items:center;min-height:96px}
+#mlOverview{grid-area:1/1/3/2;align-self:stretch;display:flex;align-items:center}
+#mlOverviewTitle{display:none}
+#mlOverview .mlMini{height:100px;width:100%}
+#mlPanel .overviewRow{display:flex;grid-column:2;gap:4px;padding:5px 9px;flex-wrap:wrap}
+#mlPanel .overviewRow span{font-size:14px;font-weight:650;color:#e3efff}
+#mlBudget{margin-left:4px;font-size:19px}
+#mlGoNext{font-size:14px;padding:5px 9px;min-height:38px}
+#mlCurrent{position:relative;padding:12px 2px 12px 32px}
+#mlCurrent:before,#mlMission b:before{content:"!";display:inline-grid;place-items:center;width:22px;height:24px;background:#ffcc3e;color:#282143;font:bold 17px/1 system-ui;clip-path:polygon(50% 0,100% 24%,100% 76%,50% 100%,0 76%,0 24%)}
+#mlCurrent:before{position:absolute;top:12px;left:1px}
+#mlObjective{font-size:16px;line-height:1.55}
+#mlVia{color:#7df1ec;font-weight:600}
+#mlSteps .fogGroup{background:#192847;border-color:#475f8d}
+#mlSteps .fogTile,.fogChecks button{background:#25426e;border-color:#486ca2}
+#mlSteps .fogGroup[aria-pressed=true]{background:#183e70;border-color:#81daff;box-shadow:inset 0 0 0 1px #81daff}
+#mlSteps [aria-pressed=true] .fogTile{background:#1d63b4;border-color:#4a99e6}
+#mlSteps .fogGroup .fogTile.opened{background:#154f51;color:#afffe9;border-color:#4fa6a1}
+#mlSteps .fogTile:hover{outline:2px solid white}
+#mlSteps .mlSection.fog>strong{color:#a6dbff}
+#mlDetail{color:#bed8ff;margin:2px 0 8px}
+#mlChallenge{border-radius:9px;background:#1f3862;padding:8px 11px;margin-bottom:10px;font-size:16px;font-weight:700}
+#mlActions button{padding:6px;min-height:42px}
+#mlTip{width:290px}
+#mlChapter{overflow:auto;min-height:0;overscroll-behavior:contain;scrollbar-width:thin;padding:12px}
+#mlScene{overflow:hidden;border:1px solid #768ee2;border-radius:18px;background:linear-gradient(145deg,#283d83,#262453 78%);box-shadow:0 4px 0 #0c1430}
+#mlScene header{display:flex;align-items:center;gap:10px;padding:14px;background:radial-gradient(ellipse at 8% 100%,#4c81ea,transparent 60%),linear-gradient(120deg,#3053b3,#653ab3);border-bottom:2px solid #9c97ff66}
+#mlScene header svg{flex:none;filter:drop-shadow(0 3px 0 #18204e88)}
+#mlSceneNo{font-size:14px;font-weight:750;color:#e2ebff}
+#mlSceneTitle{font-size:21px;line-height:1.25;margin:4px 0 0;font-weight:900;text-shadow:0 2px 0 #2d245f}
+#mlPlot{margin:16px;font-size:17px;line-height:1.65;color:#f1f5ff}
+#mlMission{background:#121b42bf;margin:12px;padding:12px 14px;border-radius:12px;font-size:16px;line-height:1.6;font-weight:650}
+#mlMission b{display:flex;align-items:center;gap:6px;color:var(--gold);font-size:15px;margin-bottom:4px}
+#mlGifts{display:flex;flex-wrap:wrap;gap:6px;margin:12px}
+#mlGifts:empty{display:none}
+#mlGifts span{color:#a2ffee;background:#103550;border:1px solid #389597;padding:4px 8px;font-size:14px;font-weight:700;border-radius:8px}
+#mlGifts span:before{content:"◆";color:#5be1ff;margin-right:5px}
+#mlRead{position:sticky;bottom:-12px;padding:13px 0 10px;display:grid;gap:8px;grid-template-columns:46px 1fr 46px;background:linear-gradient(transparent,var(--panel) 20%)}
+#mlRead button{height:46px;font-size:17px}
+#mlRead :is(#mlBack,#mlMore){font-size:28px;line-height:1;padding:0}
+#mlDock button:focus-visible,#mlStage button:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+@media(max-width:720px){
+ #mlRailHead{padding:0 8px 6px;gap:5px}
+ #mlDock .sectionTabs button{min-height:38px;padding-inline:7px;gap:3px;font-size:14px;white-space:nowrap}
+ #mlTravel{min-height:40px;padding:5px 6px;font-size:14px}
+ #mlArea{font-size:16px;min-height:40px}
+ #mlDock .regionRow{min-width:0}
+ #mlChapter{padding:7px 9px 0}
+ #mlScene header{padding:7px 11px;gap:7px}
+ #mlScene header svg{width:42px;height:42px}
+ #mlSceneTitle{font-size:18px;margin-top:1px}
+ #mlSceneNo{font-size:12px}
+ #mlPlot{font-size:16px;margin:10px 12px;line-height:1.5}
+ #mlMission{margin:8px;padding:8px 10px;font-size:15px}
+ #mlRead{bottom:0;padding:8px 0}
+ #mlRead button{height:42px}
+ #mlPanel .routeSummary{grid-template-columns:28% 1fr;min-height:0}
+ #mlOverview .mlMini{height:66px}
+ #mlPanel .overviewRow{padding:3px 8px}
+ #mlCurrent{padding-block:8px}
+ #mlCurrent:before{top:8px}
+ #mlSteps{margin-top:8px}
+ #mlSteps .fogGroup{min-height:56px}
+ #mlSteps .fogGroup .fogTile{min-height:45px}
+}
+@media(max-width:400px){
+ #mlStory:before{display:none}
+ #mlDock .sectionTabs button{padding-inline:5px}
+ #mlArea{padding-inline:1px;font-size:15px}
+ #mlTravel{padding-inline:4px}
+}
+@media(max-width:355px){
+ #mlRailHead{grid-template-columns:1fr}
+ #mlDock .sectionTabs button{min-height:34px}
+ #mlControls button{min-width:34px}
+}
+@media(max-height:655px) and (max-width:720px),(max-height:460px){
+ #mlPanel .routeSummary{display:none}
+ #mlRailHead{padding-block:3px}
+ #mlRead{position:static}
+}
+@media(max-height:500px) and (max-width:720px){
+ #mlRailHead{grid-template-columns:1fr auto}
+ #mlStory:before{display:none}
+ #mlDock .sectionTabs button{padding-inline:3px}
+ #mlFold{min-height:26px}
+}

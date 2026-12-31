@@ -1,5 +1,5 @@
 const fs=require('fs'),assert=require('assert')
-global.window=global;for(const f of ['mainline-data','campaign','warp','fog-sites','mainline-transfers','patrol','hunt'])require('./'+f)
+global.window=global;for(const f of ['mainline-data','mainline-story','campaign','warp','fog-sites','mainline-transfers','patrol','hunt'])require('./'+f)
 const app=fs.readFileSync('app.js','utf8')
 eval(app.slice(app.indexOf('function displayPath(')).split('\n}')[0]+'\n}')
 for(const a of campaign.regions)a.display=displayPath(a.path)
@@ -150,6 +150,43 @@ for(const a of areas){
  assert.equal(pos(),view);assert.equal(el.mlStep.value,(a.steps.at(-1).i+1)%legs.length)
  el.mlPlay.onclick()
 }
+// Story follows the exact leg. Reading, jumping and returning never mark a fog.
+const recordBefore=cache['moco-discovery-v1']
+el.mlStory.onclick()
+for(const a of areas){
+ assert.equal(mainlineStory[a.id].length,a.steps.length)
+ for(const t of a.steps){
+  choose(t.i)
+  const [title,plot,action]=mainlineStory[a.id][t.n]
+  assert.equal(el.mlSceneTitle.textContent,title)
+  assert.equal(el.mlPlot.textContent,plot)
+  assert.equal(el.mlAction.textContent,action)
+  assert(title&&plot&&action)
+ }
+}
+assert(el.mlMore.disabled)
+el.mlBack.onclick();assert.equal(el.mlStep.value,58)
+el.mlMore.onclick();assert.equal(el.mlStep.value,59)
+el.mlLead.onclick();assert(el.mlChapter.hidden&&!el.mlPanel.hidden)
+assert.equal(cache['moco-discovery-v1'],recordBefore)
+const edge=areas[1],inside=areas[2]
+for(const a of [edge,inside]){
+ for(const t of a.steps)for(const n of t.fog){
+  test.locateFog(t.j,n)
+  assert(el.mlChallenge.textContent===mainlineChallenges[a.id][n]&&!el.mlChallenge.hidden)
+  el.mlDismiss.onclick()
+ }
+}
+assert.equal(edge.steps.reduce((s,t)=>s+t.energy,0),185)
+assert.equal(inside.steps[0].energy,15)
+assert(!edge.steps.at(-1).estimate)
+assert.equal(edge.steps.at(-1).fog.length,0)
+const exit=edge.steps.at(-1)
+assert.deepEqual(exit.jumps.map(o=>o.station),[0,1])
+assert(exit.plan.some(p=>p.join()==='526,692'))
+assert(edge.steps[4].plan.some(p=>p.join()==='492,824'))
+assert.deepEqual(inside.steps[0].plan.filter(p=>['618,840','616,819','616,794','634,782','640,784'].includes(p.join())),[[618,840],[616,819],[616,794],[634,782],[640,784]])
+console.log('60 story cards, 18 fog notes, hand-ins and exit OK')
 console.log('hunt markers, continuity, route hit and fixed playback camera OK')
 function sample(d,visit){
  let total=0,p

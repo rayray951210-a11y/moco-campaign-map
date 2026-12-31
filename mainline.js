@@ -51,7 +51,7 @@ window.setupMainline=function(enter,leave,shared){
   return f.i===t.i&&f.inside(...p)&&f.raw(...p);
  }
  function radiusFor(points,p,x,y,u,v,l,m){
-  let r=Math.min(14,.49*l,.49*m);
+  let r=Math.min(18,.495*l,.495*m);
   const safe=Math.min(r,1.28/Math.hypot(x-u,y-v));
   const t=owner.get(points);
   if(!t||r<=safe)return safe;
@@ -61,7 +61,7 @@ window.setupMainline=function(enter,leave,shared){
    const [L,T,R,B]=f.box;
    return p[0]+r>=L&&p[0]-r<=R&&p[1]+r>=T&&p[1]-r<=B;
   });
-  for(;r>safe;r*=.72){
+  for(;r>safe;r*=.84){
    let clear=true;
    const steps=Math.ceil(18*r);
    for(let n=0;n<=steps;n++){
@@ -77,21 +77,29 @@ window.setupMainline=function(enter,leave,shared){
  // a shared tangent through it, retaining the L marker used by landAt.
  function throughStop(points,p,x,y,u,v,l,m){
   const t=owner.get(points),norm=Math.hypot(x+u,y+v);
-  if(!t||norm<.09||norm>1.996)return '';
+  if(!t||norm<.09||norm>1.9998)return '';
   const a=areas[t.j],ok=a.clear??=clearance(a.r);
   const tx=(x+u)/norm,ty=(y+v)/norm;
+  // Curve through a door only if both halves stay on their own side.
+  const gate=t.patrol?null:t.fog.map(n=>[n,window.fogDoors[a.id]?.[n]?.[0]])
+    .find(([,g])=>g&&distance(g,p)<2.5);
+  const normal=gate&&({N:[0,-1],S:[0,1],E:[1,0],W:[-1,0]})[gate[1][2]];
   const nearby=t.patrol?[]:fog.filter(f=>{
    if(f.j!==t.j||f.i>=0&&f.i<t.i||atUnlockedFog(f,t,p)||a.id==='tunnels'&&f.n===23&&t.n!==3)return false;
    const [L,T,R,B]=f.box;
    return p[0]+13>=L&&p[0]-13<=R&&p[1]+13>=T&&p[1]-13<=B;
   });
-  function safe([X,Y]){
+  function safe([X,Y],outward){
+   if(normal){
+    const side=(X-p[0])*normal[0]+(Y-p[1])*normal[1];
+    if((outward?side:-side)<-1e-6)return false;
+   }
    for(const dx of [-.12,.12])for(const dy of [-.12,.12]){
-    if(!ok(X+dx,Y+dy)||nearby.some(f=>f.inside(X+dx,Y+dy)||f.raw(X+dx,Y+dy)))return false;
+    if(!ok(X+dx,Y+dy)||nearby.some(f=>f.n!==gate?.[0]&&(f.inside(X+dx,Y+dy)||f.raw(X+dx,Y+dy))))return false;
    }
    return true;
   }
-  for(let r=Math.min(t.patrol?6:13,.48*l,.48*m);r>=.65;r*=.7){
+  for(let r=Math.min(t.patrol?6:13,.49*l,.49*m);r>=.36;r*=.8){
    const at=(dx,dy,s)=>[p[0]+dx*r*s,p[1]+dy*r*s];
    const start=at(x,y,-1),end=at(u,v,1);
    const controls=[at(x,y,-.55),at(tx,ty,-.42),at(tx,ty,.42),at(u,v,.55)];
@@ -101,7 +109,7 @@ window.setupMainline=function(enter,leave,shared){
     const ctrl=controls[i],to=ends[i],count=Math.ceil(14*r);
     for(let k=0;k<=count;k++){
      const s=k/count;
-     if(!safe(toward(toward(from,ctrl,s),toward(ctrl,to,s),s))){clear=false;break}
+     if(!safe(toward(toward(from,ctrl,s),toward(ctrl,to,s),s),i<2)){clear=false;break}
     }
     d+='Q'+ctrl+' '+to+(i===1?'L'+p:'');
     from=to;
@@ -153,7 +161,7 @@ window.setupMainline=function(enter,leave,shared){
  function rounded(points){return routeGeometry(points).path}
  let huntSelection=-1,curr=0,fast=true,rate=3,frame=0,progress=0,built=false,track,len=0;
  let view='world',k=1,cx=487,cy=528,w=0,h=0,base=.5,focusArea=-1;
- let last=0,hold=0,bridge=null,manual=false;
+ let last=0,manual=false;
  let saved={};
  try{saved=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{}
  // The first Ruins task now has three separate hand-ins.
@@ -250,7 +258,7 @@ window.setupMainline=function(enter,leave,shared){
    pins();sync();
    if(selected&&!$('Tip').hidden)updateActions();
   }
-  if(!book.hidden)renderBook();else renderGuide();
+  if(!book.hidden)renderBook();else if(!chapter.hidden)renderChapter();else renderGuide();
  }
  function mark(j,ns,state){
   const v=zone(j),set=new Set(v.opened);
@@ -425,6 +433,8 @@ window.setupMainline=function(enter,leave,shared){
   const custom=zone(t.j).enabled;
   if(custom)return custom.includes(o.station);
   const rule=transfers[areas[t.j].id].unlock[o.station];
+  // Do not assume first-visit stations have opened before entering an area.
+  // A player's explicit station selection always takes priority, even at spawn.
   if(!rule||(!t.n&&!o.k))return false;
   const [step,count=0]=Array.isArray(rule)?rule:[rule];
   return t.n+1>step||t.n+1===step&&o.k>=count;
@@ -463,8 +473,8 @@ window.setupMainline=function(enter,leave,shared){
  function jumps(t){return fast?t.jumps:[]}
  function refreshPaths(){
   replan();
-  if(built){pause();roads();progress=0;bridge=null;preview=null;update()}
-  if(!panel.hidden)renderGuide();
+  if(built){pause();roads();progress=0;preview=null;update()}
+  else if(!panel.hidden)renderGuide();
  }
  // Gates come from reviewed yellow bars or recorded portal entries. A path crossing fog,
  // the fog's badge or an objective icon never creates an entrance.
@@ -503,12 +513,35 @@ window.setupMainline=function(enter,leave,shared){
  function dismiss(){
   selected=null;$('Tip').hidden=true;
  }
- function showPane(progressMode){
+ const chapter=$('Chapter');
+ function renderChapter(){
+  const t=legs[curr],a=areas[t.j];
+  const [title,plot,action,reward]=window.mainlineStory[a.id][t.n];
+  $('SceneNo').textContent=a.name+'　'+(t.n+1)+' / '+a.steps.length;
+  $('SceneTitle').textContent=title;
+  $('Plot').textContent=plot;
+  $('Action').textContent=action;
+  $('Gifts').replaceChildren(...(reward?reward.split('｜'):[]).map(value=>{
+   const badge=document.createElement('span');badge.textContent=value;return badge;
+  }));
+  $('Back').disabled=curr===0;
+  $('More').disabled=curr===legs.length-1;
+  chapter.scrollTop=0;
+ }
+ function readStep(delta){
+  pause();choose(curr+delta,'focus');
+ }
+ $('Back').onclick=()=>readStep(-1);
+ $('More').onclick=()=>readStep(1);
+ $('Lead').onclick=()=>{showPane(false);$('Locate').onclick()};
+ $('Story').onclick=()=>{pause();dismiss();pins();showPane(false,true)};
+ function showPane(progressMode,reading=false){
   if(!progressMode&&!book.hidden)cancelSlot();
-  book.hidden=!progressMode;panel.hidden=progressMode;
-  pressed($('Guide'),!progressMode);pressed($('Progress'),progressMode);
+  book.hidden=!progressMode;panel.hidden=progressMode||reading;chapter.hidden=!reading;
+  pressed($('Story'),reading);
+  pressed($('Guide'),!progressMode&&!reading);pressed($('Progress'),progressMode);
   bookArea=legs[curr].j;
-  if(progressMode)renderBook();else renderGuide();
+  if(progressMode)renderBook();else if(reading)renderChapter();else renderGuide();
  }
  $('Guide').onclick=()=>showPane(false);
  $('Progress').onclick=()=>showPane(true);
@@ -522,7 +555,7 @@ window.setupMainline=function(enter,leave,shared){
   const [x,y,X,Y]=a.r.bounds,pad=9;
   const shapes=fog.filter(f=>f.j===a.steps[0].j&&!(a.id==='tunnels'&&(f.n===23?legs[curr].n!==3:legs[curr].n===3&&[2,3,4,5].includes(f.n))));
   const land='<path fill="#53699d" stroke="#899ed9" fill-rule="evenodd" d="'+a.r.display+'"/>';
-  const clouds=shapes.map(f=>'<path d="'+f.shape+'" fill="'+(opened(f.j,f.n)?'#388c87':f.i===curr?'#c490ff':'#8066ba')+'" fill-rule="evenodd"/>').join('');
+  const clouds=shapes.map(f=>'<path d="'+f.shape+'" fill="'+(opened(f.j,f.n)?'#388c87':f.i===curr?'#65d8ff':'#4076bf')+'" fill-rule="evenodd"/>').join('');
   const all=a.steps.map(t=>rounded(line(t))).join('');
   const active=rounded(line(legs[curr]));
   const traces='<g fill="none"><path d="'+all+'" stroke="#192044" stroke-width="3.4"/><path d="'+all+'" stroke="#e8ebff" stroke-width="1.6"/><path d="'+active+'" stroke="#ff475d" stroke-width="3"/></g>';
@@ -538,7 +571,7 @@ window.setupMainline=function(enter,leave,shared){
   const title=label(t)+(via?' · '+via:'');
   const tiles=kind!=='fog'?'':t.fog.map(n=>{
    const done=opened(t.j,n),num=number(t.j,n);
-   return '<span class="fogTile'+(done?' opened':'')+'"><b>'+num+'</b><small class="energy">'+(done?'已開':prices[t.j][n])+'</small></span>';
+   return '<span data-fog-id="'+n+'" class="fogTile'+(done?' opened':'')+'"><b>'+num+'</b><small class="energy">'+(done?'已開':prices[t.j][n])+'</small></span>';
   }).join('');
   const active=kind==='hunt'?huntSelection===t.i:t.i===curr&&huntSelection!==t.i;
   return '<button class="fogGroup'+(badge?' huntGroup':tiles?'':' checkpoint')+'" data-kind="'+kind+'" data-leg="' +t.i+'" aria-pressed="'+active+'" title="'+title+'" aria-label="'+title+(tiles?'，迷霧 '+t.fog.map(n=>number(t.j,n)).join('、')+'，體力 '+left(t.j,t.fog):'')+'">'+tiles+(badge?'<span class="huntBadge">'+badge+'</span>':tiles?'':action)+'</button>';
@@ -559,15 +592,20 @@ window.setupMainline=function(enter,leave,shared){
   $('Steps').innerHTML=section('fog','主線迷霧',a.steps.filter(s=>s.fog.length))+
    section('hunt','狩獵任務',a.steps.filter(hunt))+
    section('travel','交付與移動',a.steps.filter(s=>!s.fog.length&&!hunt(s)));
-  $('Objective').textContent=label(t);
+  $('Objective').textContent=window.mainlineStory[a.id][t.n][2];
   $('GroupCost').textContent=t.fog.length?left(j,t.fog):'';
-  const via=jumps(t).map(o=>(o.after?number(j,t.fog[o.after-1])+' 號後':'')+'傳送至'+o.name);
+  const via=jumps(t).map(o=>{
+   const prev=o.k?t.line[t.lineStops[o.k-1]]:null;
+   const task=prev&&tasks(t).via?.[prev.join()];
+   const when=task?(task==='露娜'?'找露娜':task)+'後':o.after?number(j,t.fog[o.after-1])+' 號後':'';
+   return when+'傳送到'+o.name;
+  });
   const h=huntSelection===t.i&&hunt(t);
   const context=h?[h[0]===4?'狩獵區推估落點':h[0]===10?'有電池可直接交付':'狩獵參考路線']:[];
   $('Via').textContent=context.concat([...new Set(via)]).join(' · ');
   $('StationBox').hidden=!data.names.length;
-  $('Mode').textContent=!fast?'步行':z.enabled?'手動 '+z.enabled.length+'/'+data.names.length:'自動';
-  $('Stations').innerHTML='<button data-mode="walk" aria-pressed="'+!fast+'">步行</button><button data-mode="auto" aria-pressed="'+(fast&&!z.enabled)+'">自動</button>'+
+  $('Mode').textContent=!fast?'步行':z.enabled?'手動 '+z.enabled.length+'/'+data.names.length:'自動推估';
+  $('Stations').innerHTML='<button data-mode="walk" aria-pressed="'+!fast+'">步行</button><button data-mode="auto" aria-pressed="'+(fast&&!z.enabled)+'">自動推估</button>'+
     data.names.map((name,k)=>'<button data-mode="'+k+'" aria-pressed="'+(fast&&!!z.enabled?.includes(k))+'">'+name+'</button>').join('');
   $('Advice').textContent=localHint(a,window.mainlineGuide[a.id].tip);
   $('Hints').innerHTML=a.steps.filter(s=>s.hint).map(s=>'<p>'+(s.n+1)+' · '+localHint(a,s.hint)+'</p>').join('');
@@ -578,6 +616,8 @@ window.setupMainline=function(enter,leave,shared){
   if(!b)return;
   const id=+b.dataset.leg,isHunt=b.dataset.kind==='hunt';
   pause();
+  const tile=e.target.closest('[data-fog-id]')?.dataset.fogId;
+  if(tile){locateFog(legs[id].j,+tile);return}
   if(isHunt&&id===curr){
    huntSelection=huntSelection===id?-1:id;
    $('Hunt').innerHTML=huntLayer(legs[curr]);pins();renderGuide();
@@ -625,7 +665,7 @@ window.setupMainline=function(enter,leave,shared){
   $('Cost').textContent=left(t.j,t.fog);
   $('Progress').title=account().name+' · '+zone(t.j).opened.length+'/'+ids[t.j].length;
   $('Progress').textContent=volatile?'暫存':'進度';
-  $('Travel').textContent=fast?'可傳送':'步行';
+  $('Travel').textContent=fast?'可傳送':'只走路';
   $('Travel').title='切換傳送與步行';
   $('Fit').textContent=view==='world'?'本區':'全圖';
   pressed($('Travel'),fast);pressed($('Fit'),view==='world');
@@ -650,7 +690,8 @@ window.setupMainline=function(enter,leave,shared){
 
   track=$('Active').querySelector('.line');len=track.getTotalLength();
   sync();pins();position();persist();
-  bookArea=t.j;if(book.hidden)renderGuide();else renderBook();
+  bookArea=t.j;
+  if(!book.hidden)renderBook();else if(!chapter.hidden)renderChapter();else renderGuide();
  }
  function landAt(f){
   // Each locked stop is emitted as an L command. Seek to it even when a jump follows.
@@ -694,7 +735,10 @@ window.setupMainline=function(enter,leave,shared){
   $('Price').textContent=prices[j][n]??'？';
   $('Detail').textContent=[a.name,i>=0?'主線':'支線',approach(a,n,m).replace(/（.*$/,'')].join(' · ');
   const enemies=[...new Set(bosses(a,n).map(bossName))];
-  if(enemies.length)$('Detail').textContent+=' · '+enemies.join('、');
+  const challenge=window.mainlineChallenges[a.id]?.[n];
+  if(enemies.length&&!challenge)$('Detail').textContent+=' · '+enemies.join('、');
+  $('Challenge').hidden=!challenge;
+  $('Challenge').textContent=challenge||'';
   $('DoorSpot').disabled=!door;
   $('DoorSpot').title='定位入口';
   $('DoorSpot').onclick=()=>{if(door){selected.anchor=door;focusSpot(door)}};
@@ -846,7 +890,7 @@ window.setupMainline=function(enter,leave,shared){
     }
     used.push(pos);
     const done=opened(j,n);
-    markup+=pin(pos,'<g data-i="'+i+'" data-area="'+j+'" data-n="'+n+'"><circle r="12" fill="transparent"/><circle r="'+rad+'" fill="'+(done?'#135846':on?'#f2defe':'#4e3674')+'" stroke="'+(done?'#7df3c1':on?'#fff':'#d5bbff')+'" stroke-width="1.3"/><text y="4" font-size="'+(on?13:11)+'" fill="'+(done?'#dcfff2':on?'#38194e':'#f4eaff')+'">'+number(j,n)+'</text>'+(done?'<path d="M4 -9l2.5 2.5L11 -12" fill="none" stroke="#84ffcf" stroke-width="2.5"/>':'')+'</g>');
+    markup+=pin(pos,'<g data-i="'+i+'" data-area="'+j+'" data-n="'+n+'"><circle r="12" fill="transparent"/><circle r="'+rad+'" fill="'+(done?'#135846':on?'#def8ff':'#153976')+'" stroke="'+(done?'#7df3c1':on?'#fff':'#9ad8ff')+'" stroke-width="1.3"/><text y="4" font-size="'+(on?13:11)+'" fill="'+(done?'#dcfff2':on?'#0a3361':'#f4faff')+'">'+number(j,n)+'</text>'+(done?'<path d="M4 -9l2.5 2.5L11 -12" fill="none" stroke="#84ffcf" stroke-width="2.5"/>':'')+'</g>');
    }
    markup+=objectives(t,used);
   }else{
@@ -905,9 +949,9 @@ window.setupMainline=function(enter,leave,shared){
   k=next;manual=true;view='free';camera();
  }
  function position(){
-  const path=bridge||track;
+  const path=track;
   if(!path)return;
-  const along=bridge?bridge.covered:progress*len;
+  const along=progress*len;
   const p=preview&&!frame?{x:preview[0],y:preview[1]}:path.getPointAtLength(along),q=path.getPointAtLength(along+1),r=path.getPointAtLength(Math.max(0,along-1));
 
   $('Player').setAttribute('transform','translate('+p.x+' '+p.y+') scale('+(1/k)+') rotate('+(Math.atan2(q.y-r.y,q.x-r.x)*180/Math.PI)+')');
@@ -922,7 +966,7 @@ window.setupMainline=function(enter,leave,shared){
   huntSelection=showHunt?i:-1;
   dismiss();preview=null;
   curr=clamp(i,0,legs.length-1);
-  progress=0;bridge=null;hold=0;$('Tip').hidden=true;
+  progress=0;$('Tip').hidden=true;
   const t=legs[curr];
   if(mode==='focus')manual=false;
   if(mode==='focus')fit(t.j);
@@ -932,23 +976,10 @@ window.setupMainline=function(enter,leave,shared){
   if(root.hidden){pause();return}
   const dt=Math.min(.15,(now-last)/1000);last=now;
   const step=dt*2*travelSpeed()*rate;
-  if(hold>0){
-   hold-=dt;
-
-  }else if(bridge){
-   bridge.covered=Math.min(bridge.lengthOnMap,bridge.covered+step);
-   if(bridge.covered>=bridge.lengthOnMap)choose(curr+1);
-  }else if(progress>=1){
+  // Portals and jumps are instant. Never interpolate across an off-map gap.
+  if(progress>=1){
    if(curr===legs.length-1){pause();return}
-   const t=legs[curr],next=legs[curr+1];
-   if(t.j!==next.j){
-    bridge=document.createElementNS('http://www.w3.org/2000/svg','path');
-    bridge.setAttribute('d','M'+line(t).at(-1)+'L'+next.line[0]);
-    bridge.lengthOnMap=bridge.getTotalLength();bridge.covered=0;
-   }else{
-    choose(curr+1);
-    
-   }
+   choose(curr+1);
   }else progress=Math.min(1,progress+step/Math.max(.1,len));
   position();frame=requestAnimationFrame(tick);
  }
@@ -964,7 +995,7 @@ window.setupMainline=function(enter,leave,shared){
   preview=null;dismiss();last=performance.now();
   $('Play').setAttribute('aria-label','暫停');frame=requestAnimationFrame(tick);
  };
- $('Seek').oninput=()=>{pause();preview=null;bridge=null;hold=0;progress=+$('Seek').value/1000;position()};
+ $('Seek').oninput=()=>{pause();preview=null;progress=+$('Seek').value/1000;position()};
  $('Rate').onclick=()=>{rate=playRates[(playRates.indexOf(rate)+1)%playRates.length];sync();persist()};
  $('Travel').onclick=()=>{pause();fast=!fast;roads();choose(curr,'keep',huntSelection===curr)};
  $('Step').onchange=()=>{pause();choose(+$('Step').value)};
@@ -1032,7 +1063,7 @@ window.setupMainline=function(enter,leave,shared){
   // Number, crystal and gate pins are above route hits. Fog fill stays below.
   if(n){
    pause();
-   if(huntSelection>=0){huntSelection=-1;$('Hunt').innerHTML='';if(book.hidden)renderGuide()}
+   if(huntSelection>=0){huntSelection=-1;$('Hunt').innerHTML='';if(!panel.hidden)renderGuide()}
    // Inspection is independent of the selected leg, player and sidebar.
    info(i,j,n,Number(el.dataset.door)||0,anchor);
   }else if(Number.isInteger(i)){
@@ -1043,10 +1074,10 @@ window.setupMainline=function(enter,leave,shared){
  };
  function show(){
   huntSelection=-1;enter();root.hidden=false;pressed(tab,true);
-  const initial=!built;build();measure();if(initial)fit(legs[curr].j);else camera();update();showPane(!book.hidden);
+  const initial=!built;build();measure();if(initial)fit(legs[curr].j);else camera();update();showPane(!book.hidden,!chapter.hidden);
  }
  tab.onclick=()=>{if(root.hidden)show();else if(root.classList.contains('folded'))$('Fold').click()};
- root.addEventListener('close',()=>{pause();dismiss();bridge=null});
+ root.addEventListener('close',()=>{pause();dismiss()});
  new ResizeObserver(()=>{
   if(root.hidden)return;
   if(view==='free'){measure();camera()}else fit(focusArea);
@@ -1056,11 +1087,14 @@ window.setupMainline=function(enter,leave,shared){
  if(params.get('story')==='1'){
   show();
   const a=areas.find(a=>a.id===params.get('area')),n=a&&params.has('no')?window.campaignOrder[a.id][+params.get('no')-1]:Number(params.get('fog'));
+  const read=params.get('view')==='story';
+  const step=Number(params.get('step'));
   const t=a?.steps.find(t=>t.fog.includes(n));
   if(t)focusDoor(t,n);
   else if(a){
-   choose(a.start,'focus');
+   choose(a.steps[step-1]?.i??a.start,'focus');
    if(fog.some(f=>f.j===legs[curr].j&&f.n===n))focusDoor(null,n,legs[curr].j);
   }
+  if(read)$('Story').onclick();
  }
 };

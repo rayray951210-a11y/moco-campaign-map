@@ -2,7 +2,7 @@ const fs=require('fs'),assert=require('assert');
 global.window=global;require('./routes.js');require('./warp.js');require('./hunt.js');global.requestAnimationFrame=f=>{f();return 1};global.cancelAnimationFrame=()=>{};require('./map-data.js');require('./campaign.js');require('./patrol.js');
 require('./fog-sites.js');
 // Load the production display numbering and exercise the smooth patrol paths.
-require('./mainline-data.js');
+require('./mainline-data.js');require('./mainline-story.js');
 require('./mainline.js');
 require('./mainline-transfers.js');global.location={search:''};global.addEventListener=()=>{};
 class Elem extends require("./research/svg-path.cjs"){

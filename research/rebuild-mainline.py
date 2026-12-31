@@ -165,7 +165,11 @@ def route(i, blocked, a, b, margin=0.42):
 # The first/last coordinates of line and via are implicit. In tunnels step 8, Jax is visited twice.
 stops = {('landing', 1): [2, (62, 938)],
  ('edge', 0): [(364, 914), 1, 3, 4, 5],
+ ('edge', 1): [6, (374, 914)],  # Luna, then Tikku by the starting station
  ('edge', 2): [8, 9, 10],
+ ('edge', 4): [(492, 824), 14, 23, 21, 17],  # report before heading north
+ ('edge', 6): [(526, 692)],  # the exit quest starts after the report
+ ('interior', 0): [(618, 840), 1, (634, 782)],
  # Reference visits, not spawn guarantees. A return ends at the same
  # estimated hand-in anchor, independent of the chosen station.
  ('ruins', 0): [1, (700, 800)],

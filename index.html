@@ -174,12 +174,12 @@
 @media(max-width:370px){#sweepPanel button{min-width:26px}#sweepPanel #playRate{width:32px}}
 @media(max-width:340px){#sweepPanel .line{gap:2px}#sweepPanel button{padding-inline:3px}#sweepPanel input[type=range]{min-width:28px}}
 </style>
-<link rel="stylesheet" href="mainline.css?v=0211">
+<link rel="stylesheet" href="mainline.css?v=0220">
 </head>
 <body>
 <div class="app">
 <header class="header">
-<div class="brand"><svg width="29" height="32" viewBox="0 0 32 36" aria-hidden="true"><path fill="#8e54f2" d="M16 0 30 13 23 30 16 36 5 26 2 11Z"/><path fill="#e6dbff" d="M16 0 2 11 10 15Z"/><path fill="#c3a0ff" d="M16 0 10 15 22 13Z"/><path fill="#f9efff" d="M16 0 22 13 30 13Z"/><path fill="#b484ff" d="M10 15 22 13 16 36Z"/><path fill="#693ec7" d="M22 13 30 13 23 30 16 36Z"/></svg>mo.co 戰役地圖<small>非官方 · v0.21.4</small></div><div class="spacer"></div>
+<div class="brand"><svg width="29" height="32" viewBox="0 0 32 36" aria-hidden="true"><path fill="#8e54f2" d="M16 0 30 13 23 30 16 36 5 26 2 11Z"/><path fill="#e6dbff" d="M16 0 2 11 10 15Z"/><path fill="#c3a0ff" d="M16 0 10 15 22 13Z"/><path fill="#f9efff" d="M16 0 22 13 30 13Z"/><path fill="#b484ff" d="M10 15 22 13 16 36Z"/><path fill="#693ec7" d="M22 13 30 13 23 30 16 36Z"/></svg>mo.co 戰役地圖<small>非官方 · v0.22.0</small></div><div class="spacer"></div>
 <button id="finishMark" hidden>結束標記</button><nav id="tasks" aria-label="工具"><button id="huntTab" aria-pressed="true">探索</button><button id="mainlineTab" aria-pressed="false" aria-controls="mainline">主線</button><button id="ownTab" aria-pressed="false">標記</button><button id="moreTab" aria-pressed="false">圖層</button></nav>
 </header>
 <div class="workspace" id="workspace">
@@ -195,7 +195,7 @@
   <div id="mlZoom"><button id="mlPlus" aria-label="放大">＋</button><button id="mlMinus" aria-label="縮小">−</button></div>
   <article id="mlTip" hidden aria-label="迷霧資訊">
    <div class="tipHead"><strong id="mlName"></strong><b class="energy" id="mlPrice"></b><button id="mlDismiss" aria-label="關閉迷霧">×</button></div>
-   <div id="mlDetail"></div>
+   <div id="mlDetail"></div><div id="mlChallenge" hidden></div>
    <div id="mlActions"><button id="mlDoorSpot">入口</button><button id="mlCoreSpot">樞紐</button><button id="mlMark">標為已開</button></div>
   </article>
   <div id="mlBar">
@@ -213,23 +213,43 @@
   <button id="mlFold" aria-expanded="true">收合</button>
   <div id="mlRailHead">
    <div class="regionRow"><select id="mlArea" aria-label="選擇地圖"></select><button id="mlTravel"></button></div>
-   <div class="sectionTabs"><button id="mlGuide">路線</button><button id="mlProgress">進度</button></div>
+   <div class="sectionTabs"><button id="mlGuide">路線</button><button id="mlStory" aria-controls="mlChapter">劇情</button><button id="mlProgress">進度</button></div>
   </div>
-  <section id="mlPanel" aria-label="全區路線">
+  <section id="mlChapter" aria-label="主線劇情摘要" hidden>
+   <article id="mlScene">
+    <header>
+     <svg width="64" height="64" viewBox="0 0 80 80" aria-hidden="true">
+      <path fill="#251849" stroke="#ffd864" stroke-width="3" d="M40 3 72 19 76 51 40 77 4 51 8 19Z"/>
+      <path fill="#9060ff" d="M40 9 67 22 70 49 40 70 10 49 13 22Z"/>
+      <path fill="#472aaf" d="M40 9V70L70 49 67 22Z"/>
+      <path fill="#79fff6" d="m16 25 18 6 6 9 6-9 18-6-2 21-22 14-22-14Z"/>
+      <path fill="#fff" d="M17 25 35 36 40 54 23 41ZM63 25 45 36 40 54 57 41Z"/>
+      <path fill="#ffbd31" stroke="#fff8cb" stroke-width="2" d="M40 15 49 30 40 45 31 30Z"/>
+      <path fill="#fff" d="M68 1 70 9 78 11 70 13 68 21 66 13 58 11 66 9Z"/>
+     </svg>
+     <div><small id="mlSceneNo"></small><h2 id="mlSceneTitle"></h2></div>
+    </header>
+    <p id="mlPlot"></p>
+    <div id="mlMission"><b>現在要做</b><div id="mlAction"></div></div>
+    <div id="mlGifts"></div>
+   </article>
+   <div id="mlRead"><button id="mlBack" aria-label="上一段劇情">‹</button><button id="mlLead">在地圖上看</button><button id="mlMore" aria-label="下一段劇情">›</button></div>
+  </section>
+  <section id="mlPanel" aria-label="主線路線">
    <div class="routeSummary">
-    <div class="overviewRow"><b id="mlOverviewTitle">主線</b><span>剩餘體力 <strong id="mlBudget"></strong></span></div>
+    <div class="overviewRow"><b id="mlOverviewTitle">主線</b><span>還要花 <strong id="mlBudget" class="energy"></strong></span></div>
     <div id="mlOverview"></div>
     <div class="overviewRow"><span id="mlCountFog"></span><button id="mlGoNext"></button></div>
    </div>
    <div id="mlScroll">
-    <div id="mlSteps" aria-label="主線迷霧與任務"></div>
     <div id="mlCurrent"><strong id="mlObjective"></strong><b id="mlGroupCost" class="energy"></b><span id="mlVia"></span></div>
-    <details id="mlStationBox"><summary>傳送站 <span id="mlMode"></span></summary><div id="mlStations"></div></details>
+    <div id="mlSteps" aria-label="主線迷霧與任務"></div>
+    <details id="mlStationBox"><summary>已解鎖的站點 <span id="mlMode"></span></summary><p>點亮能去的站。從地圖上任何地方都能傳送。</p><div id="mlStations"></div></details>
     <details id="mlTips"><summary>提示</summary>
      <p id="mlAdvice"></p><div id="mlHints"></div>
-     <p>黃條是入口，藍鑽是推估樞紐。金色標任務估位，橘色標首領，綠色標狩獵參考點。</p>
-     <p>體力只計未開迷霧。先輪用武器，再消耗儲備。</p>
-     <p>每把上限 30，每 50 分鐘回 1。儲備每 30 分鐘回 1，任務獎勵可超過 50。</p>
+     <p>從黃門進去。打破藍色水晶後，從那裡繼續走。水晶和任務位置是估計值。</p>
+     <p>閃電是沒開的霧還要花的能量。遊戲右上角顯示武器加儲備，先扣武器。</p>
+     <p>任務送的能量另算。換武器時，先看看哪一把還有能量。</p>
     </details>
    </div>
   </section>
@@ -345,5 +365,5 @@
 <label class="field">將這筆對齊附近的標記（儲存後生效）<select id="snap"></select></label></div><div class="actions"><button type="button" id="delete" class="danger">刪除</button><button type="button" id="move">移動</button><button type="button" id="cancelEdit">取消</button><button type="submit" class="primary">儲存</button></div></form></dialog>
 <dialog id="groupDialog" class="dialog"><form id="groupForm"><h2>批次修改同名標記</h2><div class="stack"><label class="field">名稱<input id="groupName" maxlength="80" required></label><label class="field">統一顏色<input id="groupColor" type="color"></label><div class="hint">將更新此名稱下的所有圓點。</div></div><div class="actions"><button type="button" id="cancelGroup">取消</button><button class="primary">儲存</button></div></form></dialog>
 <dialog id="importDialog" class="dialog"><form id="importForm"><h2>匯入備份</h2><div class="stack"><button type="button" id="chooseFile">選擇 JSON 檔案</button><label class="field">或貼上備份文字<textarea id="importText" rows="6" required></textarea></label><label class="field">匯入方式<select id="importMode"><option value="merge">合併（保留已有標記，依 ID 去重）</option><option value="replace">取代全部標記</option></select></label></div><label id="replaceNotice" hidden><input type="checkbox" id="replaceCheck">確認取代目前所有標記</label><div id="importError" role="alert"></div><div class="actions"><button type="button" id="cancelImport">取消</button><button class="primary">匯入</button></div></form></dialog>
-<script src="map-data.js?v=0150"></script><script src="fog-sites.js?v=0212"></script><script src="campaign.js?v=0150"></script><script src="hunt.js?v=0214"></script><script src="warp.js?v=0150"></script><script src="routes.js?v=0150"></script><script src="patrol.js?v=0150"></script><script src="mainline-data.js?v=0214"></script><script src="mainline-transfers.js?v=0212"></script><script src="mainline.js?v=0213"></script><script src="app.js?v=0210"></script>
+<script src="map-data.js?v=0150"></script><script src="fog-sites.js?v=0212"></script><script src="campaign.js?v=0150"></script><script src="hunt.js?v=0214"></script><script src="warp.js?v=0150"></script><script src="routes.js?v=0150"></script><script src="patrol.js?v=0150"></script><script src="mainline-data.js?v=0220"></script><script src="mainline-transfers.js?v=0220"></script><script src="mainline-story.js?v=0220"></script><script src="mainline.js?v=0220"></script><script src="app.js?v=0210"></script>
 </body></html>

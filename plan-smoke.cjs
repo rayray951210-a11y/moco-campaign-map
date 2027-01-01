@@ -281,7 +281,8 @@ const waitJob=async()=>{
  showExcavationArt(annalsRow);assert(!$('huntArt').hidden);assert.equal($('huntArt').children.length,3);
  assert.equal(testImg.src,ea.detectorIcon);testImg.onload();assert.equal(requests,artStart+3);
  $('artMode').checked=false;showExcavationArt(annalsRow);assert($('huntArt').hidden);assert.equal($('huntArt').children.length,0);
- const noLocal=mobArt(annalsRow);assert.equal(noLocal.children[0].textContent,'🧭');assert.equal(noLocal.children[0].children.length,0);
+ assert.deepEqual(warps.ruins.starts.at(-1),[862,814]);assert.equal(warps.idols.starts.length,6);assert.equal(destinationLabel('ruins',3),'東側傳送門');
+ const noLocal=mobArt(annalsRow);assert.equal(noLocal.children[0].textContent,'探');assert.equal(noLocal.children[0].children.length,0);
  assert(!artObserver.targets.has(noLocal.children[0]));assert.equal(requests,artStart+3);
  console.log('Excavation local WebP, both card modes, detail art, art toggle and shared cache OK');
  document.createElement=originalCreate;

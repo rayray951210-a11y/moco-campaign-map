@@ -24,7 +24,7 @@ for(const [name,offsetTop,boxHeight] of [['Tools',6,44],['Bar',549,54],['Zoom',5
  Object.assign(document.getElementById('ml'+name),{offsetTop,boxHeight})
 }
 const source=fs.readFileSync('mainline.js','utf8')
-eval(source.replace(" const params=", " global.test={legs,zone,replan,routeGeometry,clearance,boundary,areas,groups,choose,opened,save,mark,locateFog,site,hasCore,tick,screen:([x,y])=>[w/2+(x-cx)*k,h/2+(y-cy)*k]}; const params="))
+eval(source.replace(" const params=", " global.test={available,cleanProfile,legs,zone,replan,routeGeometry,clearance,boundary,areas,groups,choose,opened,save,mark,locateFog,site,hasCore,tick,screen:([x,y])=>[w/2+(x-cx)*k,h/2+(y-cy)*k]}; const params="))
 setupMainline(()=>{},()=>{},{native:campaign.regions,displayPath,travelSpeed:()=>3.5,playRates:[1,3],clockText:String})
 const {legs,zone,replan,routeGeometry,clearance,boundary,areas,groups,choose,mark}=test
 el.mlMap.getBoundingClientRect=()=>({left:0,top:0});el.mlMap.setPointerCapture=()=>{}
@@ -124,6 +124,29 @@ assert(el.mlPins.innerHTML.includes('mlLanding')&&el.mlPins.innerHTML.includes('
 el.mlTravel.onclick()
 assert(!el.mlPins.innerHTML.includes('mlLanding')&&el.mlPins.innerHTML.includes('mlPortal'))
 el.mlTravel.onclick()
+{
+ const s=areas[3].steps
+ const available=after=>test.available(s[6],{station:3,after})
+ assert(!available(1));assert(available(2))
+ assert.deepEqual(s[8].jumps.map(o=>o.name),['中央站'])
+ assert.deepEqual(s[9].jumps.map(o=>o.name),['東側傳送門'])
+ assert.deepEqual(s[9].plan[0],[862,814])
+ choose(s[9].i,'focus')
+ assert(el.mlPins.innerHTML.includes('data-kind="portal"'))
+ assert(el.mlVia.textContent.includes('東側傳送門'))
+ const toggle=mode=>el.mlStations.onclick({target:{closest:()=>({dataset:{mode:String(mode)}})}})
+ toggle(3);assert.equal(zone(3).stations,0)
+ toggle(1);assert.equal(zone(3).stations,1)
+ assert.deepEqual(test.cleanProfile(profiles().slots[0]).zones.ruins.enabled,[1,3])
+ toggle(3);assert.equal(zone(3).stations,1);assert(!s[9].jumps.length)
+ toggle('auto');assert(s[9].jumps.length)
+ el.mlTravel.onclick();assert(!el.mlPins.innerHTML.includes('mlLanding'));assert(!el.mlVia.textContent.includes('東側傳送門'))
+ el.mlTravel.onclick()
+ const idols=areas.find(a=>a.id==='idols')
+ assert.equal(mainlineTransfers.idols.portals.length,4)
+ assert(idols.steps.at(-1).jumps.some(o=>o.name==='東北傳送門'))
+ assert.equal(areaDiscovery.idols.stations,2)
+}
 console.log('31 portal positions, 10 exits, landing names and walk-only OK')
 for(const [area,n,no,stamp] of [['edge',11,9,'31:53'],['cave',4,6,'25:09']]){
  const j=areas.findIndex(a=>a.id===area),f=test.site(j,n)
@@ -336,9 +359,9 @@ for(const a of areas){
  })
  check.set(a,{map,clouds})
 }
-for(const pick of ['auto','walk',0,1,2,3,4,'all']){
+for(const pick of ['auto','walk',0,1,2,3,4,5,'all']){
  let visits=0,legsWith=0,jumps=0,total=0
- areas.forEach((a,j)=>{if(pick!=='auto')zone(j).enabled=pick==='walk'?[]:pick==='all'?[0,1,2,3,4]:[pick]})
+ areas.forEach((a,j)=>{if(pick!=='auto')zone(j).enabled=pick==='walk'?[]:pick==='all'?[0,1,2,3,4,5]:[pick]})
  replan()
  for(const a of areas){
   let {map,clouds}=check.get(a);const pending=new Map(clouds)

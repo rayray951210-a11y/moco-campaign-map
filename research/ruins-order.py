@@ -32,13 +32,15 @@ def compare():
     results={}
     def visit(path,pos,cost):
         done=frozenset(path)
+        starts=[pos,*stations]
+        if 23 in done: starts.append((862,814))  # independent east portal
         if len(done)==len(seq):
             key=tuple(order.index(n)+1 for n in path if n in boss)
-            score=cost+min(dist(s,manny) for s in [pos,*stations])
+            score=cost+min(dist(s,manny) for s in starts)
             results[key]=min(results.get(key,(float('inf'),[])),(score,path))
             return
         for n,gate in reachable(done):
-            visit(path+[n],hubs[n],cost+min(dist(s,gate) for s in [pos,*stations]))
+            visit(path+[n],hubs[n],cost+min(dist(s,gate) for s in starts))
     visit([],manny,0)
     # Upper bound from the actual unsmoothed polyline. A better station
     # approach can only shorten this feasible walk.

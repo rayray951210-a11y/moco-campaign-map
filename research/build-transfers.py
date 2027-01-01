@@ -31,6 +31,13 @@ names = {
  'garden':['西北站','北站','東站','中央站','西南站'], 'idols':['北站','南站'],
  'cave':['西北站','東北站','西站','中央站','東南站'], 'vapor':['南站']
 }
+# Additional destinations in campaign.ports, keyed by the original fog ID.
+# Ruins confirmed by player. Idols unlocks are estimates from accessible paths.
+independent = {
+ 'ruins': [(3, '東側傳送門', 23)],
+ 'idols': [(1, '西南傳送門', 3), (2, '東南傳送門', 7),
+           (3, '西北傳送門', 14), (4, '東北傳送門', 17)]
+}
 # Reuse the reviewed door crossings from mainline-data. Walk from each
 # door to the fog marker before allowing the next goal or a station jump.
 # fog-sites.js applies two documented HX estimates before routing.
@@ -54,6 +61,16 @@ def build(a):
     i = a['id']
     starts = stations.get(i,{}).get('starts',[])
     assert len(starts) == len(names.get(i,[])) == w['areaDiscovery'][i]['stations']
+    labels, rules = names.get(i,[])[:], schedule.get(i,[])[:]
+    starts = starts[:]
+    extra = independent.get(i, [])
+    region = next(r for r in w['campaign']['regions'] if r['id']==i)
+    for idx, label, fog in extra:
+        starts.append(region['ports'][idx])
+        labels.append(label)
+        # Additional destinations are checked against completed gates at runtime.
+        rules.append(None)
+        assert any(fog in t['fog'] for t in a['steps'])
     blocked = set(g['cloud'][i])
     if i == 'tunnels':
         blocked.remove(23)
@@ -136,7 +153,10 @@ def build(a):
         assert all(dist(u,v)>0.001 for u,v in zip(points,points[1:]))
         steps.append(dict(line=list(map(fmt,points)),locks=anchors[:-1],options=options,hubs=hubs))
     print(i,'done',flush=True)
-    return i,dict(names=names.get(i,[]),unlock=schedule.get(i,[]),steps=steps)
+    result = dict(names=labels,unlock=rules,steps=steps)
+    if extra:
+        result['portals'] = [dict(port=idx, fog=fog) for idx,_,fog in extra]
+    return i,result
 
 if __name__ == '__main__':
     from multiprocessing import Pool

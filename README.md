@@ -1,6 +1,8 @@
 # mo.co 戰役地圖 · 五大支柱
 
-**[主線交接 · v0.24.0](research/mainline-handoff.md)**　11 區任務索引、玩家校正的入口與解鎖條件、錄影查證與網站維護。新對話處理主線時先讀這份。
+**[主線交接 · v0.25.0](research/mainline-handoff.md)**　11 區任務索引、玩家校正的入口與解鎖條件、錄影查證與網站維護。新對話處理主線時先讀這份。
+
+v0.25.0 [青翠廢墟北側出口](https://rayray951210-a11y.github.io/moco-campaign-map/?story=1&area=ruins&step=10&v=0250) · [神像殿堂東北出口](https://rayray951210-a11y.github.io/moco-campaign-map/?story=1&area=idols&step=9&v=0250)。傳送設定分列 mo.co 站點與獨立傳送門。清除廢墟 12 號迷霧後可傳送至東側。殿堂四座獨立傳送門的解鎖時機依地形推估。
 
 v0.24.0 [青翠廢墟電池攻略](https://rayray951210-a11y.github.io/moco-campaign-map/?story=1&area=ruins&step=5&v=0240)。點西南 10、東側 13、東北 15 可查看三隻巨型爆爆獸的路線。第一輪收面具可跳過 1 號霧，建議主線共開 14 片，花 155 點。
 

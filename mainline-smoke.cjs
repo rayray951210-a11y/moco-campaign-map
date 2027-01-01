@@ -63,7 +63,7 @@ assert.equal(el.mlBudget.textContent,140)
 for(let j=0;j<areas.length;j++)for(const n of groups[j].flat()){
  const old=pos(),list=el.mlSteps.innerHTML,player=el.mlPlayer.transform;
  tap({dataset:{i:test.site(j,n).i,area:j,n}})
- assert(!el.mlTip.hidden);assert.equal(el.mlName.textContent,"迷霧 "+(groups[j].flat().indexOf(n)+1));assert.equal(pos(),old);assert.equal(el.mlSteps.innerHTML,list);assert.equal(player,el.mlPlayer.transform)
+ assert(!el.mlTip.hidden);assert.equal(el.mlName.textContent,"迷霧 "+campaignNumber(areas[j].id,n));assert.equal(pos(),old);assert.equal(el.mlSteps.innerHTML,list);assert.equal(player,el.mlPlayer.transform)
  tap(null);assert(!el.mlTip.hidden&&!el.mlPanel.hidden);assert.equal(pos(),old)
  test.locateFog(j,n);assert(!el.mlTip.hidden);assert(el.mlOverview.innerHTML.includes('svg'));assert(!el.mlPanel.hidden)
  const at=pos(),f=test.site(j,n)
@@ -89,12 +89,28 @@ for(const t of legs){
   assert.equal(body.includes('huntBadge'),kind==='hunt')
  }
 const ns=[...el.mlSteps.innerHTML.matchAll(/<b>(\d+)<\/b>/g)].map(m=>+m[1])
-assert.deepEqual(ns,groups[t.j][0].map((n,i)=>i+1))
+assert.deepEqual(ns,groups[t.j][0].map(n=>campaignNumber(areas[t.j].id,n)))
 el.mlProgress.onclick()
-assert.deepEqual([...el.mlChecklist.innerHTML.matchAll(/<b>(\d+)<\/b>/g)].map(m=>+m[1]),groups[t.j].flat().map((n,i)=>i+1))
+assert.deepEqual([...el.mlChecklist.innerHTML.matchAll(/<b>(\d+)<\/b>/g)].map(m=>+m[1]),groups[t.j].flat().map(n=>campaignNumber(areas[t.j].id,n)))
 el.mlGuide.onclick()
 }
 assert.equal(hubs,146)
+{
+ const a=areas[3],s=a.steps
+ assert.deepEqual(groups[3][0].map(n=>campaignNumber('ruins',n)),Array.from({length:14},(_,i)=>i+2))
+ assert.equal(s.reduce((sum,t)=>sum+t.energy,0),155)
+ assert.equal(new Set(campaignOrder.ruins).size,21)
+ assert.deepEqual(s[0].fog,[]);assert.deepEqual(s[1].fog,[5])
+ assert.deepEqual([13,19,22].map(n=>campaignNumber('ruins',n)),[10,13,15])
+ choose(s[4].i,'focus');assert.equal(el.mlBattery.hidden,false)
+ for(const n of [1,2,3])assert(el.mlPins.innerHTML.includes('電池 '+n))
+ const media=global.matchMedia;global.matchMedia=()=>({matches:true})
+ for(const n of [5,6,7]){
+  el.mlBattery.onclick({target:{closest:()=>({dataset:{boss:s[n].i}})}})
+  assert.equal(el.mlStep.value,s[n===5?4:n].i)
+ }
+ choose(areas[2].start,'focus');assert(el.mlBattery.hidden);global.matchMedia=media
+}
 assert.equal(areas.reduce((n,a)=>n+a.r.ports.length,0),31)
 for(const [j,a] of areas.entries()){
  choose(a.start,'focus')
@@ -122,10 +138,10 @@ for(const [area,n,no,stamp] of [['edge',11,9,'31:53'],['cave',4,6,'25:09']]){
  assert(el.mlDetail.textContent.includes(stamp))
  el.mlDismiss.onclick()
 }
-assert.equal(legs.reduce((a,t)=>a+Object.keys(t.hubs).length,0),108)
+assert.equal(legs.reduce((a,t)=>a+Object.keys(t.hubs).length,0),107)
 assert.deepEqual(huntData.quests.slice(2,5).map(q=>q.mob[0]),['Slasher','Boomer','Jumper'])
 assert.equal(legs.length,60)
-assert.equal(legs.reduce((a,t)=>a+t.energy,0),1325)
+assert.equal(legs.reduce((a,t)=>a+t.energy,0),1320)
 assert.deepEqual(areas[3].steps.slice(0,3).map(t=>mainlineTasks.ruins.hunts[t.n][0]),[2,3,4])
 for(const a of areas){
  for(const [n,t] of a.steps.entries()){

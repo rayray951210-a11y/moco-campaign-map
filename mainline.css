@@ -417,3 +417,10 @@ input[type=checkbox]{width:18px;height:18px;margin:0;flex:none;cursor:pointer}
 #mlStationBox .portalKey{display:flex;gap:6px;align-items:center;color:#e7e8ff}
 .portalKey i{display:inline-block;width:13px;height:18px;background:#ee3c99;border:3px solid #ffda58;border-radius:6px 6px 2px 2px}
 .portalKey b{color:#80fff9;font:bold 21px/1 system-ui}
+
+#mlBattery{margin:10px 0;color:#ffdf85;font-size:15px}
+#mlBattery>div{display:flex;gap:5px;margin-top:6px}
+#mlBattery button{flex:1;padding:4px 2px;font-size:14px;background:#302c48;border-color:#675274;color:#ffe7b8}
+#mlBattery button:hover{border-color:#ffe7b8}
+#mlBattery button[aria-pressed=true]{background:#ffda57;color:#271735;border-color:#ffe598}
+#mlBattery span{display:inline-grid;place-items:center;width:20px;height:23px;border-radius:5px;color:#ffdf76;background:#502c3f;box-shadow:inset 0 0 0 2px #f6ac55;margin-right:4px;font-weight:850}

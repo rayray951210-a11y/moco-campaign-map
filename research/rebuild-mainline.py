@@ -172,7 +172,7 @@ stops = {('landing', 1): [2, (62, 938)],
  ('interior', 0): [(618, 840), 1, (634, 782)],
  # Reference visits, not spawn guarantees. A return ends at the same
  # estimated hand-in anchor, independent of the chosen station.
- ('ruins', 0): [1, (700, 800)],
+ ('ruins', 0): [(700, 800)],
  ('ruins', 1): [5, (696, 900)],
  ('ruins', 2): [(700, 878)],
  ('tunnels', 2): [(794, 602)],

@@ -1,6 +1,8 @@
 # mo.co 戰役地圖 · 五大支柱
 
-**[主線交接 · v0.23.2](research/mainline-handoff.md)**　11 區任務索引、玩家校正的入口與解鎖條件、錄影查證與網站維護。新對話處理主線時先讀這份。
+**[主線交接 · v0.24.0](research/mainline-handoff.md)**　11 區任務索引、玩家校正的入口與解鎖條件、錄影查證與網站維護。新對話處理主線時先讀這份。
+
+v0.24.0 [青翠廢墟電池攻略](https://rayray951210-a11y.github.io/moco-campaign-map/?story=1&area=ruins&step=5&v=0240)。點西南 10、東側 13、東北 15 可查看三隻巨型爆爆獸的路線。第一輪收面具可跳過 1 號霧，建議主線共開 14 片，花 155 點。
 
 v0.23.2 [神廟邊緣第 7 段](https://rayray951210-a11y.github.io/moco-campaign-map/?story=1&area=edge&step=7&v=0232)。粉色門標示探索圖推估的傳送門。青色閃電和站名標示目前路段的傳送落點。出口箭頭指向下一區。
 

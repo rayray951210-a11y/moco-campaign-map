@@ -1,6 +1,6 @@
 // Display numbers are per area. Do not renumber original coordinates, keys or saves.
 window.campaignOrder=Object.fromEntries(window.mainlineRoutes.map(a=>[a.id,
- [...a.steps.flatMap(t=>t.fog),...Object.keys(a.optionalCost||{}).map(Number)]
+ a.displayOrder||[...a.steps.flatMap(t=>t.fog),...Object.keys(a.optionalCost||{}).map(Number)]
 ]));
 window.campaignNumber=(id,key)=>window.campaignOrder[id]?.indexOf(Number(key))+1||key;
 // Native campaign geometry and movement speeds are shared with patrol.
@@ -566,7 +566,7 @@ window.setupMainline=function(enter,leave,shared){
  }
  function groupTiles(t,kind){
   const via=jumps(t).map(o=>o.name).join('、');
-  const short={edge:['往東'],ruins:['交面具','交電池','往北'],tunnels:['回報','交槍頭'],garden:['劇毒種子'],idols:['往東北'],cave:['交寶珠','西北站','中央站','往南']};
+  const short={edge:['往東'],ruins:['交面具','交面具','交電池','往北'],tunnels:['回報','交槍頭'],garden:['劇毒種子'],idols:['往東北'],cave:['交寶珠','西北站','中央站','往南']};
   const a=areas[t.j],k=a.steps.filter(s=>s.i<t.i&&!s.fog.length).length;
   const badge=kind==='hunt'?hunt(t)[3]:'';
   const action=short[a.id]?.[k]||'任務';
@@ -594,6 +594,15 @@ window.setupMainline=function(enter,leave,shared){
   $('Steps').innerHTML=section('fog','主線迷霧',a.steps.filter(s=>s.fog.length))+
    section('hunt','狩獵任務',a.steps.filter(hunt))+
    section('travel','交付與移動',a.steps.filter(s=>!s.fog.length&&!hunt(s)));
+  const batteries=tasks(t).batteries;
+  $('Battery').hidden=!batteries;
+  if(batteries){
+   $('Battery').innerHTML='<strong>巨型爆爆獸 · 電池順序</strong><div>'+batteries.map(([n,where],i)=>{
+    const leg=a.steps.find(s=>s.fog.includes(n));
+    const active=leg===t||(i===0&&t.n===4);
+    return '<button data-boss="'+leg.i+'" aria-pressed="'+active+'"><span>'+(opened(j,n)?'✓':i+1)+'</span>'+where+' '+number(j,n)+'</button>';
+   }).join('')+'</div>';
+  }
   $('Objective').textContent=window.mainlineStory[a.id][t.n][2];
   $('GroupCost').textContent=t.fog.length?left(j,t.fog):'';
   const via=jumps(t).map(o=>{
@@ -613,6 +622,16 @@ window.setupMainline=function(enter,leave,shared){
   $('Hints').innerHTML=a.steps.filter(s=>s.hint).map(s=>'<p>'+(s.n+1)+' · '+localHint(a,s.hint)+'</p>').join('');
   if(shown!==j){shown=j;$('Scroll').scrollTop=0}
  }
+ $('Battery').onclick=e=>{
+  const btn=e.target.closest('[data-boss]');
+  if(!btn)return;
+  pause();
+  const target=legs[+btn.dataset.boss];
+  // Include the southern approach on the first visit.
+  const prev=legs[target.i-1];
+  const approach=target.n===5&&pending(target.j,prev.fog).length;
+  choose(approach?prev.i:target.i,'glide');
+ };
  $('Steps').onclick=e=>{
   const b=e.target.closest('[data-leg]');
   if(!b)return;
@@ -791,10 +810,15 @@ window.setupMainline=function(enter,leave,shared){
   const next=t.n===a.steps.length-1&&areas[t.j+1];
   const endName=data.ends[t.n];
   add(end,next?((endName&&!/^(往|.*出口$)/.test(endName)?endName+' ':'')+'→ '+next.name):endName);
+  const batteries=t.n>=3&&t.n<=8?data.batteries:null;
+  batteries?.forEach(([n],i)=>{
+   const boss=bosses(a,n).find(b=>b[2]==='Heavy Boomer');
+   if(boss)add(boss.slice(5,7),'電池 '+(i+1),t.fog.includes(n)?'currentCell':'cell');
+  });
   for(const n of t.fog){
    const at=t.hubs[n];
    if(at!=null)add(t.line[at],data.sites?.[n]);
-   for(const b of bosses(a,n))add(b.slice(5,7),bossName(b),'monster');
+   for(const b of bosses(a,n))if(!batteries||b[2]!=='Heavy Boomer')add(b.slice(5,7),bossName(b),'monster');
   }
   for(const i of t.lineStops)add(t.line[i],data.via?.[t.line[i].join()]);
   const prev=a.steps[t.n-1];
@@ -803,8 +827,8 @@ window.setupMainline=function(enter,leave,shared){
   for(const {pos,name,kind} of points){
    const width=16+[...name].reduce((s,c)=>s+(c.charCodeAt(0)>255?14:8),0);
    const [x,y]=pos,X=(x-cx)*k+w/2,Y=(y-cy)*k+h/2;
-   const shade={quest:'#ffe292',hunt:'#8affdf',monster:'#ffb28d',station:'#80fff9'}[kind];
-   const label={quest:'任務位置推估',hunt:'狩獵參考點',monster:'挑戰內首領',station:'傳送落點'}[kind];
+   const shade={quest:'#ffe292',hunt:'#8affdf',monster:'#ffb28d',station:'#80fff9',cell:'#ffd5a3',currentCell:'#ffde45'}[kind];
+   const label={quest:'任務位置推估',hunt:'狩獵參考點',monster:'挑戰內首領',station:'傳送落點',cell:'巨型爆爆獸',currentCell:'巨型爆爆獸'}[kind];
    const core=t.fog.some(n=>t.hubs[n]!=null&&distance(pos,t.line[t.hubs[n]])*k<9);
    if(!core&&kind!=='station')out+=pin(pos,'<circle r="5" fill="'+shade+'" stroke="#211634" stroke-width="2"/>');
    let best=null,score=Infinity;
@@ -823,8 +847,8 @@ window.setupMainline=function(enter,leave,shared){
    const [dx,dy]=best;boxes.push([X+dx,Y+dy,width]);
    out+=pin(pos,'<path d="M0 0L'+dx+' '+dy+'" stroke="'+shade+'" stroke-width="1.6"/>'+
     '<g transform="translate('+dx+' '+dy+')"><title>'+label+' · '+name+'</title>'+
-    '<rect x="'+(-width/2)+'" y="-12" width="'+width+'" height="24" rx="8" stroke="'+shade+'" fill="#19162ef5"/>'+
-    '<text y="5" font-size="14" fill="'+shade+'">'+name+'</text></g>');
+    '<rect x="'+(-width/2)+'" y="-12" width="'+width+'" height="24" rx="8" stroke="'+shade+'" fill="'+(kind==='currentCell'?'#ffde45':'#19162ef5')+'"/>'+
+    '<text y="5" font-size="14" fill="'+(kind==='currentCell'?'#29182f':shade)+'">'+name+'</text></g>');
   }
   return '<g pointer-events="none">'+out+'</g>';
  }
